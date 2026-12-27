@@ -361,15 +361,15 @@ module Arrolio
 
       def render_image(canvas, box)
         ref = resolve_image_ref(box.data[:image_ref])
-        return unless ref
-
         invoke = invoke_xobject_op
-        return unless invoke
-
-        canvas.save_graphics_state do
-          canvas.concat(box.width, 0, 0, box.height, box.x, box.y)
-          canvas.emit_op(invoke, ref)
+        if ref && invoke
+          canvas.save_graphics_state do
+            canvas.concat(box.width, 0, 0, box.height, box.x, box.y)
+            canvas.emit_op(invoke, ref)
+          end
         end
+        # The searchable layer of an SVG figure does not depend on the
+        # raster: without rsvg-convert the image is skipped, its text is not.
         render_svg_text_layer(canvas, box)
       end
 
