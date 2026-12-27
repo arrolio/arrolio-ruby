@@ -4,6 +4,28 @@ All notable changes to the arrolio gem will be documented in this file.
 
 ## [Unreleased]
 
+### Added — 2026-12-27 (persistent worker pool for Arrolio::Parallel)
+
+* On Ruby 4.0+ (where `Ractor::Port` exists), `Arrolio::Parallel.render`,
+  `render_pdfs` and `layout_jsons` run on a bounded pool of persistent
+  worker Ractors: every worker owns the inbox Port it receives from, main
+  dispatches the next job to whichever worker just reported a result, and
+  the worker's `Arrolio::Context` stays warm across jobs. Input order,
+  `WorkerError` (index + cause) and byte-identical output are unchanged;
+  `map` keeps one Ractor per job (a user block cannot be looped under
+  Ractor isolation) and Ruby 3.4 keeps the one-shot `Ractor.select` path.
+* `Arrolio::Parallel.pipeline_pdfs` / `pipeline_layouts` render documents
+  through the pure-Ruby pipeline on the same pool (sequentially with
+  `workers: 1`, one-shot Ractors on 3.4) and publish the shared system font
+  index on the main Ractor first — without it a worker rescans the fonts
+  itself and the concurrent Fontisan scan collapses. `pipeline_render` is
+  the single-document helper.
+* Measured (Ruby 4.0.7, 10-core arm64, 200 sample documents, median of 5):
+  native `render_pdfs` 617 → 1,827 docs/s at 4 workers → 2,416 at 8;
+  pure-Ruby `pipeline_pdfs` 52 → 94 docs/s at 4 workers, 1.5× faster than
+  the one-shot `map` fan-out (3.20 s → 2.13 s). Output byte-identical
+  across worker counts.
+
 ### Changed — 2026-12-26 (rake-compiler-dock 1.13.0 dock images; fontisan 0.4.67)
 
 * The Ruby 4.1 native payloads are cross-built on the rake-compiler-dock
