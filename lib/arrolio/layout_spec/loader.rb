@@ -41,7 +41,7 @@ module Arrolio
         templates = build_templates(hash.fetch('page_templates', {}))
         default = hash.fetch('default_page_template') do
           templates.keys.first or
-            raise LayoutSpecError, 'no page templates in layout spec', spec_field: :page_templates
+            raise LayoutSpecError.new('no page templates in layout spec', spec_field: :page_templates)
         end
         hyphenation = build_hyphenation(hash['hyphenation'])
         styles = Style::Registry.new(hash.fetch('styles', {}), hyphenation)
@@ -65,6 +65,8 @@ module Arrolio
           font_manifest: hash.fetch('font_manifest', {}),
           annotation_lanes: build_annotation_lanes(hash.fetch('annotation_lanes', {})),
           layers: build_layers(hash.fetch('layers', [])),
+          odd_page_template: hash['odd_page_template'],
+          even_page_template: hash['even_page_template'],
           hyphenation: hyphenation
         )
       end
@@ -147,7 +149,7 @@ module Arrolio
         when Hash
           margins.to_h { |k, v| [k.to_sym, parse_length(v)] }
         else
-          raise LayoutSpecError, 'margins must be number/string/hash', spec_field: :margins
+          raise LayoutSpecError.new('margins must be number/string/hash', spec_field: :margins)
         end
       end
 
@@ -166,7 +168,7 @@ module Arrolio
         when /\A([\d.]+)pt\z/ then Regexp.last_match(1).to_f * PT_TO_PT
         when /\A[\d.]+\z/ then value.to_f
         else
-          raise LayoutSpecError, "cannot parse length #{value.inspect}", spec_field: :length
+          raise LayoutSpecError.new("cannot parse length #{value.inspect}", spec_field: :length)
         end
       end
     end

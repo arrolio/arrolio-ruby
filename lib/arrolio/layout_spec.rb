@@ -12,18 +12,24 @@ module Arrolio
     autoload :Layer, 'arrolio/layout_spec/layer'
     autoload :Loader, 'arrolio/layout_spec/loader'
 
-    attr_reader :page_templates, :default_page_template, :styles, :flows,
-                :font_paths, :header_footer_config, :cover_logo_config,
-                :font_manifest_config, :annotation_lanes, :layers,
-                :hyphenation
+    attr_reader :page_templates, :default_page_template, :page_template_selector,
+                :styles, :flows, :font_paths, :header_footer_config,
+                :cover_logo_config, :font_manifest_config, :annotation_lanes,
+                :layers, :hyphenation
 
     def initialize(page_templates:, default_page_template:,
                    styles:, flows: {}, font_paths: {},
                    header_footer: {}, cover_logo: {}, font_manifest: {},
-                   annotation_lanes: {}, layers: [], hyphenation: nil)
+                   annotation_lanes: {}, layers: [],
+                   odd_page_template: nil, even_page_template: nil,
+                   hyphenation: nil)
       @font_paths = font_paths.transform_keys(&:to_s).freeze
       @page_templates = page_templates.transform_keys(&:to_sym).freeze
       @default_page_template = default_page_template.to_sym
+      @page_template_selector = PageTemplateSelector.new(
+        default_template: @default_page_template,
+        odd_template: odd_page_template, even_template: even_page_template
+      )
       @styles = styles
       @flows = flows.transform_keys(&:to_sym).freeze
       @header_footer_config = (header_footer || {}).freeze
@@ -43,9 +49,22 @@ module Arrolio
     def page_template(name = nil)
       key = (name || @default_page_template).to_sym
       @page_templates[key] ||
-        (raise LayoutSpecError,
+        (raise LayoutSpecError.new(
                "Unknown page template #{key.inspect}; have: #{@page_templates.keys.inspect}",
-               spec_field: :page_template)
+               spec_field: :page_template
+             ))
+    end
+
+    # The template a page with +page_number+ uses: the default template, or
+    # the odd/even variant when the spec configures one (XSL-FO odd-or-even
+    # page masters, mirror margins).
+    def page_template_for(page_number)
+      page_template(@page_template_selector.name_for(page_number))
+    end
+
+    # True when odd and even pages use different templates.
+    def alternating_page_templates?
+      @page_template_selector.alternating?
     end
 
     def resolve_style(name, fallback: nil)
@@ -64,6 +83,7 @@ module Arrolio
       other.is_a?(self.class) &&
         page_templates == other.page_templates &&
         default_page_template == other.default_page_template &&
+        page_template_selector == other.page_template_selector &&
         styles == other.styles &&
         flows == other.flows &&
         header_footer_config == other.header_footer_config &&
@@ -77,8 +97,8 @@ module Arrolio
     alias eql? ==
 
     def hash
-      [self.class, page_templates, default_page_template, styles, flows,
-       header_footer_config, cover_logo_config, font_manifest_config,
+      [self.class, page_templates, default_page_template, page_template_selector,
+       styles, flows, header_footer_config, cover_logo_config, font_manifest_config,
        annotation_lanes, layers, hyphenation].hash
     end
 
@@ -86,23 +106,35 @@ module Arrolio
 
     def validate!
       unless @page_templates.key?(@default_page_template)
-        raise LayoutSpecError,
-              "Default page template #{@default_page_template.inspect} is not in page_templates",
-              spec_field: :default_page_template
+        raise LayoutSpecError.new(
+                "Default page template #{@default_page_template.inspect} is not in page_templates",
+                spec_field: :default_page_template
+              )
+      end
+
+      [@page_template_selector.odd_template, @page_template_selector.even_template].compact.each do |name|
+        next if @page_templates.key?(name)
+
+        raise LayoutSpecError.new(
+                "Odd/even page template #{name.inspect} is not in page_templates",
+                spec_field: :page_templates
+              )
       end
 
       unless @styles.is_a?(Style::Registry)
-        raise LayoutSpecError,
-              "styles must be a Style::Registry (got #{@styles.class})",
-              spec_field: :styles
+        raise LayoutSpecError.new(
+                "styles must be a Style::Registry (got #{@styles.class})",
+                spec_field: :styles
+              )
       end
 
       @page_templates.each do |name, tpl|
         next if tpl.is_a?(PageTemplate)
 
-        raise LayoutSpecError,
-              "page_templates[#{name.inspect}] must be a PageTemplate",
-              spec_field: :page_templates
+        raise LayoutSpecError.new(
+                "page_templates[#{name.inspect}] must be a PageTemplate",
+                spec_field: :page_templates
+              )
       end
     end
   end

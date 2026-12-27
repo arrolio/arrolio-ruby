@@ -24,6 +24,23 @@ All notable changes to the arrolio gem will be documented in this file.
   infinite-ratio clamp and so never fired for a line with no glue to shrink
   (a lone long word looked perfect, so a hyphenated break never won).
 
+### Added — 2026-12-28 (odd/even page templates, TODO 87)
+
+* `layout_spec.yml` accepts `odd_page_template` / `even_page_template`
+  beside `default_page_template`; `LayoutSpec#page_template_for(page_number)`
+  (through `LayoutSpec::PageTemplateSelector`, now actually wired) selects
+  by parity and `Engine::Paged` opens every page on the selected template,
+  so odd and even pages can carry different margins and regions. Names not
+  in `page_templates` raise `LayoutSpecError` (`spec_field: :page_templates`).
+* `page_sequences[].start_on: odd|even` in `flow_rules.yml` (XSL-FO
+  `force-page-count`): `Flowables::PageSequenceStart#start_on` makes the
+  engine insert blank pages — no header, footer or title — until the
+  sequence's first page has the requested parity.
+* Every `LayoutSpecError` raise in `LayoutSpec`/`Loader` now goes through
+  `LayoutSpecError.new(message, spec_field:)`: the former
+  `raise LayoutSpecError, message, spec_field:` form passed the keyword as
+  the backtrace and surfaced as a `TypeError` instead of the typed error.
+
 ### Added — 2026-12-28 (figure text searchability, TODO 93)
 
 * SVG figures are still rasterized for visual fidelity, but the renderer

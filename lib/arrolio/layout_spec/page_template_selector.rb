@@ -31,10 +31,10 @@ module Arrolio
         return @default_template unless @odd_template || @even_template
 
         if page_number.odd?
-  (@odd_template || @default_template)
-else
-  (@even_template || @default_template)
-end
+          @odd_template || @default_template
+        else
+          @even_template || @default_template
+        end
       end
 
       # Does this selector use different templates for odd/even?
