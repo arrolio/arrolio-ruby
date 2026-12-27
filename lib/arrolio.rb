@@ -61,6 +61,7 @@ module Arrolio
   autoload :Native, 'arrolio/native'
   autoload :Parallel, 'arrolio/parallel'
   autoload :Invariants, 'arrolio/invariants'
+  autoload :Hyphenation, 'arrolio/hyphenation'
 end
 
 # Resolve the autoload tree and native extension on the Ractor that requires

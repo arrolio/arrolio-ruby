@@ -75,6 +75,8 @@ module Arrolio
                                 run_index: run_idx, char_offset: base_offset + offset)
             elsif word.include?('-')
               build_hyphenated_word(word, run, run_idx, base_offset + offset, items)
+            elsif (breaks = dictionary_breaks(word, run)).any?
+              build_dictionary_hyphenated_word(word, run, run_idx, base_offset + offset, items, breaks)
             elsif !word.empty?
               width = measure(word, run)
               items << Box.new(width: width, run_index: run_idx,
@@ -100,6 +102,38 @@ module Arrolio
             end
             part_offset += part.length
           end
+        end
+
+        # Dictionary hyphenation (Liang): the style opts in with
+        # +hyphenate+ and carries the pattern set; only plain words
+        # without an explicit hyphen get break points inside them.
+        def dictionary_breaks(word, run)
+          style = run.style
+          return [] unless style.hyphenate && style.hyphenation
+
+          style.hyphenation.positions(word)
+        end
+
+        # Box per syllable, then a flagged penalty whose width is the
+        # hyphen: the breaker charges it to the line and the renderer
+        # draws it when the break is taken.
+        def build_dictionary_hyphenated_word(word, run, run_idx, offset, items, breaks)
+          hyphen_width = measure('-', run)
+          start = 0
+          breaks.each do |point|
+            emit_word_part(word, run, run_idx, offset + start, point - start, items)
+            items << Penalty.new(width: hyphen_width, penalty: HYPHEN_PENALTY,
+                                 flagged: true, run_index: run_idx,
+                                 char_offset: offset + point)
+            start = point
+          end
+          emit_word_part(word, run, run_idx, offset + start, word.length - start, items)
+        end
+
+        def emit_word_part(word, run, run_idx, offset, length, items)
+          part = word[offset, length]
+          items << Box.new(width: measure(part, run), run_index: run_idx,
+                           char_offset: offset, char_length: length)
         end
 
         def measure(text, run)

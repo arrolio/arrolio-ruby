@@ -89,7 +89,6 @@ What's outside the gem (flavor artifacts):
 
 What's open (intentionally — see `TODO.complete/`, frontmatter `status:` is authoritative):
 - TODO 87: odd/even page templates beyond header parity (headers mirror; templates don't).
-- TODO 88: hyphenation support.
 - TODO 90: MathML mfrac true stacking (the open piece).
 - TODO 93: figure text searchability (figures render as images; the reference's figure text extracts).
 - TODO 96: pagination drift parity — the master ledger: remaining region deficits, keep-rules negative results (the reference does NOT enforce widows; term entries are NOT atomic), the heading-gap coupled-landing recipe, and the C2 margin-unification decode (a dedicated re-tuning session, not a release-day change).

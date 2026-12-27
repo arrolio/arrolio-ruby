@@ -10,7 +10,11 @@ module Arrolio
     class Registry
       attr_reader :overrides
 
-      def initialize(overrides = {})
+      # +hyphenation+ is the LayoutSpec's Hyphenation::PatternSet: every
+      # style that opts in with +hyphenate: true+ is bound to it, so the
+      # text layout can hyphenate without reaching outside the style.
+      def initialize(overrides = {}, hyphenation = nil)
+        @hyphenation = hyphenation
         @overrides = overrides.to_h { |name, attrs| [name.to_sym, attrs.transform_keys(&:to_sym)] }
         @resolved = @overrides.keys.to_h { |name| [name, resolve_chain(name)] }
         Ractor.make_shareable(@overrides)
@@ -50,6 +54,7 @@ module Arrolio
         end
         merged = chain.reverse_each.reduce({}) { |acc, attrs| acc.merge(attrs) }
         merged.delete(:parent)
+        merged[:hyphenation] = @hyphenation if @hyphenation && merged[:hyphenate]
         Definition.new(**merged)
       end
     end

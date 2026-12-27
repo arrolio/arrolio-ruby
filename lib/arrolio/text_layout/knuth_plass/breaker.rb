@@ -167,13 +167,18 @@ module Arrolio
           # lines (clamped badness scores compression cheaper).
           return nil if !is_forced && (ratio > @stretch_limit || ratio < -1.0)
 
-          ratio = 0.0 if ratio.infinite?
-          demerits = demerits_for(ratio, break_pos)
           # A forced break is always TAKEN (correctness) but an
           # overfull line through it is a last resort: without this,
           # free shrink made the DP pack whole paragraphs onto one
-          # line via the un-rejectable final penalty.
-          demerits += OVERFULL_FORCED_PENALTY if is_forced && ratio < -1.0
+          # line via the un-rejectable final penalty. The overfull
+          # test runs BEFORE the infinite clamp: a line with no glue
+          # to shrink (a lone long word) has ratio -Infinity, and the
+          # clamp made it look perfect — so a hyphenated break never
+          # won against the overflowing single line.
+          overfull = is_forced && ratio < -1.0
+          ratio = 0.0 if ratio.infinite?
+          demerits = demerits_for(ratio, break_pos)
+          demerits += OVERFULL_FORCED_PENALTY if overfull
           total = node.total_demerits + demerits
 
           Node.new(
@@ -249,7 +254,9 @@ module Arrolio
           @prefix_stretch = [0.0]
           @prefix_shrink = [0.0]
           @items.each do |item|
-            @prefix_width << (@prefix_width.last + item.width.to_f)
+            # A penalty's width is the hyphen the line only carries when it
+            # breaks there (compute_line_width adds it at the break).
+            @prefix_width << (@prefix_width.last + (item.penalty? ? 0.0 : item.width.to_f))
             @prefix_stretch << (@prefix_stretch.last + (item.glue? ? item.stretch : 0.0))
             @prefix_shrink << (@prefix_shrink.last + (item.glue? ? item.shrink : 0.0))
           end
@@ -261,7 +268,17 @@ module Arrolio
           return 0.0 if start >= stop
 
           last_box = last_box_index_in(start, stop)
-          last_box < start ? 0.0 : @prefix_width[last_box + 1] - @prefix_width[start]
+          width = last_box < start ? 0.0 : @prefix_width[last_box + 1] - @prefix_width[start]
+          width + hyphen_width_at(stop)
+        end
+
+        # A flagged penalty (dictionary hyphenation) carries the width of
+        # the hyphen the line ends with when the break is taken there.
+        def hyphen_width_at(index)
+          item = @items[index]
+          return 0.0 unless item&.penalty? && item.flagged
+
+          item.width.to_f
         end
 
         def last_box_index_in(start, stop)
@@ -350,6 +367,10 @@ module Arrolio
             end
           end
           if group
+            if (hyphen = hyphen_width_at(stop_item)).positive?
+              group.text << '-'
+              open_w += hyphen
+            end
             group.chunk_widths << open_w if close_pending || open_w.positive?
             flush_placed_group(placed, group)
           end

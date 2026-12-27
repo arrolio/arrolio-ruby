@@ -4,6 +4,26 @@ All notable changes to the arrolio gem will be documented in this file.
 
 ## [Unreleased]
 
+### Added — 2026-12-28 (dictionary hyphenation, TODO 88)
+
+* `Arrolio::Hyphenation::PatternSet`: Liang's algorithm over TeX patterns
+  parsed from a flavor-provided pattern file (`\patterns{...}`,
+  `\hyphenation{...}` exceptions, `\hyphenmin{left}{right}`),
+  `#positions(word)` → break offsets, plain words only, minimum word length
+  and left/right minima enforced. The pattern set is deep-frozen and
+  shareable.
+* `layout_spec.yml` `hyphenation: { patterns:, left:, right:,
+  min_word_length: }` (the pattern file is resolved relative to the flavor
+  directory by `ConfigDrivenPipeline`); styles opt in with `hyphenate: true`
+  and are bound to the pattern set by `Style::Registry`.
+* `KnuthPlass::ItemBuilder` emits a box per syllable and a flagged penalty
+  whose width is the hyphen; the breaker charges the hyphen width to a line
+  that breaks there (`compute_line_width` + `hyphen_width_at`) and appends
+  the hyphen to the placed run, and the width prefix sums no longer count
+  penalty widths. Fixed the overfull-forced-break test, which ran after the
+  infinite-ratio clamp and so never fired for a line with no glue to shrink
+  (a lone long word looked perfect, so a hyphenated break never won).
+
 ### Added — 2026-12-28 (layout invariants checker)
 
 * `Arrolio::Invariants.check(psm)` / `.check!` over a PSM `layout.json` Hash

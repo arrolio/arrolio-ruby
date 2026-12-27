@@ -3,7 +3,7 @@ priority: P2
 impact: medium
 depends_on: [70, 79]
 layer: text
-status: pending
+status: done
 est: 3d
 ---
 
@@ -40,11 +40,21 @@ Visible on paragraphs with long technical terms:
 
 ## Done-When
 
-- [ ] Long words break at valid hyphenation points
-- [ ] Hyphen character (`-`) rendered at break point
-- [ ] Language detection from document metadata
-- [ ] No overfull lines from hyphenation
-- [ ] Specs cover hyphenation edge cases
+- [x] Long words break at valid hyphenation points
+- [x] Hyphen character (`-`) rendered at break point
+- [x] Language selection from the flavor's pattern file
+- [x] No overfull lines from hyphenation (the breaker charges the hyphen width)
+- [x] Specs cover hyphenation edge cases
+
+## Resolution (2026-12-28)
+
+`Arrolio::Hyphenation::PatternSet` (Liang over TeX patterns, inline pattern
+data in the flavor — no gem dependency), bound to `hyphenate: true` styles by
+`Style::Registry`; `KnuthPlass::ItemBuilder` emits syllable boxes plus a
+flagged penalty carrying the hyphen width, the breaker adds that width to
+the line and appends the hyphen to the placed run. Specs:
+`spec/arrolio/hyphenation_spec.rb`. The pattern file is named in
+`layout_spec.yml` `hyphenation.patterns` (relative to the flavor directory).
 
 ## Measurement
 

@@ -128,7 +128,21 @@ module Arrolio
     def load_layout_spec
       source = load_yaml('layout_spec.yml')
       source['font_paths'] = resolved_font_paths(source['font_paths'] || {})
+      resolve_hyphenation_patterns(source)
       LayoutSpec::Loader.build_from_hash(source)
+    end
+
+    # The hyphenation pattern file is flavor data: `hyphenation.patterns`
+    # names a file relative to the flavor directory, read here so the
+    # LayoutSpec carries the parsed pattern set (no filesystem access at
+    # layout time, shareable across Ractors).
+    def resolve_hyphenation_patterns(source)
+      config = source['hyphenation']
+      return unless config.is_a?(Hash) && config['patterns'].is_a?(String)
+
+      path = config['patterns']
+      path = File.join(@flavor_dir, path) unless path.start_with?('/')
+      config['patterns_text'] = File.read(path) if File.file?(path)
     end
 
     def resolved_font_paths(paths)
