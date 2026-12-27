@@ -4,6 +4,18 @@ All notable changes to the arrolio gem will be documented in this file.
 
 ## [Unreleased]
 
+### Added — 2026-12-28 (layout invariants checker)
+
+* `Arrolio::Invariants.check(psm)` / `.check!` over a PSM `layout.json` Hash
+  or the typed `Psm::LayoutDocument`: `page_geometry`, `sequential_pages`,
+  `unique_ids`, `region_inside_page`, `item_inside_region`,
+  `item_inside_page`, `line_inside_block`, `runs_inside_line`,
+  `no_overlapping_items`, `children_inside_group`; each violation carries
+  its rule, page and node id. `scripts/invariants_check.rb` and
+  `rake layout:invariants LAYOUT=layout.json` (or `INPUT=xml FLAVOR=dir`) run
+  it from the shell. It found the mixed-font line width mismatch tracked in
+  #201 on the committed golden.
+
 ### Changed — 2026-12-27 (per-Ractor pipeline cache)
 
 * `Arrolio::Context#pipeline_for(flavor_dir, ...)` caches the parsed

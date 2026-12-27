@@ -85,4 +85,17 @@ namespace :layout do
   task :golden do
     sh 'bundle', 'exec', 'ruby', '-Ilib', 'scripts/layout_golden.rb'
   end
+
+  desc 'Check the PSM layout invariants (LAYOUT=layout.json or INPUT=xml FLAVOR=dir)'
+  task :invariants do
+    layout = ENV.fetch('LAYOUT', nil)
+    if layout
+      sh 'bundle', 'exec', 'ruby', '-Ilib', 'scripts/invariants_check.rb', File.expand_path(layout)
+    else
+      input = ENV.fetch('INPUT') { raise 'Set LAYOUT= (a layout.json) or INPUT= and FLAVOR=' }
+      flavor = ENV.fetch('FLAVOR') { raise 'Set FLAVOR= with INPUT=' }
+      sh 'bundle', 'exec', 'ruby', '-Ilib', 'scripts/invariants_check.rb',
+         File.expand_path(input), File.expand_path(flavor)
+    end
+  end
 end
