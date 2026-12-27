@@ -60,6 +60,7 @@ module Arrolio
   autoload :MathML, 'arrolio/math_ml'
   autoload :Native, 'arrolio/native'
   autoload :Parallel, 'arrolio/parallel'
+  autoload :Invariants, 'arrolio/invariants'
 end
 
 # Resolve the autoload tree and native extension on the Ractor that requires

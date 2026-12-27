@@ -201,6 +201,28 @@ TruffleRuby, Windows, Ruby 3.3 — whose `Ractor.select` deadlocks after a
 worker failure) or with `workers: 1` the jobs run sequentially with the same
 results.
 
+== Layout invariants
+
+`Arrolio::Invariants` checks the geometry every rendered document must
+satisfy: positive media boxes, pages numbered 1..n, unique node ids, regions
+and items inside their containers, lines inside their blocks, runs inside
+their lines, no overlapping sibling items, group children inside their
+group. It accepts the typed PSM (`ConfigDrivenPipeline#layout_psm`) or its
+`layout.json` Hash and reports each violation with its rule, page and node
+id:
+
+[source,ruby]
+----
+violations = Arrolio::Invariants.check(psm)   # [] when sound
+Arrolio::Invariants.check!(psm)               # raises InvariantError otherwise
+----
+
+[source,sh]
+----
+bundle exec ruby scripts/invariants_check.rb spec/fixtures/golden/layout.json
+bundle exec rake layout:invariants INPUT=doc.xml FLAVOR=flavors/oiml
+----
+
 == Where Arrolio's responsibilities end
 
 Arrolio deliberately does *not* own:
