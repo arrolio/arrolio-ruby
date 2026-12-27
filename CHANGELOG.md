@@ -11,6 +11,11 @@ All notable changes to the arrolio gem will be documented in this file.
   sigstore attestation bundle per gem and uploads it with the push, so a
   downloaded gem can be checked against the workflow that built it. If
   signing fails RubyGems warns and pushes without the attestation.
+* `.github/scripts/sigstore_json_compat.rb` (loaded through `RUBYOPT` for the
+  push step only): protobug 0.2.0 (sigstore-ruby 0.3.0) calls `JSON.parse`
+  with `allow_blank:`/`create_additions:`/`allow_infinity:`, keywords json 3.x
+  removed — without the shim the signing step fails with `unknown keywords`
+  and gems are pushed unattested (0.1.19).
 
 ### Added — 2026-12-27 (persistent worker pool for Arrolio::Parallel)
 
