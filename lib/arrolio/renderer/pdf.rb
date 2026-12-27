@@ -16,10 +16,12 @@ module Arrolio
       autoload :FontEmbedding, 'arrolio/renderer/pdf/font_embedding'
       autoload :Assets, 'arrolio/renderer/pdf/assets'
       autoload :Metadata, 'arrolio/renderer/pdf/metadata'
+      autoload :SvgTextLayer, 'arrolio/renderer/pdf/svg_text_layer'
 
       include FontEmbedding
       include Assets
       include Metadata
+      include SvgTextLayer
 
       MM_TO_PT = 2.83464567
 
@@ -368,6 +370,7 @@ module Arrolio
           canvas.concat(box.width, 0, 0, box.height, box.x, box.y)
           canvas.emit_op(invoke, ref)
         end
+        render_svg_text_layer(canvas, box)
       end
 
       def resolve_image_ref(image_ref)
