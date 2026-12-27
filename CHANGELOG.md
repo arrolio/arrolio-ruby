@@ -24,6 +24,17 @@ All notable changes to the arrolio gem will be documented in this file.
   infinite-ratio clamp and so never fired for a line with no glue to shrink
   (a lone long word looked perfect, so a hyphenated break never won).
 
+### Added — 2026-12-28 (figure text searchability, TODO 93)
+
+* SVG figures are still rasterized for visual fidelity, but the renderer
+  now draws an invisible text layer (PDF text render mode 3) over every SVG
+  image: `Arrolio::SvgText` extracts the `<text>`/`<tspan>` elements with
+  their positions, inherited font sizes and accumulated
+  translate/scale/matrix/rotate transforms, and `Renderer::Pdf` maps them
+  from the viewBox onto the placed image rect. Figure labels are therefore
+  selectable and extractable: on the OIML r060/1 render `pdftotext` gains
+  +1,809 characters (56,025 → 57,834). Raster images are untouched.
+
 ### Added — 2026-12-28 (layout invariants checker)
 
 * `Arrolio::Invariants.check(psm)` / `.check!` over a PSM `layout.json` Hash

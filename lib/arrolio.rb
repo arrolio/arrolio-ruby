@@ -62,6 +62,7 @@ module Arrolio
   autoload :Parallel, 'arrolio/parallel'
   autoload :Invariants, 'arrolio/invariants'
   autoload :Hyphenation, 'arrolio/hyphenation'
+  autoload :SvgText, 'arrolio/svg_text'
 end
 
 # Resolve the autoload tree and native extension on the Ractor that requires
