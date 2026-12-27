@@ -63,6 +63,7 @@ module Arrolio
   autoload :Invariants, 'arrolio/invariants'
   autoload :Hyphenation, 'arrolio/hyphenation'
   autoload :SvgText, 'arrolio/svg_text'
+  autoload :Serve, 'arrolio/serve'
 end
 
 # Resolve the autoload tree and native extension on the Ractor that requires

@@ -1,0 +1,27 @@
+# frozen_string_literal: true
+
+require 'arrolio'
+
+input = ARGV[0]
+flavor_dir = ARGV[1] || ENV.fetch('ARROLIO_FLAVOR_DIR', nil)
+options = {}
+ARGV.drop(2).each do |argument|
+  case argument
+  when /\A--port=(\d+)\z/ then options[:port] = Regexp.last_match(1).to_i
+  when /\A--bind=(.+)\z/ then options[:bind] = Regexp.last_match(1)
+  when /\A--poll=(\d+(?:\.\d+)?)\z/ then options[:poll] = Regexp.last_match(1).to_f
+  else
+    warn "unknown option: #{argument}"
+    exit 2
+  end
+end
+
+unless input && File.exist?(input) && flavor_dir && Dir.exist?(flavor_dir)
+  warn 'usage: arrolio-serve <input.xml> <flavor_dir> [--port=7331] [--bind=127.0.0.1] [--poll=0.5]'
+  warn '       (or set ARROLIO_FLAVOR_DIR for the flavor directory)'
+  exit 2
+end
+
+server = Arrolio::Serve::Server.new(input: input, flavor_dir: flavor_dir, **options).start
+['INT', 'TERM'].each { |signal| trap(signal) { server.stop } }
+sleep 0.1 while server.running?
