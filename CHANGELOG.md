@@ -4,6 +4,14 @@ All notable changes to the arrolio gem will be documented in this file.
 
 ## [Unreleased]
 
+### Changed — 2026-12-27 (RubyGems sigstore attestations)
+
+* The release publish job runs on Ruby 4.1 (RubyGems 4.x) with `sigstore-cli`
+  installed: `gem push` on GitHub Actions against rubygems.org signs a
+  sigstore attestation bundle per gem and uploads it with the push, so a
+  downloaded gem can be checked against the workflow that built it. If
+  signing fails RubyGems warns and pushes without the attestation.
+
 ### Added — 2026-12-27 (persistent worker pool for Arrolio::Parallel)
 
 * On Ruby 4.0+ (where `Ractor::Port` exists), `Arrolio::Parallel.render`,
