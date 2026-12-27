@@ -223,6 +223,28 @@ bundle exec ruby scripts/invariants_check.rb spec/fixtures/golden/layout.json
 bundle exec rake layout:invariants INPUT=doc.xml FLAVOR=flavors/oiml
 ----
 
+== Hyphenation
+
+A flavor supplies the TeX hyphenation patterns (the standard `hyphen.tex`
+`\patterns{...}` block, optionally with a `\hyphenation{...}` exception
+list) as configuration — the gem carries no language data. Styles opt in
+with `hyphenate: true`; the Knuth-Plass breaker then looks for breaks inside
+long words through Liang's algorithm and draws the hyphen when one is taken:
+
+[source,yaml]
+----
+hyphenation:
+  patterns: hyphenation/en.tex   # relative to the flavor directory
+  left: 2                        # letters kept before a break (default 2)
+  right: 3                       # letters kept after a break (default 3)
+styles:
+  body: { font_name: Times-Roman, font_size: 11, hyphenate: true }
+----
+
+`Arrolio::Hyphenation::PatternSet.parse(source)` loads a pattern set
+directly; `positions(word)` returns the break offsets. The pattern set is
+deep-frozen and shareable (Ractor-safe).
+
 == Where Arrolio's responsibilities end
 
 Arrolio deliberately does *not* own:

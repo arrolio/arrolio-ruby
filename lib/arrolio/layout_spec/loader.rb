@@ -43,7 +43,8 @@ module Arrolio
           templates.keys.first or
             raise LayoutSpecError, 'no page templates in layout spec', spec_field: :page_templates
         end
-        styles = Style::Registry.new(hash.fetch('styles', {}))
+        hyphenation = build_hyphenation(hash['hyphenation'])
+        styles = Style::Registry.new(hash.fetch('styles', {}), hyphenation)
         flows = hash.fetch('flows', {}).transform_values do |f|
           f = { 'region' => f } unless f.is_a?(Hash)
           Flow.new(
@@ -63,7 +64,26 @@ module Arrolio
           cover_logo: hash.fetch('cover_logo', {}),
           font_manifest: hash.fetch('font_manifest', {}),
           annotation_lanes: build_annotation_lanes(hash.fetch('annotation_lanes', {})),
-          layers: build_layers(hash.fetch('layers', []))
+          layers: build_layers(hash.fetch('layers', [])),
+          hyphenation: hyphenation
+        )
+      end
+
+      # `hyphenation: { patterns: <file>, patterns_text: <TeX patterns>,
+      # left:, right:, min_word_length: }` → a Hyphenation::PatternSet.
+      def build_hyphenation(config)
+        return nil unless config.is_a?(Hash)
+
+        source = config['patterns_text'] || config['patterns']
+        if source.is_a?(String) && config['patterns_text'].nil? && File.file?(source)
+          source = File.read(source)
+        end
+        return nil unless source.is_a?(String) && !source.strip.empty?
+
+        Hyphenation::PatternSet.parse(
+          source,
+          left: config['left'], right: config['right'],
+          min_word_length: config['min_word_length'] || Hyphenation::PatternSet::DEFAULT_MIN_WORD
         )
       end
 

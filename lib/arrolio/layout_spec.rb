@@ -14,12 +14,13 @@ module Arrolio
 
     attr_reader :page_templates, :default_page_template, :styles, :flows,
                 :font_paths, :header_footer_config, :cover_logo_config,
-                :font_manifest_config, :annotation_lanes, :layers
+                :font_manifest_config, :annotation_lanes, :layers,
+                :hyphenation
 
     def initialize(page_templates:, default_page_template:,
                    styles:, flows: {}, font_paths: {},
                    header_footer: {}, cover_logo: {}, font_manifest: {},
-                   annotation_lanes: {}, layers: [])
+                   annotation_lanes: {}, layers: [], hyphenation: nil)
       @font_paths = font_paths.transform_keys(&:to_s).freeze
       @page_templates = page_templates.transform_keys(&:to_sym).freeze
       @default_page_template = default_page_template.to_sym
@@ -30,6 +31,7 @@ module Arrolio
       @font_manifest_config = (font_manifest || {}).freeze
       @annotation_lanes = (annotation_lanes || {}).transform_keys(&:to_s).freeze
       @layers = Array(layers).freeze
+      @hyphenation = hyphenation
       validate!
       # Deep-freezes every reachable value (templates, styles, config
       # hashes), so the LayoutSpec is shareable GLOBAL READ-ONLY content:
@@ -68,7 +70,8 @@ module Arrolio
         cover_logo_config == other.cover_logo_config &&
         font_manifest_config == other.font_manifest_config &&
         annotation_lanes == other.annotation_lanes &&
-        layers == other.layers
+        layers == other.layers &&
+        hyphenation == other.hyphenation
     end
 
     alias eql? ==
@@ -76,7 +79,7 @@ module Arrolio
     def hash
       [self.class, page_templates, default_page_template, styles, flows,
        header_footer_config, cover_logo_config, font_manifest_config,
-       annotation_lanes, layers].hash
+       annotation_lanes, layers, hyphenation].hash
     end
 
     private
