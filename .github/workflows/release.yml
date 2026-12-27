@@ -576,6 +576,12 @@ jobs:
 
       - name: Push Gem
         working-directory: pkg/
+        env:
+          # protobug 0.2.0 (sigstore-cli 0.3.0) calls JSON.parse with keywords
+          # json 3.x removed (unknown keywords: allow_blank, create_additions,
+          # allow_infinity); the shim drops them so gem push's automatic
+          # sigstore attestation can sign (arrolio-ruby#186).
+          RUBYOPT: "-r${{ github.workspace }}/.github/scripts/sigstore_json_compat.rb"
         run: |
           set +e  # Disable exit on error so we can capture and show errors
           echo "Using trusted-publishing credentials..."
