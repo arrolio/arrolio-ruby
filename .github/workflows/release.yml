@@ -537,12 +537,21 @@ jobs:
           ref: ${{ needs.prepare-version.outputs.sha }}
           fetch-depth: 0
 
+      # Ruby 4.1 (RubyGems 4.x): `gem push` on GitHub Actions against
+      # rubygems.org signs a sigstore attestation bundle for each gem and
+      # uploads it with the push (RubyGems 3.6 on Ruby 3.4 has no
+      # --attestation support). sigstore-cli is installed up front so the
+      # push step does not install it on the fly; if signing fails, RubyGems
+      # warns and pushes without the attestation (arrolio-ruby#186).
       - uses: oxidize-rb/actions/setup-ruby-and-rust@v1
         with:
-          ruby-version: "3.4"
+          ruby-version: "4.1"
           bundler-cache: true
           cargo-cache: true
           cache-version: v2 # rs#305: stale ext caches masked real failures
+
+      - name: Install sigstore-cli (gem attestation signing)
+        run: gem install sigstore-cli --no-document
 
       - uses: actions/download-artifact@v4
         with:
