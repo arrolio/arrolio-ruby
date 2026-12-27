@@ -80,6 +80,7 @@ What's in the gem (core, flavor-agnostic):
 - `lib/arroolio/renderer/pdf.rb` — page emission; Eikogram::Pdf coupling points in `lib/arroolio/renderer/pdf/` (FontEmbedding, Assets, Metadata). The renderer never measures glyph widths — `Line::PlacedRun` carries `chunk_widths` from the breakers.
 - `lib/arroolio/asset_resolver.rb`, `lib/arroolio/toc_builder.rb` — generic helpers (both with direct specs).
 - `exe/arrolio2pdf` — generic CLI taking a flavor directory argument.
+- `lib/arrolio/serve/` + `exe/arrolio-serve` — live preview server: re-renders on input/flavor change, serves the PDF, the PSM `layout.json` and an SVG viewer whose overlay boxes carry the PSM node ids (`Arrolio::Serve::Server`, `Serve::PageSvg`).
 - `scripts/xsl_to_config.rb` — generates all three flavor YAML files from an XSL stylesheet.
 - `data/arrolio/` — AFM metrics + glyphlist for the 14 PDF standard fonts (core data, not flavor data).
 
@@ -116,6 +117,9 @@ bundle exec ruby exe/arrolio2pdf input.xml out.pdf flavors/oiml
 bundle exec rake flavor:generate XSL=path/to/flavor.xsl OUT=flavors/name
 # Or directly:
 bundle exec ruby scripts/xsl_to_config.rb path/to/flavor.xsl flavors/name
+
+# Live preview with a PSM-linked overlay (http://127.0.0.1:7331/):
+bundle exec ruby exe/arrolio-serve input.xml flavors/oiml
 ```
 
 The OIML reference PDF for r060/1 is at `~/src/mn/mn-samples-oiml/_site/documents/r060/1/document.pdf` (mn2pdf v2.55, 28 pages). The OIML fixture XML is at `~/src/mn/mn-samples-oiml/_site/documents/r060/1/document.presentation.xml`.

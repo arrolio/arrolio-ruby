@@ -46,6 +46,18 @@ All notable changes to the arrolio gem will be documented in this file.
   `rake layout:invariants LAYOUT=layout.json` (or `INPUT=xml FLAVOR=dir`) run
   it from the shell. It found the mixed-font line width mismatch tracked in
   #201 on the committed golden.
+### Added — 2026-12-28 (live preview server)
+
+* `Arrolio::Serve::Server` (`exe/arrolio-serve <input.xml> <flavor_dir>`):
+  renders the document through the current Context's pipeline, watches the
+  input and every file under the flavor directory, re-renders on change and
+  tells the viewer over SSE. Routes: `/` (SVG pages drawn from the PSM
+  `layout.json` with an overlay of region/block/line boxes carrying the PSM
+  node ids; click a box or a run to inspect the node), `/pdf`,
+  `/layout.json`, `/diagnostics.json`, `/svg/<n>.svg`, `/asset?src=`
+  (images inside the input/flavor directories only), `/events`, `/health`.
+  A failed render is reported on every route as a 500 with the error text
+  instead of taking the server down.
 
 ### Changed — 2026-12-27 (per-Ractor pipeline cache)
 

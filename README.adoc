@@ -221,6 +221,34 @@ Arrolio::Invariants.check!(psm)               # raises InvariantError otherwise
 ----
 bundle exec ruby scripts/invariants_check.rb spec/fixtures/golden/layout.json
 bundle exec rake layout:invariants INPUT=doc.xml FLAVOR=flavors/oiml
+== Live preview: `arrolio serve`
+
+The gem ships a small dev server that re-renders a document whenever the
+input XML or the flavor directory changes and shows the result with a layout
+overlay linked to the PSM nodes:
+
+[source,sh]
+----
+arrolio-serve document.xml flavors/oiml                      # http://127.0.0.1:7331/
+arrolio-serve document.xml flavors/oiml --port=8080 --bind=0.0.0.0 --poll=0.25
+----
+
+The viewer draws every page as SVG from the PSM `layout.json` — text runs at
+their baselines with the engine's advances, vector paths, images — with
+region (blue), block (green) and line (orange) boxes; clicking a box or a run
+shows its PSM node. Pages reload on their own over SSE. `/pdf` is the
+rendered PDF, `/layout.json` and `/diagnostics.json` the PSM artifacts,
+`/svg/<n>.svg` one page, `/asset?src=` an image, `/events` the change feed.
+The preview is a debugging view: glyph shapes come from the browser's fonts,
+positions and run widths from the engine.
+
+Programmatic use:
+
+[source,ruby]
+----
+server = Arrolio::Serve::Server.new(input: "doc.xml", flavor_dir: "flavor", port: 0).start
+server.snapshot.layout["pages"].size   # re-rendered on every change
+server.stop
 ----
 
 == Hyphenation

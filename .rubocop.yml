@@ -341,3 +341,7 @@ Style/FormatStringToken:
 
 Lint/MissingSuper:
   Enabled: false
+
+Naming/FileName:
+  Exclude:
+    - 'exe/arrolio-serve'
