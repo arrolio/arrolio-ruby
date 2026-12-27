@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'spec_helper'
+require 'stringio'
 
 RSpec.describe Arrolio::Parallel do
   describe '.parallel_available?' do
@@ -115,6 +116,75 @@ RSpec.describe Arrolio::Parallel do
     it 'rejects an unknown render method' do
       expect { described_class.render([xml], flavor, method: :nope) }
         .to raise_error(ArgumentError, /unknown native render method :nope/)
+    end
+  end
+
+  describe '.pool_available?' do
+    it 'is true exactly where Ractor::Port exists and Ractors are usable' do
+      expected = described_class.parallel_available? && defined?(Ractor::Port) ? true : false
+
+      expect(described_class.pool_available?).to eq(expected)
+    end
+  end
+
+  describe 'persistent worker pool (Ruby 4.0+), one-shot Ractors on 3.4' do
+    let(:fixtures) { File.expand_path('../../.github/scripts/fixtures', __dir__) }
+    let(:xml) { File.read(File.join(fixtures, 'sample.xml')) }
+    let(:flavor) { Arrolio::Native::Flavor.load(fixtures, name: 'sample') }
+
+    it 'returns the same bytes as the sequential path for every document', :native, :parallel do
+      sequential = described_class.render_pdfs([xml] * 7, flavor, workers: 1)
+      parallel = described_class.render_pdfs([xml] * 7, flavor, workers: 3)
+
+      expect(parallel).to eq(sequential)
+    end
+
+    it 'fails the call with WorkerError for the failing job index', :native, :parallel do
+      error = begin
+        described_class.render_pdfs(([xml] * 4) + ['<not-xml', xml], flavor, workers: 3)
+      rescue described_class::WorkerError => e
+        e
+      end
+
+      expect(error.index).to eq(4)
+      expect(error.cause).to be_a(RuntimeError)
+    end
+  end
+
+  describe '.pipeline_pdfs and .pipeline_layouts' do
+    let(:flavor_dir) { File.expand_path('../../spec/fixtures/flavors/sample', __dir__) }
+    let(:xml) { File.read(File.expand_path('../../.github/scripts/fixtures/sample.xml', __dir__)) }
+
+    it 'renders every document to PDF bytes identical to a direct pipeline render', :parallel do
+      pdfs = described_class.pipeline_pdfs([xml] * 6, flavor_dir, workers: 3)
+      reference = StringIO.new
+      Arrolio::ConfigDrivenPipeline.render(xml, io: reference, flavor_dir: flavor_dir)
+
+      expect(pdfs.size).to eq(6)
+      expect(pdfs.uniq).to eq([reference.string])
+    end
+
+    it 'lays every document out to the canonical PSM JSON', :parallel do
+      layouts = described_class.pipeline_layouts([xml, xml], flavor_dir, workers: 2)
+
+      expect(layouts.size).to eq(2)
+      expect(layouts).to all(include('"schema": "arrolio.psm"'))
+    end
+
+    it 'runs sequentially with workers: 1' do
+      pdfs = described_class.pipeline_pdfs([xml, xml], flavor_dir, workers: 1)
+
+      expect(pdfs.map { |pdf| pdf.byteslice(0, 5) }.uniq).to eq(['%PDF-'])
+    end
+
+    it 'surfaces a failing document as WorkerError with its index', :parallel do
+      error = begin
+        described_class.pipeline_pdfs([xml, '<not-xml', xml], flavor_dir, workers: 2)
+      rescue described_class::WorkerError => e
+        e
+      end
+
+      expect(error.index).to eq(1)
     end
   end
 end

@@ -1,23 +1,25 @@
 # frozen_string_literal: true
 
 require 'etc'
+require 'stringio'
 
 module Arrolio
   # Fan-out over Ractors — the parallel front door of the gem.
   #
-  # Every job runs on its own Ractor, so it owns a fresh Arrolio::Context
-  # (metrics caches, logger, artifact cache) while read-only content is
-  # shared: Global entries, frozen constants (the glyph-name table, the
-  # diagnostic registry) and the sealed PARG artifact once the main Ractor
-  # has parsed it. Concurrency is bounded by +workers:+ (default: one per
-  # processor), results come back in input order whatever the completion
-  # order, and a failing job fails the whole call with WorkerError carrying
-  # the worker's exception as +cause+.
+  # Every job runs on a Ractor, so it owns its own Arrolio::Context (metrics
+  # caches, logger, artifact cache) while read-only content is shared: Global
+  # entries, frozen constants (the glyph-name table, the diagnostic registry)
+  # and the sealed PARG artifact once the main Ractor has parsed it.
+  # Concurrency is bounded by +workers:+ (default: one per processor), results
+  # come back in input order whatever the completion order, and a failing job
+  # fails the whole call with WorkerError carrying the worker's exception as
+  # +cause+.
   #
   #   pdfs = Arrolio::Parallel.render_pdfs(xmls, flavor, workers: 4)
   #   layouts = Arrolio::Parallel.map(xmls) do |xml|
   #     Arrolio::Native.layout_json(xml, MY_FLAVOR) # constants/method calls only
   #   end
+  #   pipeline_pdfs = Arrolio::Parallel.pipeline_pdfs(xmls, flavor_dir, workers: 4)
   #
   # A job block may only call worker-safe API — on the current dependency
   # floors that is the whole gem: Arrolio::Native, the pure-Ruby pipeline
@@ -36,12 +38,18 @@ module Arrolio
   # +workers: 1+ the jobs run sequentially with identical results and error
   # semantics.
   #
-  # Implementation note: one Ractor per job (not a long-lived worker pool) —
-  # `Ractor.select` over one-shot Ractors is the only messaging pattern that
-  # behaves the same on Ruby 3.4 through 4.1 (Ractor::Port is 4.0+ and
-  # loop-shaped workers intermittently deadlock on 3.3). Ruby 3.3 is excluded
-  # altogether: `Ractor.select` deadlocks there once a worker has died with
-  # an exception (verified on 3.3.14), which would hang every failing call.
+  # Implementation notes: on Ruby 4.0+ (Ractor::Port) the native render family
+  # and the pure-Ruby pipeline run on a bounded pool of persistent worker
+  # Ractors — each worker creates its own inbox Port (a Port may only be
+  # received from by the Ractor that created it), main dispatches the next job
+  # to whichever worker just reported a result, and the worker's Context stays
+  # warm across jobs (a one-shot Ractor per job rebuilds the font-metrics and
+  # artifact caches every time). +map+ keeps one Ractor per job: an arbitrary
+  # user block cannot be looped inside a persistent worker under Ractor
+  # isolation (the block's self is not shareable). Ruby 3.4 uses one-shot
+  # Ractors throughout (Ractor::Port is 4.0+); loop-shaped workers
+  # intermittently deadlock on 3.3, and `Ractor.select` deadlocks after a
+  # worker failure on 3.3, so 3.3 is excluded altogether.
   module Parallel
     # A job raised inside its Ractor; +index+ is the job's position in the
     # input and +cause+ the worker's exception.
@@ -69,6 +77,12 @@ module Arrolio
       # and Ruby 3.3 (see the implementation note above).
       def parallel_available?
         RUBY_ENGINE == 'ruby' && defined?(Ractor) && !WINDOWS_PLATFORM && !DEADLOCKING_RUBY
+      end
+
+      # True where the persistent worker pool can run: Ractor::Port (Ruby
+      # 4.0+) gives a worker an inbox only it can receive from.
+      def pool_available?
+        parallel_available? && !defined?(Ractor::Port).nil?
       end
 
       # The default worker count: one job per processor.
@@ -108,23 +122,21 @@ module Arrolio
           return xmls.map { |xml| Arrolio::Native.public_send(method, xml, flavor, **options) }
         end
 
-        results = fan_out(xmls, workers) do |xml|
-          Ractor.new(xml, flavor, method, options) do |document, fl, m, opts|
-            [:ok, Arrolio::Native.public_send(m, document, fl, **opts)]
-          rescue ScriptError, StandardError => e
-            # Exceptions cannot cross a Ractor boundary: ship the description
-            # and rebuild the error on the main Ractor (this also keeps Ruby
-            # from reporting the worker's exception on stderr).
-            [:error, e.class.name, e.message.to_s, e.backtrace]
+        if pool_available?
+          pool_render(xmls, workers, flavor, method, options)
+        else
+          results = fan_out(xmls, workers) do |xml|
+            Ractor.new(xml, flavor, method, options) do |document, fl, m, opts|
+              [:ok, Arrolio::Native.public_send(m, document, fl, **opts)]
+            rescue ScriptError, StandardError => e
+              # Exceptions cannot cross a Ractor boundary: ship the description
+              # and rebuild the error on the main Ractor (this also keeps Ruby
+              # from reporting the worker's exception on stderr).
+              [:error, e.class.name, e.message.to_s, e.backtrace]
+            end
           end
+          unwrap_results(results)
         end
-        results.each_with_index do |(status, value, message, backtrace), index|
-          next if status == :ok
-
-          failure = rebuild_error(value, message, backtrace)
-          raise WorkerError.new(index, failure), cause: failure
-        end
-        results.map { |(_status, value)| value }
       end
 
       # Every XML document rendered to PDF bytes.
@@ -135,6 +147,33 @@ module Arrolio
       # Every XML document laid out to the canonical PSM `layout.json`.
       def layout_jsons(xmls, flavor, workers: default_workers, **options)
         render(xmls, flavor, method: :layout_json, workers: workers, **options)
+      end
+
+      # Every XML document rendered through the pure-Ruby pipeline
+      # (Arrolio::ConfigDrivenPipeline with +flavor_dir+) to PDF bytes.
+      def pipeline_pdfs(xmls, flavor_dir, metadata: {}, workers: default_workers)
+        pipeline_fan_out(xmls, flavor_dir, metadata, workers, :pdf)
+      end
+
+      # Every XML document laid out through the pure-Ruby pipeline to the
+      # canonical PSM `layout.json` (a String per document).
+      def pipeline_layouts(xmls, flavor_dir, metadata: {}, workers: default_workers)
+        pipeline_fan_out(xmls, flavor_dir, metadata, workers, :psm)
+      end
+
+      # One document through the pure-Ruby pipeline: PDF bytes (:pdf) or the
+      # canonical PSM layout JSON (:psm). Used by the pipeline fan-out (the
+      # worker calls it by name); available for custom worker blocks too.
+      def pipeline_render(document, flavor_dir, metadata, mode)
+        if mode == :pdf
+          io = StringIO.new
+          Arrolio::ConfigDrivenPipeline.render(document, io: io, flavor_dir: flavor_dir, metadata: metadata)
+          io.string
+        else
+          Arrolio::Psm::Serializer.to_json(
+            Arrolio::ConfigDrivenPipeline.layout_psm(document, flavor_dir: flavor_dir, metadata: metadata)
+          )
+        end
       end
 
       private
@@ -152,6 +191,18 @@ module Arrolio
 
       def run_in_parallel?(items, workers)
         parallel_available? && workers.to_i > 1 && items.size > 1
+      end
+
+      # Rebuilds the one-shot Ractors' [:ok, value] / [:error, ...] results,
+      # raising WorkerError for the first failing job.
+      def unwrap_results(results)
+        results.each_with_index do |(status, value, message, backtrace), index|
+          next if status == :ok
+
+          failure = rebuild_error(value, message, backtrace)
+          raise WorkerError.new(index, failure), cause: failure
+        end
+        results.map { |(_status, value)| value }
       end
 
       # Runs +builder+ (which must return a fresh Ractor) for up to +workers+
@@ -173,6 +224,155 @@ module Arrolio
         results
       rescue Ractor::RemoteError => e
         raise WorkerError.new(active[e.ractor], e.cause), cause: e.cause
+      end
+
+      # Runs +items+ over a pool of +workers+ persistent worker Ractors and
+      # returns the results in input order. +spawn+ is called with the reply
+      # port and a worker id and returns the worker Ractor; the worker speaks
+      # the pool protocol:
+      #
+      #   reply.send([:ready, wid, inbox])  — inbox is the worker's own Port
+      #   reply.send([:result, wid, index, :ok, value])
+      #   reply.send([:result, wid, index, :error, class_name, message, backtrace])
+      #   reply.send([:fatal, wid, class_name, message, backtrace])
+      #
+      # A Port may only be received from by the Ractor that created it, so
+      # each worker creates its inbox and sends it to main in the handshake;
+      # main dispatches the next job to whichever worker just reported a
+      # result (keeping the worker's Context warm across jobs).
+      def pool_run(items, workers, spawn)
+        workers = [workers.to_i, items.size].min
+        reply = Ractor::Port.new
+        ractors = Array.new(workers) { |wid| spawn.call(reply, wid) }
+        inboxes = {}
+        startup_error = nil
+        workers.times do
+          message = reply.receive
+          if message[0] == :ready
+            inboxes[message[1]] = message[2]
+          else
+            startup_error ||= message
+          end
+        end
+        if startup_error
+          stop_pool(inboxes, ractors)
+          raise rebuild_error(startup_error[2], startup_error[3], startup_error[4])
+        end
+
+        results = Array.new(items.size)
+        failure = nil
+        pending = (0...items.size).to_a
+        free = (0...workers).to_a
+        busy = {}
+        until pending.empty? && busy.empty?
+          while !free.empty? && !pending.empty?
+            wid = free.shift
+            busy[wid] = pending.shift
+            inboxes[wid].send([busy[wid], items[busy[wid]]])
+          end
+          break if busy.empty? # the remaining workers died; nothing left to run
+
+          message = reply.receive
+          wid = message[1]
+          if message[0] == :fatal
+            index = busy.delete(wid)
+            failure ||= [index, rebuild_error(message[2], message[3], message[4])] if index
+          else
+            index = message[2]
+            busy.delete(wid)
+            free << wid
+            if message[3] == :ok
+              results[index] = message[4]
+            else
+              failure ||= [index, rebuild_error(message[4], message[5], message[6])]
+            end
+          end
+        end
+        stop_pool(inboxes, ractors)
+        raise WorkerError.new(failure[0], failure[1]), cause: failure[1] if failure
+
+        results
+      end
+
+      def stop_pool(inboxes, ractors)
+        inboxes.each_value { |inbox| inbox.send(:stop) }
+        ractors.each(&:join)
+      end
+
+      # The system font index is published once on the main Ractor so every
+      # worker reads the shareable snapshot; a worker that asks for it first
+      # cannot register it (RactorContractError) and rescans the fonts itself,
+      # and concurrent Fontisan scanning collapses (fontist/fontisan#484).
+      def warm_shared_font_index
+        Arrolio::FontScanner.new.index unless Arrolio::Global.key?(Arrolio::FontScanner::INDEX_KEY)
+      end
+
+      # The persistent-pool native render: the worker's job body is written
+      # here (a literal block — Ractor isolation forbids capturing a job).
+      def pool_render(xmls, workers, flavor, method, options)
+        shared = Ractor.make_shareable(options, copy: true)
+        pool_run(xmls, workers, lambda do |reply, wid|
+          Ractor.new(reply, wid, flavor, method, shared) do |reply, wid, fl, m, opts|
+            inbox = Ractor::Port.new
+            reply.send([:ready, wid, inbox])
+            loop do
+              message = inbox.receive
+              break if message == :stop
+
+              index, document = message
+              outcome = begin
+                [:ok, Arrolio::Native.public_send(m, document, fl, **opts)]
+              rescue ScriptError, StandardError => e
+                [:error, e.class.name, e.message.to_s, e.backtrace]
+              end
+              reply.send([:result, wid, index, *outcome])
+            end
+          rescue ScriptError, StandardError => e
+            reply.send([:fatal, wid, e.class.name, e.message.to_s, e.backtrace])
+          end
+        end)
+      end
+
+      def pipeline_fan_out(xmls, flavor_dir, metadata, workers, mode)
+        xmls = xmls.to_a
+        return [] if xmls.empty?
+
+        dir = -flavor_dir.to_s
+        meta = Ractor.make_shareable(metadata, copy: true)
+        return xmls.map { |xml| pipeline_render(xml, dir, meta, mode) } unless run_in_parallel?(xmls, workers)
+
+        warm_shared_font_index
+        if pool_available?
+          pool_run(xmls, workers, lambda do |reply, wid|
+            Ractor.new(reply, wid, dir, meta, mode) do |reply, wid, d, mt, md|
+              inbox = Ractor::Port.new
+              reply.send([:ready, wid, inbox])
+              loop do
+                message = inbox.receive
+                break if message == :stop
+
+                index, document = message
+                outcome = begin
+                  [:ok, Arrolio::Parallel.pipeline_render(document, d, mt, md)]
+                rescue ScriptError, StandardError => e
+                  [:error, e.class.name, e.message.to_s, e.backtrace]
+                end
+                reply.send([:result, wid, index, *outcome])
+              end
+            rescue ScriptError, StandardError => e
+              reply.send([:fatal, wid, e.class.name, e.message.to_s, e.backtrace])
+            end
+          end)
+        else
+          results = fan_out(xmls, workers) do |xml|
+            Ractor.new(xml, dir, meta, mode) do |document, d, mt, md|
+              [:ok, Arrolio::Parallel.pipeline_render(document, d, mt, md)]
+            rescue ScriptError, StandardError => e
+              [:error, e.class.name, e.message.to_s, e.backtrace]
+            end
+          end
+          unwrap_results(results)
+        end
       end
     end
   end

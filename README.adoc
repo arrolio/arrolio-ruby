@@ -171,6 +171,26 @@ Fontist.publish_ractor_state!({ "Source Serif Pro" => nil }) # installs, then pu
 pdfs = Arrolio::Parallel.map(xmls, workers: 4) { |xml| render(xml) } # Fontist lookups OK
 ----
 
+The pure-Ruby pipeline has its own fan-out, `pipeline_pdfs` and
+`pipeline_layouts`, which publishes the system font index on the main Ractor
+before fanning out (a worker that asked first would rescan the fonts itself)
+and runs the documents on persistent workers:
+
+[source,ruby]
+----
+pdfs    = Arrolio::Parallel.pipeline_pdfs(xmls, flavor_dir, workers: 4)     # PDF bytes
+layouts = Arrolio::Parallel.pipeline_layouts(xmls, flavor_dir, workers: 4)  # layout.json strings
+----
+
+On Ruby 4.0+ the native render family (`render`, `render_pdfs`,
+`layout_jsons`) and the pipeline fan-out run on a bounded pool of persistent
+worker Ractors (`Ractor::Port` inboxes): a worker keeps its `Arrolio::Context`
+— font metrics, LayoutSpec and artifact caches — warm across jobs, and the
+next job goes to whichever worker just reported a result. `map` keeps one
+Ractor per job (an arbitrary user block cannot be looped inside a persistent
+worker under Ractor isolation); Ruby 3.4 uses one-shot Ractors throughout.
+Output is identical on every path.
+
 Without that boot phase a worker's Fontist lookup raises
 `Arrolio::RactorContractError` instead of silently resolving nothing.
 Without usable Ractors (JRuby,
