@@ -8,13 +8,16 @@ module Arrolio
     class PageSequenceStart < Flowable
       attr_reader :role, :header_template, :footer_template,
                   :header_align, :footer_align, :initial_page_number,
-                  :title_template
+                  :title_template, :start_on
 
       # +header_align+ nil means "no flavor opinion" — the engine
       # picks left/right from page parity (XSL-FO odd/even headers).
+      # +start_on+ (:odd/:even/nil) forces the sequence's first page to
+      # that parity by inserting blank pages (force-page-count).
       def initialize(role:, header_template: nil, footer_template: nil,
                      header_align: nil, footer_align: :center,
-                     initial_page_number: nil, title_template: nil)
+                     initial_page_number: nil, title_template: nil,
+                     start_on: nil)
         @role = role.to_sym
         @header_template = header_template
         @footer_template = footer_template
@@ -22,6 +25,7 @@ module Arrolio
         @footer_align = footer_align.to_sym
         @initial_page_number = initial_page_number
         @title_template = title_template
+        @start_on = start_on&.to_sym
       end
 
       def height(_width, _context = nil) = 0.0

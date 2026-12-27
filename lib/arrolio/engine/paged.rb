@@ -38,6 +38,7 @@ module Arrolio
             unless page_state.fresh && page_state.body_boxes.empty?
               page_state = open_page(context)
             end
+            page_state = start_on_page(flowable.start_on, page_state, context)
             page_state.role = @current_role
             page_state.header = @current_header
             page_state.footer = @current_footer
@@ -150,10 +151,10 @@ module Arrolio
       end
 
       def open_page(context)
-        template = @layout_spec.page_template
-        body = template.body_region
         @page_count_opened = (@page_count_opened || 0) + 1
         page_number = @page_count_opened
+        template = @layout_spec.page_template_for(page_number)
+        body = template.body_region
 
         frame = Frame.new(x: body.x, y: body.y,
                           width: body.width, height: body.height)
@@ -174,6 +175,21 @@ module Arrolio
         )
         @pages << state
         state
+      end
+
+      # XSL-FO force-page-count parity: a sequence that must start on an
+      # odd or even page gets blank pages (no header, footer or title)
+      # inserted before its first page.
+      def start_on_page(start_on, page_state, context)
+        return page_state unless start_on
+
+        until start_on == :even ? page_state.page_number.even? : page_state.page_number.odd?
+          page_state.header = nil
+          page_state.footer = nil
+          page_state.title_template = nil
+          page_state = open_page(context)
+        end
+        page_state
       end
 
       # keep-together: an atomic flowable taller than the page

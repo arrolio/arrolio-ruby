@@ -101,6 +101,34 @@ A flavor directory path (`String` or `Pathname`) is accepted in place of a
 extension loaded; otherwise the pure-Ruby engine remains the reference.
 Specifications: https://www.arrolio.org/docs/
 
+== Odd/even page templates
+
+A layout spec can give odd and even pages different templates — the XSL-FO
+`odd-or-even` page masters, mirror margins included:
+
+[source,yaml]
+----
+default_page_template: body
+odd_page_template: body
+even_page_template: body_even
+page_templates:
+  body: { page_size: A4, margins: { top: 26.5mm, bottom: 26.5mm, left: 25.5mm, right: 25.5mm } }
+  body_even: { page_size: A4, margins: { top: 26.5mm, bottom: 26.5mm, left: 30mm, right: 21mm } }
+----
+
+`LayoutSpec#page_template_for(page_number)` selects the template by parity and
+the engine opens every page on it (the PSM `page_master` records which one).
+A page sequence can also force its first page onto a parity — the XSL-FO
+`force-page-count` behaviour — with `start_on` in the flow rules; blank pages
+(no header, footer or title) are inserted before it:
+
+[source,yaml]
+----
+page_sequences:
+  - role: body
+    start_on: even   # or: odd
+----
+
 == Parallel rendering with Ractors
 
 `Arrolio::Parallel` fans documents out over Ractors: every job runs on its

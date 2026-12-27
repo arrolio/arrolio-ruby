@@ -19,7 +19,8 @@ module Arrolio
           header_align: sequence['header_align'],
           footer_align: sequence['footer_align'] || :center,
           initial_page_number: sequence['initial_page_number'],
-          title_template: title
+          title_template: title,
+          start_on: sequence['start_on']
         )
       end
 

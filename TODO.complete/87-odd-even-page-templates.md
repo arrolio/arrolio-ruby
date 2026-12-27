@@ -3,7 +3,7 @@ priority: P2
 impact: medium
 depends_on: [76]
 layer: render
-status: pending
+status: done
 est: 1d
 ---
 
@@ -44,10 +44,19 @@ but the underlying template (margins, region extents) is the same.
 
 ## Done-When
 
-- [ ] Odd and even pages use different templates when configured
-- [ ] Header alignment matches reference on all pages
-- [ ] Blank pages inserted for even-page chapter starts
-- [ ] Specs cover odd/even template selection
+- [x] Odd and even pages use different templates when configured
+- [x] Header alignment matches reference on all pages
+- [x] Blank pages inserted for even-page chapter starts
+- [x] Specs cover odd/even template selection
+
+## Resolution (2026-12-28)
+
+`layout_spec.yml` `odd_page_template` / `even_page_template` →
+`LayoutSpec::PageTemplateSelector` (already modelled, now wired through
+`LayoutSpec#page_template_for`) → `Engine::Paged#open_page` selects by
+parity. `page_sequences[].start_on` (XSL-FO `force-page-count`) inserts
+blank pages before a sequence's first page. Specs:
+`spec/arrolio/odd_even_page_templates_spec.rb`.
 
 ## Measurement
 
