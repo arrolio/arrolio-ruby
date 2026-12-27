@@ -189,7 +189,10 @@ worker Ractors (`Ractor::Port` inboxes): a worker keeps its `Arrolio::Context`
 next job goes to whichever worker just reported a result. `map` keeps one
 Ractor per job (an arbitrary user block cannot be looped inside a persistent
 worker under Ractor isolation); Ruby 3.4 uses one-shot Ractors throughout.
-Output is identical on every path.
+Output is identical on every path. Reproduce the scaling numbers on your own
+machine with `bundle exec rake benchmark:parallel` (JSON report; `N=`,
+`RUNS=`, `BENCHMARK_JSON=` set the document count, repetitions and output
+file).
 
 Without that boot phase a worker's Fontist lookup raises
 `Arrolio::RactorContractError` instead of silently resolving nothing.

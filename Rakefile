@@ -61,6 +61,13 @@ namespace :schema do
   end
 end
 
+namespace :benchmark do
+  desc 'Parallel scaling benchmark, JSON output (N=200 RUNS=5 BENCHMARK_JSON=path)'
+  task :parallel do
+    sh 'bundle', 'exec', 'ruby', '-Ilib', 'scripts/parallel_benchmark.rb'
+  end
+end
+
 namespace :layout do
   desc 'Diff two layout.json PSM documents (EXPECTED= ACTUAL=)'
   task :diff do

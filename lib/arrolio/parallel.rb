@@ -165,14 +165,16 @@ module Arrolio
       # canonical PSM layout JSON (:psm). Used by the pipeline fan-out (the
       # worker calls it by name); available for custom worker blocks too.
       def pipeline_render(document, flavor_dir, metadata, mode)
+        # The current Ractor's Context caches the parsed flavor pipeline, so a
+        # pooled worker reuses it across jobs instead of re-reading the YAML
+        # and re-resolving fonts for every document.
+        pipeline = Arrolio::Context.current.pipeline_for(flavor_dir)
         if mode == :pdf
           io = StringIO.new
-          Arrolio::ConfigDrivenPipeline.render(document, io: io, flavor_dir: flavor_dir, metadata: metadata)
+          pipeline.render(document, io: io, metadata: metadata)
           io.string
         else
-          Arrolio::Psm::Serializer.to_json(
-            Arrolio::ConfigDrivenPipeline.layout_psm(document, flavor_dir: flavor_dir, metadata: metadata)
-          )
+          Arrolio::Psm::Serializer.to_json(pipeline.layout_psm(document, metadata: metadata))
         end
       end
 
