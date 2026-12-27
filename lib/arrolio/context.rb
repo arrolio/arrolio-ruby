@@ -36,6 +36,22 @@ module Arrolio
       end
     end
 
+    # Per-Context cache of parsed flavor pipelines: a worker Ractor keeps its
+    # ConfigDrivenPipeline (parsed YAML, LayoutSpec, resolved fonts) across
+    # the jobs of a Parallel fan-out instead of rebuilding it per document.
+    # CONTEXT information: never shared across Ractors.
+    class Pipelines
+      def initialize
+        @store = {}
+      end
+
+      def fetch(key)
+        return @store[key] if @store.key?(key)
+
+        @store[key] = yield
+      end
+    end
+
     class << self
       # The Context owned by the current Ractor (created on first use).
       def current
@@ -96,12 +112,30 @@ module Arrolio
       end
     end
 
-    attr_reader :logger, :metrics, :artifacts
+    attr_reader :logger, :metrics, :artifacts, :pipelines
 
-    def initialize(logger: nil, metrics: nil, artifacts: nil)
+    def initialize(logger: nil, metrics: nil, artifacts: nil, pipelines: nil)
       @logger = logger || Arrolio::Logger.new
       @metrics = metrics || Arrolio::FontMetrics::Registry.new
       @artifacts = artifacts || Artifacts.new
+      @pipelines = pipelines || Pipelines.new
+    end
+
+    # The ConfigDrivenPipeline for +flavor_dir+ on this Context, built once
+    # and reused: the flavor YAML, the LayoutSpec and the resolved fonts are
+    # parsed on first use and kept for the following calls (the pipeline's
+    # per-document work still happens on every render). A fresh Context
+    # (Context.isolated / a new Ractor) starts with an empty cache, so a
+    # changed flavor directory is picked up after the Context is replaced.
+    def pipeline_for(flavor_dir, input_path: nil, extra_image_dirs: [], logo_path: nil, strict: false)
+      key = [File.expand_path(flavor_dir), input_path, Array(extra_image_dirs).freeze, logo_path, strict].freeze
+      @pipelines.fetch(key) do
+        Arrolio::ConfigDrivenPipeline.new(
+          flavor_dir: flavor_dir, input_path: input_path,
+          extra_image_dirs: extra_image_dirs, logo_path: logo_path,
+          strict: strict, context: self
+        )
+      end
     end
   end
 end

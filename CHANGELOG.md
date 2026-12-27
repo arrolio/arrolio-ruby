@@ -4,6 +4,25 @@ All notable changes to the arrolio gem will be documented in this file.
 
 ## [Unreleased]
 
+### Changed — 2026-12-27 (per-Ractor pipeline cache)
+
+* `Arrolio::Context#pipeline_for(flavor_dir, ...)` caches the parsed
+  `ConfigDrivenPipeline` (flavor YAML, LayoutSpec, resolved fonts) on the
+  Ractor's Context, keyed by the expanded flavor directory and the pipeline
+  options. `Arrolio::Parallel.pipeline_render` uses it, so a pooled worker
+  reuses its pipeline across the jobs of a fan-out instead of rebuilding it
+  for every document. CONTEXT information: never shared across Ractors; a
+  fresh Context starts empty.
+
+### Added — 2026-12-27 (parallel benchmark script)
+
+* `scripts/parallel_benchmark.rb` / `rake benchmark:parallel`: runs the
+  native `render_pdfs` and the pure-Ruby `pipeline_pdfs` over N sample
+  documents at 1/4/8 workers (plus the one-shot `map` fan-out at 4 workers)
+  and prints a JSON report — environment, the one-time font-index build,
+  median/best seconds and docs/s per path, and output identity across
+  worker counts. `N`, `RUNS` and `BENCHMARK_JSON` come from the environment.
+
 ### Changed — 2026-12-27 (RubyGems sigstore attestations)
 
 * The release publish job runs on Ruby 4.1 (RubyGems 4.x) with `sigstore-cli`
