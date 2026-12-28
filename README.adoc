@@ -129,6 +129,22 @@ page_sequences:
     start_on: even   # or: odd
 ----
 
+A layout spec can also give page 1 its own template (the CSS Paged Media
+`@page :first`):
+
+[source,yaml]
+----
+default_page_template: body
+first_page_template: body_first
+page_templates:
+  body: { page_size: A4, margins: { top: 26.5mm, bottom: 26.5mm, left: 25.5mm, right: 25.5mm } }
+  body_first: { page_size: A4, margins: { top: 40mm, bottom: 26.5mm, left: 25.5mm, right: 25.5mm } }
+----
+
+The first-page template wins over the odd template on page 1; odd/even
+selection still applies from page 2 on. `LayoutSpec#first_page_template?`
+reports whether one is configured.
+
 == Parallel rendering with Ractors
 
 `Arrolio::Parallel` fans documents out over Ractors: every job runs on its

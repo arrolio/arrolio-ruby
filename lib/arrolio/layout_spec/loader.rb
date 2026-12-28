@@ -67,6 +67,7 @@ module Arrolio
           layers: build_layers(hash.fetch('layers', [])),
           odd_page_template: hash['odd_page_template'],
           even_page_template: hash['even_page_template'],
+          first_page_template: hash['first_page_template'],
           hyphenation: hyphenation
         )
       end

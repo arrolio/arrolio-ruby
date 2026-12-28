@@ -4,6 +4,15 @@ All notable changes to the arrolio gem will be documented in this file.
 
 ## [Unreleased]
 
+### Added — 2026-12-28 (first-page template, CSS `@page :first`)
+
+* `layout_spec.yml` `first_page_template:` — a page template used on page 1
+  only. `LayoutSpec#page_template_selector` carries it (`first_template`,
+  `first?`), `PageTemplateSelector#name_for(1)` returns it ahead of the odd
+  template, and `LayoutSpec#first_page_template?` reports whether one is
+  configured. The loader reads the key and an unknown template name raises
+  `LayoutSpecError` (spec_field `:first_page_template`).
+
 ### Added — 2026-12-28 (stacked MathML layout, TODO 90)
 
 * `<mfrac>` renders stacked: numerator raised 0.55em, denominator lowered
