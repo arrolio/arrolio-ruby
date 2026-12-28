@@ -22,13 +22,15 @@ module Arrolio
                    header_footer: {}, cover_logo: {}, font_manifest: {},
                    annotation_lanes: {}, layers: [],
                    odd_page_template: nil, even_page_template: nil,
+                   first_page_template: nil,
                    hyphenation: nil)
       @font_paths = font_paths.transform_keys(&:to_s).freeze
       @page_templates = page_templates.transform_keys(&:to_sym).freeze
       @default_page_template = default_page_template.to_sym
       @page_template_selector = PageTemplateSelector.new(
         default_template: @default_page_template,
-        odd_template: odd_page_template, even_template: even_page_template
+        odd_template: odd_page_template, even_template: even_page_template,
+        first_template: first_page_template
       )
       @styles = styles
       @flows = flows.transform_keys(&:to_sym).freeze
@@ -55,8 +57,9 @@ module Arrolio
              ))
     end
 
-    # The template a page with +page_number+ uses: the default template, or
-    # the odd/even variant when the spec configures one (XSL-FO odd-or-even
+    # The template a page with +page_number+ uses: the first-page template
+    # on page 1 when configured (CSS `@page :first`), the default template,
+    # or the odd/even variant when the spec configures one (XSL-FO odd-or-even
     # page masters, mirror margins).
     def page_template_for(page_number)
       page_template(@page_template_selector.name_for(page_number))
@@ -65,6 +68,11 @@ module Arrolio
     # True when odd and even pages use different templates.
     def alternating_page_templates?
       @page_template_selector.alternating?
+    end
+
+    # True when page 1 uses its own template.
+    def first_page_template?
+      @page_template_selector.first?
     end
 
     def resolve_style(name, fallback: nil)
@@ -118,6 +126,13 @@ module Arrolio
         raise LayoutSpecError.new(
                 "Odd/even page template #{name.inspect} is not in page_templates",
                 spec_field: :page_templates
+              )
+      end
+
+      if @page_template_selector.first_template && !@page_templates.key?(@page_template_selector.first_template)
+        raise LayoutSpecError.new(
+                "First page template #{@page_template_selector.first_template.inspect} is not in page_templates",
+                spec_field: :first_page_template
               )
       end
 
