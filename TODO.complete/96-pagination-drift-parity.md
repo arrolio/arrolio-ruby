@@ -534,6 +534,18 @@ convention added). Unification = dedicated re-tuning session, not
 a release-day change. Full convention map now on Flowable's
 contract doc.
 
+## Isolated heading_2 line_spacing probe (2026-12-28, not shipped)
+
+With the stacked-math and hyphenation work landed the baseline is 69.03%
+/ 28-28. Tried the residuals note's "heading_2 line_spacing, not margin"
+alone (`line_spacing: 1.17` on heading_2, margins untouched): 69.09%,
+but coupled — p9 −10.3, p10 +16.7, p25 −4.7, p26 −0.6 (the same
+bistable page-fill behaviour the heading_2 margin probe showed). Reverted;
+confirms the heading_2 gap is part of the coupled landing, not an
+independent knob. Stacked fractions (TODO 90) and hyphenation (TODO 88)
+did not move the metric (fractions: ~5 inline references; hyphenation is
+off in the OIML flavor — no `hyphenation:` block).
+
 ## Measurement
 
 `bundle exec rake parity:check` — 64.07% (2026-08-17).
