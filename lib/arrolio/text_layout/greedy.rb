@@ -4,6 +4,8 @@ module Arrolio
   module TextLayout
     # First-fit greedy line breaker. FOP's default. Linear time.
     class Greedy
+      include FractionStacking
+
       attr_reader :runs, :measurer, :width, :align
 
       def initialize(runs, measurer:, width:, align: :left)
@@ -99,11 +101,21 @@ module Arrolio
           slice = run.text[s_off, e_off - s_off]
           next if slice.nil? || slice.empty?
 
-          sub_run = InlineRun.new(slice, style: run.style)
+          # Keep every run attribute: a sliced run is the same run
+          # (sub/superscript shift and scale, hyperlink, stacked
+          # fraction part, radical vinculum).
+          sub_run = InlineRun.new(slice, style: run.style,
+                                         baseline_shift: run.baseline_shift,
+                                         font_size_scale: run.font_size_scale,
+                                         href: run.href,
+                                         fraction_part: run.fraction_part,
+                                         overline: run.overline,
+                                         radical: run.radical)
           placed << Line::PlacedRun.new(run: sub_run, x_offset: x_offset,
                                         chunk_widths: chunk_widths(run, slice))
           x_offset += sub_run.width(@measurer)
         end
+        stack_fraction_parts(placed)
         placed
       end
 

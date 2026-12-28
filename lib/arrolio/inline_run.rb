@@ -11,15 +11,20 @@ module Arrolio
   # font_size_scale for subscript/superscript rendering, plus
   # optional href for hyperlink annotations.
   class InlineRun
-    attr_reader :text, :style, :baseline_shift, :font_size_scale, :href
+    attr_reader :text, :style, :baseline_shift, :font_size_scale, :href,
+                :fraction_part, :overline, :radical
 
     def initialize(text, style: Style.new, baseline_shift: nil,
-                   font_size_scale: 1.0, href: nil)
+                   font_size_scale: 1.0, href: nil, fraction_part: nil, overline: false,
+                   radical: false)
       @text = text.to_s
       @style = style
       @baseline_shift = baseline_shift
       @font_size_scale = font_size_scale.to_f
       @href = href
+      @fraction_part = fraction_part
+      @overline = overline
+      @radical = radical
     end
 
     def empty?
@@ -50,11 +55,18 @@ module Arrolio
         style == other.style &&
         baseline_shift == other.baseline_shift &&
         font_size_scale == other.font_size_scale &&
-        href == other.href
+        href == other.href &&
+        fraction_part == other.fraction_part &&
+        overline == other.overline &&
+        radical == other.radical
     end
 
     def hash
-      [text, style, baseline_shift, font_size_scale, href].hash
+      [text, style, baseline_shift, font_size_scale, href, fraction_part, overline, radical].hash
+    end
+
+    def fraction?
+      !@fraction_part.nil?
     end
   end
 end

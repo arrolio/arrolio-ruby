@@ -3,7 +3,7 @@ priority: P2
 impact: medium
 depends_on: [75]
 layer: flowable
-status: in progress
+status: done
 est: 1d
 ---
 
@@ -53,11 +53,30 @@ msqrt) also need vertical layout.
 
 ## Done-When
 
-- [ ] `<mfrac>` renders as stacked fraction with dividing line
-- [ ] `<msqrt>` renders with radical sign
-- [ ] `<mroot>` renders with index
-- [ ] Math content vertically centered in line
-- [ ] Specs cover fraction, sqrt, root
+- [x] `<mfrac>` renders as stacked fraction with dividing line
+- [x] `<msqrt>` renders with radical sign
+- [x] `<mroot>` renders with index
+- [x] Math content vertically centered in line (numerator raised 0.55em,
+      denominator lowered 0.35em, narrower part centred on the wider one)
+- [x] Specs cover fraction, sqrt, root
+
+## Resolution (2026-12-28)
+
+Runs carry the stacking: `Content::InlineRun#fraction_part`
+(:numerator / :denominator), `#overline` (radicand vinculum) and `#radical`
+(the radical sign, drawn as three strokes because the standard 14 fonts have
+no U+221A). `MathML::InlineRunExtractor` emits them for mfrac/msqrt/mroot
+in document order (the node's `element_order`, interleaved with the typed
+collections — the typed collections alone are grouped by element type, so
+`<mfrac><mrow>…</mrow><mn>2</mn></mfrac>` came out with the denominator
+first). `TextLayout::FractionStacking` (shared by the greedy and Knuth-Plass
+breakers) folds the denominator back over the numerator and pulls the rest of
+the line left; the renderer raises/lowers the parts, draws the fraction bar
+at the union extent, the radical and the vinculum; `TextFlowable` gives a
+fraction line the taller math slot. The greedy breaker also stopped dropping
+`baseline_shift`/`font_size_scale`/`href` when slicing runs (sub/superscripts
+rendered flat on the default path). Specs: `spec/arrolio/math_stacked_layout_spec.rb`,
+`spec/arrolio/math_ml/inline_run_extractor_spec.rb`.
 
 ## Measurement
 

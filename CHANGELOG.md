@@ -4,6 +4,24 @@ All notable changes to the arrolio gem will be documented in this file.
 
 ## [Unreleased]
 
+### Added — 2026-12-28 (stacked MathML layout, TODO 90)
+
+* `<mfrac>` renders stacked: numerator raised 0.55em, denominator lowered
+  0.35em, the narrower part centred on the wider one and a fraction bar at
+  the union extent. `<msqrt>` / `<mroot>` render a radical sign (drawn as
+  three strokes — the standard 14 fonts have no U+221A) with the radicand
+  under a vinculum and the root index as a superscript. A fraction line takes
+  the taller math slot. Runs carry the structure: `InlineRun#fraction_part`,
+  `#overline`, `#radical`; `TextLayout::FractionStacking` (greedy and
+  Knuth-Plass) folds the denominator over the numerator; the PSM text run
+  offsets and font size carry the stacking.
+* `MathML::InlineRunExtractor` walks children in document order (the mml
+  node's `element_order` interleaved with its typed collections): a fraction
+  whose numerator is an `mrow` used to come out with the denominator first.
+* Fixed the greedy breaker dropping `baseline_shift`, `font_size_scale` and
+  `href` when slicing runs — sub/superscripts rendered flat and links were
+  lost whenever a run was split on the default path.
+
 ### Added — 2026-12-28 (dictionary hyphenation, TODO 88)
 
 * `Arrolio::Hyphenation::PatternSet`: Liang's algorithm over TeX patterns

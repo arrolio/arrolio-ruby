@@ -43,8 +43,7 @@ module Arrolio
 
         text_y = y - space_before
         heights = lines.map do |line|
-          math = line.placed_runs.any? { |pr| pr.run.text.match?(MATH_OPERATOR) }
-          line_height * (math ? MATH_LINE_FACTOR : 1.0)
+          line_height * (math_line?(line) ? MATH_LINE_FACTOR : 1.0)
         end
         box = Output::PlacedBox.text(
           x: x, y: text_y - text_height,
@@ -120,8 +119,14 @@ module Arrolio
       end
 
       def math_line_count(lines)
-        lines.count do |line|
-          line.placed_runs.any? { |pr| pr.run.text.match?(MATH_OPERATOR) }
+        lines.count { |line| math_line?(line) }
+      end
+
+      # A math line: relational operators (reference stacks those) or a
+      # stacked fraction / radical (the parts need the taller slot).
+      def math_line?(line)
+        line.placed_runs.any? do |placed|
+          placed.run.fraction_part || placed.run.text.match?(MATH_OPERATOR)
         end
       end
 
