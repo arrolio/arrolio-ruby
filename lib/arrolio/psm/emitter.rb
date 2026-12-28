@@ -223,7 +223,7 @@ module Arrolio
         style = run.style
         text = run.text.to_s
         font = style.font_name.to_s
-        size = style.font_size.to_f
+        size = style.font_size.to_f * run.font_size_scale.to_f
         measurer = GlyphMeasurer.new(font_name: font)
         advances = text.each_char.map { |char| measurer.advance_width(char, font_size: size) }
         decorations = style.underline ? [RunDecoration.new(kind: 'underline', side: 'under')] : nil
@@ -232,6 +232,8 @@ module Arrolio
                   when :sup then -size * 0.4
                   else 0.0
                   end
+        shift_y -= size * 0.55 if run.fraction_part == :numerator
+        shift_y += size * 0.35 if run.fraction_part == :denominator
         x_offset = placed.x_offset.to_f
         offsets = if x_offset.zero? && shift_y.zero?
                     nil

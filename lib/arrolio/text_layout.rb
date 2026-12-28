@@ -7,5 +7,6 @@ module Arrolio
     autoload :Line, 'arrolio/text_layout/line'
     autoload :BreakOpportunity, 'arrolio/text_layout/break_opportunity'
     autoload :KnuthPlass, 'arrolio/text_layout/knuth_plass'
+    autoload :FractionStacking, 'arrolio/text_layout/fraction_stacking'
   end
 end

@@ -58,3 +58,43 @@ RSpec.describe Arrolio::MathML::InlineRunExtractor do
     expect(joined(runs)).to eq('abc')
   end
 end
+
+RSpec.describe 'stacked MathML extraction' do
+  def extract(mathml_body)
+    xml = %(<math xmlns="http://www.w3.org/1998/Math/MathML">#{mathml_body}</math>)
+    Arrolio::MathML::InlineRunExtractor.extract_from_xml(xml, base_style: :inline)
+  end
+
+  it 'stacks a fraction: numerator and denominator parts, no inline slash' do
+    runs = extract('<mfrac><mn>1</mn><mn>2</mn></mfrac>')
+    expect(runs.map(&:text)).to eq(['1', '2'])
+    expect(runs.map(&:fraction_part)).to eq(%i[numerator denominator])
+    expect(runs.map(&:font_size_scale)).to all(be < 1.0)
+  end
+
+  it 'keeps the fraction parts through nested mrows' do
+    runs = extract('<mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mn>2</mn></mfrac>')
+    expect(runs.select { |run| run.fraction_part == :numerator }.map(&:text)).to eq(['a', '+', 'b'])
+    expect(runs.select { |run| run.fraction_part == :denominator }.map(&:text)).to eq(['2'])
+  end
+
+  it 'emits the radical sign as a drawn run and the radicand under a vinculum' do
+    runs = extract('<msqrt><mi>x</mi><mi>y</mi></msqrt>')
+    expect(runs.map(&:text)).to eq(['√', 'x', 'y'])
+    expect(runs.map(&:radical)).to eq([true, false, false])
+    expect(runs.map(&:overline)).to eq([false, true, true])
+  end
+
+  it 'renders mroot with its index as a superscript before the radical sign' do
+    runs = extract('<mroot><mi>y</mi><mn>3</mn></mroot>')
+    expect(runs.map(&:text)).to eq(['3', '√', 'y'])
+    expect(runs[0].baseline_shift).to eq(:sup)
+    expect(runs[1].radical).to be(true)
+    expect(runs[2].overline).to be(true)
+  end
+
+  it 'keeps the fraction part of a radical inside a fraction numerator' do
+    runs = extract('<mfrac><msqrt><mi>x</mi></msqrt><mn>2</mn></mfrac>')
+    expect(runs.map(&:fraction_part)).to eq(%i[numerator numerator denominator])
+  end
+end

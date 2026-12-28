@@ -47,6 +47,8 @@ module Arrolio
         'Mml::V3::Mover' => [nil, :mover_value, :superscript_container],
         'Mml::V3::Munderover' => [nil, :munderover_value, :subsup_container],
         'Mml::V3::Mfrac' => [nil, :mfrac_value, :fraction],
+        'Mml::V3::Msqrt' => [nil, :msqrt_value, :radical],
+        'Mml::V3::Mroot' => [nil, :mroot_value, :root],
         'Mml::V3::Menclose' => [nil, :menclose_value, :transparent],
         'Mml::V3::Mphantom' => [nil, :mphantom_value, :transparent],
         'Mml::V3::Mpadded' => [nil, :mpadded_value, :transparent],
@@ -77,6 +79,8 @@ module Arrolio
 
       def extract(math_node)
         runs = []
+        @fraction_part = nil
+        @overline = false
         walk(math_node, runs, baseline: default_baseline, scale: 1.0,
                               style_id: base_style)
         runs
@@ -146,6 +150,12 @@ module Arrolio
         when :fraction
           process_fraction_container(node, runs, baseline: baseline, scale: scale,
                                                  style_id: style_id)
+        when :radical
+          process_radical(node, runs, baseline: baseline, scale: scale,
+                                      style_id: style_id, with_index: false)
+        when :root
+          process_radical(node, runs, baseline: baseline, scale: scale,
+                                      style_id: style_id, with_index: true)
         end
       end
 
@@ -156,7 +166,9 @@ module Arrolio
         runs << ::Arrolio::Content::InlineRun.new(value,
                                                   style_id: style_id,
                                                   baseline_shift: baseline,
-                                                  font_size_scale: scale)
+                                                  font_size_scale: scale,
+                                                  fraction_part: @fraction_part,
+                                                  overline: @overline)
       end
 
       def emit_collection_as(node, attr, runs, baseline:, scale:, style_id:)
@@ -174,7 +186,7 @@ module Arrolio
       # are the base (first) and the script (second).
       def process_script_container(node, runs, baseline:, scale:, style_id:,
                                    script_baseline:, script_position:)
-        children = all_child_elements(node)
+        children = ordered_child_elements(node)
         base = children.first
         script = children[script_position]
         if base
@@ -190,7 +202,7 @@ module Arrolio
 
       # For <msubsup>: base + sub + sup
       def process_subsup_container(node, runs, baseline:, scale:, style_id:)
-        children = all_child_elements(node)
+        children = ordered_child_elements(node)
         base = children[0]
         sub = children[1]
         sup = children[2]
@@ -208,34 +220,86 @@ module Arrolio
                         scale: reduce_scale(scale), style_id: style_id)
       end
 
-      # For <mfrac>: numerator + '/' + denominator, all at reduced scale.
+      # For <mfrac>: numerator and denominator stacked around a fraction
+      # rule (the renderer raises the numerator, lowers the denominator,
+      # centres the narrower part and draws the bar). Both at reduced scale.
       def process_fraction_container(node, runs, baseline:, scale:, style_id:)
-        children = all_child_elements(node)
+        children = ordered_child_elements(node)
         numerator = children[0]
         denominator = children[1]
         child_scale = reduce_scale(scale)
-        if numerator
-          walk(numerator, runs, baseline: sup_baseline, scale: child_scale,
-                                style_id: style_id)
+        with_layout_flags(fraction_part: ::Arrolio::Content::InlineRun::FRACTION_NUMERATOR) do
+          if numerator
+            walk(numerator, runs, baseline: baseline, scale: child_scale,
+                                  style_id: style_id)
+          end
         end
-        runs << ::Arrolio::Content::InlineRun.new('/', style_id: style_id,
-                                                       baseline_shift: baseline,
-                                                       font_size_scale: scale)
         return unless denominator
 
-        walk(denominator, runs, baseline: sub_baseline, scale: child_scale,
-                                style_id: style_id)
+        with_layout_flags(fraction_part: ::Arrolio::Content::InlineRun::FRACTION_DENOMINATOR) do
+          walk(denominator, runs, baseline: baseline, scale: child_scale,
+                                  style_id: style_id)
+        end
+      end
+
+      # For <msqrt>/<mroot>: radical sign + radicand under a vinculum
+      # (overline); <mroot> puts its index (second child) as a superscript
+      # before the radical sign.
+      def process_radical(node, runs, baseline:, scale:, style_id:, with_index:)
+        children = ordered_child_elements(node)
+        radicands = children
+        if with_index
+          base = children[0]
+          index = children[1]
+          if index
+            walk(index, runs, baseline: sup_baseline, scale: reduce_scale(scale),
+                              style_id: style_id)
+          end
+          radicands = [base].compact
+        end
+        runs << ::Arrolio::Content::InlineRun.new('√', style_id: style_id,
+                                                       baseline_shift: baseline,
+                                                       font_size_scale: scale,
+                                                       fraction_part: @fraction_part,
+                                                       radical: true)
+        return if radicands.empty?
+
+        with_layout_flags(overline: true) do
+          radicands.each do |radicand|
+            walk(radicand, runs, baseline: baseline, scale: scale, style_id: style_id)
+          end
+        end
+      end
+
+      # Children in document order: the typed collections group children by
+      # element type (mn_value before mi_value), so the order comes from the
+      # node's XML element_order, interleaved with a per-name queue.
+      def ordered_child_elements(node)
+        children = all_child_elements(node)
+        order = node.respond_to?(:element_order) ? node.element_order : nil
+        return children unless order.is_a?(Array) && order.first.respond_to?(:name)
+
+        queues = children.group_by { |child| child.class.name.to_s.split('::').last.downcase }
+        order.filter_map do |element|
+          queue = queues[element.name]
+          queue&.shift
+        end
+      end
+
+      def with_layout_flags(fraction_part: @fraction_part, overline: @overline)
+        saved_part = @fraction_part
+        saved_overline = @overline
+        @fraction_part = fraction_part
+        @overline = overline
+        yield
+      ensure
+        @fraction_part = saved_part
+        @overline = saved_overline
       end
 
       def walk_all_children(node, runs, baseline:, scale:, style_id:)
-        %i[mi_value mn_value mo_value mtext_value ms_value mrow_value
-           mstyle_value msub_value msup_value msubsup_value mfrac_value
-           menclose_value mphantom_value mpadded_value merror_value
-           mover_value munder_value munderover_value semantics_value
-           msqrt_value mroot_value mtable_value math_value].each do |attr|
-          safe_collection(node, attr).each do |child|
-            walk(child, runs, baseline: baseline, scale: scale, style_id: style_id)
-          end
+        ordered_child_elements(node).each do |child|
+          walk(child, runs, baseline: baseline, scale: scale, style_id: style_id)
         end
       end
 

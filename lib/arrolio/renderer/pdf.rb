@@ -236,6 +236,10 @@ module Arrolio
       def render_line_runs(canvas, line, line_x, baseline_y, _paragraph_style, last_line: false)
         justify = line.justified? && !last_line ? line.justify_stretch : 0.0
         extra_offset = 0.0
+        # Stacked fractions: the breaker has already folded the denominator
+        # over the numerator (x offsets are final); the renderer draws the
+        # fraction bar across the union extent.
+        bars = fraction_bars(line, line_x, baseline_y)
         line.placed_runs.each do |pr|
           run = pr.run
           run_x = line_x + pr.x_offset
@@ -244,6 +248,14 @@ module Arrolio
           y, size = baseline_position_for(run, baseline_y)
           cursor = 0.0
           run_start = nil
+          if run.radical
+            # The radical sign is drawn as a vector glyph: the standard 14
+            # fonts have no U+221A, and the run's measured advance (from
+            # the breaker) reserves its place in the line.
+            cursor = pr.chunk_widths.to_a.sum.to_f
+            draw_radical(canvas, run_x, y, size, cursor)
+            next
+          end
           text_chunks(run.text, justify).each_with_index do |chunk, ci|
             x = run_x + extra_offset + cursor
             run_start ||= x
@@ -268,7 +280,78 @@ module Arrolio
             extra_offset += (chunk.count(' ') * justify) unless justify.zero?
           end
           draw_underline(canvas, run, run_start, y, size, cursor) if run.style.underline
+          draw_overline(canvas, run, run_start, y, size, cursor) if run.overline && run_start
         end
+        bars.each { |bar| draw_fraction_bar(canvas, *bar) }
+      end
+
+      # One bar per stacked fraction of the line: consecutive numerator
+      # runs followed by denominator runs, the bar spanning their union at
+      # the fraction axis. Extents come from the breaker's chunk widths.
+      def fraction_bars(line, line_x, baseline_y)
+        bars = []
+        groups = []
+        line.placed_runs.each do |placed|
+          part = placed.run.fraction_part
+          next unless part
+
+          x1 = line_x + placed.x_offset.to_f
+          x2 = x1 + placed.chunk_widths.to_a.sum.to_f
+          if groups.last && groups.last[:part] == part
+            group = groups.last
+            group[:x1] = [group[:x1], x1].min
+            group[:x2] = [group[:x2], x2].max
+          else
+            groups << { part: part, x1: x1, x2: x2, size: placed.run.style.font_size }
+          end
+        end
+        groups.each_with_index do |group, index|
+          next unless group[:part] == Content::InlineRun::FRACTION_NUMERATOR
+
+          denominator = groups[index + 1]
+          next unless denominator && denominator[:part] == Content::InlineRun::FRACTION_DENOMINATOR
+
+          bars << [[group[:x1], denominator[:x1]].min, [group[:x2], denominator[:x2]].max,
+                   baseline_y + (group[:size] * 0.18)]
+        end
+        bars
+      end
+
+      def draw_fraction_bar(canvas, x1, x2, y)
+        canvas.line(x1, y, x2, y)
+        canvas.line_width = 0.5
+        canvas.stroke
+      rescue StandardError => e
+        Arrolio::Logger.warn "draw_fraction_bar failed: #{e.message[0, 60]}"
+      end
+
+      # The radical sign (MathML msqrt/mroot) as three strokes inside the
+      # run's advance: tick, drop to the bottom, rise to the vinculum.
+      def draw_radical(canvas, x, baseline_y, size, width)
+        weight = [size * 0.06, 0.5].max
+        canvas.line(x + (width * 0.1), baseline_y + (size * 0.5),
+                    x + (width * 0.35), baseline_y + (size * 0.38))
+        canvas.line(x + (width * 0.35), baseline_y + (size * 0.38),
+                    x + (width * 0.55), baseline_y - (size * 0.2))
+        canvas.line(x + (width * 0.55), baseline_y - (size * 0.2),
+                    x + width, baseline_y + (size * 0.85))
+        canvas.line_width = weight
+        canvas.stroke
+      rescue StandardError => e
+        Arrolio::Logger.warn "draw_radical failed: #{e.message[0, 60]}"
+      end
+
+      # A radical's vinculum: a rule over the radicand (MathML msqrt/mroot).
+      def draw_overline(canvas, _run, x, baseline_y, size, width)
+        return unless width.positive?
+
+        weight = [size * 0.05, 0.5].max
+        overline_y = baseline_y + (size * 0.85)
+        canvas.line(x, overline_y, x + width, overline_y)
+        canvas.line_width = weight
+        canvas.stroke
+      rescue StandardError => e
+        Arrolio::Logger.warn "draw_overline failed: #{e.message[0, 60]}"
       end
 
       # PDF word spacing (Tw) does not apply to two-byte CID-encoded
@@ -304,14 +387,18 @@ module Arrolio
         base_size = run.style.font_size
         return [baseline_y, base_size] unless run.is_a?(InlineRun)
 
+        y = baseline_y.to_f
+        # Stacked fraction parts sit around the fraction axis; a script
+        # shift inside a part (a superscripted numerator) applies on top.
+        y += base_size * 0.55 if run.fraction_part == Content::InlineRun::FRACTION_NUMERATOR
+        y -= base_size * 0.35 if run.fraction_part == Content::InlineRun::FRACTION_DENOMINATOR
         case run.baseline_shift
         when Content::InlineRun::BASELINE_SUB
-          [baseline_y - (base_size * 0.2), base_size * run.font_size_scale]
+          y -= base_size * 0.2
         when Content::InlineRun::BASELINE_SUP
-          [baseline_y + (base_size * 0.4), base_size * run.font_size_scale]
-        else
-          [baseline_y, base_size]
+          y += base_size * 0.4
         end
+        [y, base_size * run.font_size_scale]
       end
 
       # Returns the PDF resource ref for a font name. Embedded

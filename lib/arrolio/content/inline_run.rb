@@ -11,16 +11,26 @@ module Arrolio
       BASELINE_NORMAL = nil
       BASELINE_SUB = :sub
       BASELINE_SUP = :sup
+      # Stacked layout (MathML mfrac / msqrt): the run is the numerator or
+      # the denominator of a fraction (stacked around a rule), or carries a
+      # vinculum (radical overline).
+      FRACTION_NUMERATOR = :numerator
+      FRACTION_DENOMINATOR = :denominator
 
-      attr_reader :text, :style_id, :href, :baseline_shift, :font_size_scale
+      attr_reader :text, :style_id, :href, :baseline_shift, :font_size_scale,
+                  :fraction_part, :overline, :radical
 
       def initialize(text, style_id: :inline, href: nil,
-                     baseline_shift: BASELINE_NORMAL, font_size_scale: 1.0)
+                     baseline_shift: BASELINE_NORMAL, font_size_scale: 1.0,
+                     fraction_part: nil, overline: false, radical: false)
         @text = text.to_s
         @style_id = style_id.to_sym
         @href = href
         @baseline_shift = baseline_shift
         @font_size_scale = font_size_scale.to_f
+        @fraction_part = fraction_part
+        @overline = overline
+        @radical = radical
         freeze
       end
 
@@ -30,13 +40,21 @@ module Arrolio
           style_id == other.style_id &&
           href == other.href &&
           baseline_shift == other.baseline_shift &&
-          font_size_scale == other.font_size_scale
+          font_size_scale == other.font_size_scale &&
+          fraction_part == other.fraction_part &&
+          overline == other.overline &&
+          radical == other.radical
       end
 
       alias eql? ==
 
       def hash
-        [self.class, text, style_id, href, baseline_shift, font_size_scale].hash
+        [self.class, text, style_id, href, baseline_shift, font_size_scale,
+         fraction_part, overline, radical].hash
+      end
+
+      def fraction?
+        !@fraction_part.nil?
       end
 
       def subscript?

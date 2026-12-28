@@ -198,7 +198,10 @@ module Arrolio
           style: resolve(run.style_id),
           baseline_shift: run.baseline_shift,
           font_size_scale: run.font_size_scale,
-          href: run.href
+          href: run.href,
+          fraction_part: run.fraction_part,
+          overline: run.overline,
+          radical: run.radical
         )
       end
       style = resolve(paragraph.style_id)
