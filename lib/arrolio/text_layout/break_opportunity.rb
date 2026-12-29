@@ -37,8 +37,8 @@ module Arrolio
       end
 
       class << self
-        def each_in(runs, measurer:, font_size:)
-          return enum_for(:each_in, runs, measurer: measurer, font_size: font_size) unless block_given?
+        def each_in(runs, measurer:)
+          return enum_for(:each_in, runs, measurer: measurer) unless block_given?
 
           yield new(run_index: 0, char_offset: 0, width_before: 0.0, type: :start)
 
@@ -56,7 +56,7 @@ module Arrolio
               end
 
               if ch == ' '
-                cumulative += char_width(run, ' ', measurer, font_size)
+                cumulative += char_width(run, ' ', measurer)
                 yield new(run_index: run_index, char_offset: i + 1,
                           width_before: cumulative, type: :soft)
                 i += 1
@@ -64,7 +64,7 @@ module Arrolio
               end
 
               if ch == '-' || ch == '—' || ch == '­'
-                cumulative += char_width(run, ch, measurer, font_size)
+                cumulative += char_width(run, ch, measurer)
                 yield new(run_index: run_index, char_offset: i + 1,
                           width_before: cumulative, type: :soft)
                 i += 1
@@ -78,7 +78,7 @@ module Arrolio
                 next
               end
 
-              cumulative += char_width(run, ch, measurer, font_size)
+              cumulative += char_width(run, ch, measurer)
               i += 1
             end
           end
@@ -89,12 +89,13 @@ module Arrolio
 
         private
 
-        def char_width(run, char, measurer, font_size)
+        def char_width(run, char, measurer)
           measurer.width_of_run(
             char,
-            font_size: font_size,
+            font_size: run.style.font_size * run.font_size_scale,
             character_spacing: run.style.character_spacing,
-            word_spacing: 0
+            word_spacing: 0,
+            font_name: run.style.font_name
           )
         end
       end

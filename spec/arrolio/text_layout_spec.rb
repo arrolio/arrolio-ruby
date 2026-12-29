@@ -34,6 +34,24 @@ RSpec.describe Arrolio::TextLayout::Greedy do
     lines = described_class.new(runs, measurer: measurer, width: 500).layout
     expect(lines.length).to eq(2)
   end
+
+  it 'measures mixed-font runs with their own fonts in the line width' do
+    base = Arrolio::Style::Definition.new(font_name: 'Times-Roman', font_size: 11)
+    bold = Arrolio::Style::Definition.new(font_name: 'Times-Bold', font_size: 11)
+    monospace = Arrolio::Style::Definition.new(font_name: 'Courier', font_size: 11)
+    runs = [
+      Arrolio::InlineRun.new('Inline runs: ', style: base),
+      Arrolio::InlineRun.new('bold', style: bold),
+      Arrolio::InlineRun.new(' and ', style: base),
+      Arrolio::InlineRun.new('monospace', style: monospace)
+    ]
+    times = Arrolio::GlyphMeasurer.new(font_name: 'Times-Roman')
+    lines = described_class.new(runs, measurer: times, width: 500).layout
+    line = lines.first
+    extent = line.placed_runs.map { |pr| pr.x_offset + pr.run.width(times) }.max
+
+    expect(line.width).to be_within(0.01).of(extent)
+  end
 end
 
 RSpec.describe Arrolio::TextLayout::Line do

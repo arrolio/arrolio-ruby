@@ -57,23 +57,19 @@ RSpec.describe Arrolio::Invariants do
     { 'schema' => 'arrolio.psm', 'pages' => pages }
   end
 
-  it 'passes the committed golden except for the tracked mixed-font line width issue' do
-    expect(described_class.check(golden, except: :runs_inside_line)).to be_empty
-
-    violations = described_class.check(golden)
-    expect(violations.map(&:rule)).to all(eq(:runs_inside_line))
-    expect(violations.map(&:id)).to contain_exactly('pg1-body-b2-l0-r5', 'pg1-body-b2-l0-r6')
+  it 'passes the committed golden' do
+    expect(described_class.check(golden)).to be_empty
   end
 
   it 'passes a live pipeline render' do
     psm = Arrolio::ConfigDrivenPipeline.layout_psm(sample_xml, flavor_dir: flavor_dir)
-    expect(described_class.check(psm, except: :runs_inside_line)).to be_empty
+    expect(described_class.check(psm)).to be_empty
   end
 
   it 'accepts the layout.json Hash and the typed LayoutDocument alike' do
     psm = Arrolio::ConfigDrivenPipeline.layout_psm(sample_xml, flavor_dir: flavor_dir)
-    from_model = described_class.check(psm, except: :runs_inside_line)
-    from_hash = described_class.check(Arrolio::Psm::Serializer.to_h(psm), except: :runs_inside_line)
+    from_model = described_class.check(psm)
+    from_hash = described_class.check(Arrolio::Psm::Serializer.to_h(psm))
     expect(from_hash).to eq(from_model)
   end
 
@@ -126,7 +122,7 @@ RSpec.describe Arrolio::Invariants do
       expect(error.violations.map(&:rule)).to include(:page_geometry)
       expect(error.message).to include('page_geometry')
     end
-    expect(described_class.check!(golden, except: :runs_inside_line)).to be_empty
+    expect(described_class.check!(golden)).to be_empty
   end
 
   it 'rejects an input that is neither a layout Hash nor a LayoutDocument' do
