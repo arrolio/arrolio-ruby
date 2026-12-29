@@ -20,7 +20,8 @@ module Arrolio
       block_level = @rules['block_level_elements'].to_a
       inline_styles = @rules['inline_styles'] || {}
 
-      walker = lambda do |node, style, baseline: Content::InlineRun::BASELINE_NORMAL, scale: 1.0, in_xref: false|
+      walker = lambda do |node, style, baseline: Content::InlineRun::BASELINE_NORMAL,
+                         scale: 1.0, in_xref: false, href: nil|
         case node
         when REXML::Text
           raw = normalize_text(node.value)
@@ -29,7 +30,8 @@ module Arrolio
           text = in_xref ? format_locality_text(raw) : raw
           runs << Content::InlineRun.new(text, style_id: style,
                                                baseline_shift: baseline,
-                                               font_size_scale: scale)
+                                               font_size_scale: scale,
+                                               href: href)
         when REXML::Element
           next if exclude && node.name == exclude
 
@@ -50,6 +52,7 @@ module Arrolio
           sub_baseline, sub_scale = baseline_for_style(inline_styles, node,
                                                        baseline, scale)
           child_in_xref = in_xref || (xref_name && node.name == xref_name)
+          child_href = xref_href(node, new_style, href)
           case node.name
           when tab_name
             runs << Content::InlineRun.new("\t", style_id: style)
@@ -67,13 +70,27 @@ module Arrolio
             next
           else
             node.children.each do |c|
- walker.call(c, new_style, baseline: sub_baseline, scale: sub_scale, in_xref: child_in_xref)
+ walker.call(c, new_style, baseline: sub_baseline, scale: sub_scale, in_xref: child_in_xref, href: child_href)
             end
           end
         end
       end
       elem.children.each { |c| walker.call(c, default_style) }
       runs
+    end
+
+    # An xref element's +target+ names an anchor id in the document;
+    # the run href carries it as "#anchor" so the renderer emits an
+    # internal /Link destination (anchor box → page).
+    def xref_href(node, style, inherited)
+      return inherited unless style == :xref ||
+                             ['xref', 'fmt-xref', 'eref'].include?(node.name)
+
+      target_attr = selector('xref_target_attribute') || 'target'
+      target = node.attribute(target_attr)&.value
+      return inherited if target.nil? || target.empty?
+
+      "##{target}"
     end
 
     def format_locality_text(text)

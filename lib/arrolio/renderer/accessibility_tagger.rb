@@ -58,6 +58,17 @@ module Arrolio
         @document.add(props, type: Eikogram::Pdf::Model::Cos::Dictionary)
       end
 
+      # Builds the marked-content property list hash for a BDC
+      # operator: the structure MCID plus optional /Alt and
+      # /ActualText entries. Returns a plain Hash ready for
+      # Eikogram::Pdf::Content::Canvas#marked_content.
+      def marked_content_properties(mcid:, alt_text: nil, actual_text: nil)
+        props = { MCID: mcid }
+        props[:Alt] = alt_text.to_s if alt_text && !alt_text.to_s.empty?
+        props[:ActualText] = actual_text.to_s if actual_text && !actual_text.to_s.empty?
+        props
+      end
+
       # Next unique marked-content sequence number. Used by the
       # renderer to tag BDC/EMC pairs so structure-tree entries can
       # reference them.

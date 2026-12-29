@@ -18,6 +18,10 @@ module Arrolio
         @number = number
         @id = id
       end
+
+      def structure_role
+        :"heading#{@level.clamp(1, 6)}"
+      end
     end
   end
 end
