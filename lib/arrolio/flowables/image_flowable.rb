@@ -38,7 +38,7 @@ module Arrolio
         box = Output::PlacedBox.image(
           x: x, y: y - actual_h,
           width: actual_w, height: actual_h,
-          image_ref: @src
+          image_ref: @src, alt: @alt
         )
         [[box], actual_h]
       end

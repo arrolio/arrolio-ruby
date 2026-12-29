@@ -17,11 +17,13 @@ module Arrolio
       autoload :Assets, 'arrolio/renderer/pdf/assets'
       autoload :Metadata, 'arrolio/renderer/pdf/metadata'
       autoload :SvgTextLayer, 'arrolio/renderer/pdf/svg_text_layer'
+      autoload :Tagging, 'arrolio/renderer/pdf/tagging'
 
       include FontEmbedding
       include Assets
       include Metadata
       include SvgTextLayer
+      include Tagging
 
       MM_TO_PT = 2.83464567
 
@@ -42,11 +44,16 @@ module Arrolio
                  font_paths: {}, context: nil, layout_spec: nil)
         @font_paths = font_paths.transform_keys(&:to_s)
         @layout_spec = layout_spec
+        prepare_tagging(pages, context, metadata)
         apply_metadata(metadata)
         attach_xmp_metadata(metadata)
         @logo_ref = register_logo(logo_path)
         prepare_embedded_fonts(pages)
-        pages.each { |page| render_page(page) }
+        @pdf_pages = pages.map { |output_page| add_pdf_page(output_page) }
+        pages.each_with_index do |output_page, index|
+          render_page(@pdf_pages[index], output_page)
+        end
+        finish_tagging
         build_outline(context, pages) if context
         @document.write(io.is_a?(String) ? io : nil,
                         io: io.is_a?(String) ? nil : io)
@@ -75,22 +82,31 @@ module Arrolio
 
 
 
-      def render_page(output_page)
-        page = @document.pages.add(media_box: [0, 0,
-                                               output_page.width,
-                                               output_page.height])
-        # Fonts and XObjects attach to the page-tree root's /Resources
-        # (s7.7.3.2) and pages inherit them; a page-level dict would
-        # shadow the inherited resources.
+      # Fonts and XObjects attach to the page-tree root's /Resources
+      # (s7.7.3.2) and pages inherit them; a page-level dict would
+      # shadow the inherited resources.
+      def add_pdf_page(output_page)
+        @document.pages.add(media_box: [0, 0, output_page.width, output_page.height])
+      end
+
+      def render_page(page, output_page)
+        @current_page_number = output_page.number
         canvas = page.canvas
-        render_cover_logo(canvas, output_page) if output_page.template_role == :cover && @logo_ref
+        if output_page.template_role == :cover && @logo_ref
+          marked_artifact(canvas, :Layout) { render_cover_logo(canvas, output_page) }
+        end
         render_page_title(canvas, output_page) if output_page.title_text
-        render_header_footer(canvas, output_page) unless output_page.template_role == :cover
-        render_page_footnotes(canvas, output_page) unless output_page.template_role == :cover
+        unless output_page.template_role == :cover
+          marked_artifact(canvas, :Pagination) { render_header_footer(canvas, output_page) }
+          render_page_footnotes(canvas, output_page)
+        end
         (output_page.static_regions.values + output_page.regions.values).each do |region|
           region.placed_boxes.each { |box| render_box(canvas, box) }
         end
-        @link_annotator.flush(page)
+        @link_annotator.flush(page,
+                              structure_tree: @structure_tree,
+                              anchor_pages: @anchor_pages)
+        @current_page_number = nil
       end
 
       # Footnote bodies occupy the zone the engine reserved at the
@@ -101,7 +117,7 @@ module Arrolio
       def render_page_footnotes(canvas, page)
         blocks = Flowables::FootnoteMarkerFlowable.laid_out(page, layout_spec: @layout_spec)
         blocks.each do |block|
-          block.boxes.each { |box| render_box(canvas, box) }
+          block.boxes.each { |box| render_box(canvas, box, role: :footnote) }
         end
       rescue StandardError => e
         Arrolio::Logger.warn "footnote render failed: #{e.class}: #{e.message[0, 80]}"
@@ -128,7 +144,9 @@ module Arrolio
         baseline = body.y + body.height - 9.0
         ref = embedded_or_standard(font_name)
         payload = encoded_or_text(font_name, page.title_text)
-        canvas.text(payload, at: [x, baseline], font: ref, size: size)
+        tagged_content(canvas, type: :heading1, text: page.title_text) do
+          canvas.text(payload, at: [x, baseline], font: ref, size: size)
+        end
       rescue StandardError => e
         Arrolio::Logger.warn "render_page_title failed: #{e.message[0, 80]}"
       end
@@ -175,14 +193,36 @@ module Arrolio
         canvas.stroke
       end
 
-      def render_box(canvas, box)
-        case box.kind
-        when :text then render_text(canvas, box)
-        when :rect then render_rect(canvas, box)
-        when :line then render_line(canvas, box)
-        when :image then render_image(canvas, box)
-        when :rotated_text then render_rotated_text(canvas, box)
-        end
+      def render_box(canvas, box, role: nil)
+        entry = case box.kind
+                when :text
+                  tagged_text(canvas, box, role: role) { render_text(canvas, box) }
+                when :rotated_text
+                  tagged_text(canvas, box, role: role || :paragraph) do
+                    render_rotated_text(canvas, box)
+                  end
+                when :image
+                  tagged_image(canvas, box) { render_image(canvas, box) }
+                when :rect
+                  marked_artifact(canvas, :Layout) { render_rect(canvas, box) }
+                  nil
+                when :line
+                  marked_artifact(canvas, :Layout) { render_line(canvas, box) }
+                  nil
+                end
+        record_box_link(box, entry) if entry
+      end
+
+      # A box-level link destination (image or text block wrapped in a
+      # link) becomes a /Link annotation covering the whole box.
+      def record_box_link(box, entry)
+        dest = box.link_dest
+        return if dest.nil? || dest.to_s.empty?
+
+        @link_annotator.record_link(
+          x: box.x, y: box.y, width: box.width, height: box.height,
+          dest: dest.to_s.delete_prefix('#'), struct_entry: entry
+        )
       end
 
       def render_rotated_text(canvas, box)
@@ -470,11 +510,24 @@ module Arrolio
         return unless run.is_a?(InlineRun) && run.hyperlink?
 
         approx_width = run.text.length * font_size * 0.5
-        @link_annotator.record_link(
-          x: x, y: baseline_y - 2,
-          width: approx_width, height: font_size + 2,
-          uri: run.href
-        )
+        opts = { x: x, y: baseline_y - 2,
+                 width: approx_width, height: font_size + 2,
+                 struct_entry: @current_struct_entry }
+        anchor = internal_link_anchor(run.href)
+        if anchor
+          @link_annotator.record_link(**opts, dest: anchor)
+        else
+          @link_annotator.record_link(**opts, uri: run.href)
+        end
+      end
+
+      # An href is an internal cross-reference when it is written as
+      # "#anchor" or names an anchor box in this document.
+      def internal_link_anchor(href)
+        return href[1..] if href.start_with?('#')
+        return href if @anchor_pages.key?(href)
+
+        nil
       end
 
       def parse_color(spec)

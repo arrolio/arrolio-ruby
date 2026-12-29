@@ -7,13 +7,14 @@ module Arrolio
       # emission path.
       module Metadata
         def apply_metadata(metadata)
-          info = @document.catalog.value[:Info]
-          info ||= @document.add({})
-          @document.catalog.value[:Info] = info
+          info = @document.add({}, type: Eikogram::Pdf::Model::Cos::Dictionary)
           info.value[:Title] = metadata[:title] if metadata[:title]
           info.value[:Author] = metadata[:author] if metadata[:author]
           info.value[:Creator] = 'Arrolio (Ruby)'
           info.value[:Producer] = 'Arrolio + eikogram-pdf'
+          # The document information dictionary is a trailer entry
+          # (ISO 32000-2 s14.3.3), not a catalog key.
+          @document.trailer[:Info] = info.ref
         end
 
         # Emit an XMP metadata packet (RDF/XML) as a stream on the
@@ -39,7 +40,8 @@ module Arrolio
           pages = @document.pages.to_a
           ob = OutlineBuilder.new(document: @document,
                                   entries: entries,
-                                  pages: pages)
+                                  pages: pages,
+                                  structure: @structure_tree)
           result = ob.build
           Arrolio::Logger.debug "outline build returned: #{result.class}"
         rescue StandardError => e

@@ -50,7 +50,7 @@ module Arrolio
           width: width, height: text_height,
           lines: lines, line_height: line_height, style: @style,
           hanging_indent: @hanging_indent, line_heights: heights,
-          anchor_id: @anchor_id
+          anchor_id: @anchor_id, role: structure_role
         )
         [[box], total]
       end
@@ -86,6 +86,13 @@ module Arrolio
         head = head_runs.empty? ? nil : self.class.new(head_runs, style: @style, measurer: @measurer)
         tail = tail_runs.empty? ? nil : self.class.new(tail_runs, style: @style, measurer: @measurer)
         [head, tail]
+      end
+
+      # Semantic role of the emitted text block for PDF/UA structure
+      # tagging (e.g. :heading1, :paragraph). Subclasses override;
+      # nil lets the renderer infer the role from the box.
+      def structure_role
+        nil
       end
 
       private

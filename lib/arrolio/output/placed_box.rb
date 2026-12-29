@@ -19,14 +19,15 @@ module Arrolio
       class << self
         def text(x:, y:, width:, height:, lines:, line_height:, style:,
                  hanging_indent: 0.0, line_heights: nil, link_dest: nil,
-                 anchor_id: nil)
+                 anchor_id: nil, role: nil)
           new(x: x, y: y, width: width, height: height, kind: :text,
               data: { lines: Array(lines).freeze,
                       line_height: line_height.to_f,
                       line_heights: line_heights&.map(&:to_f)&.freeze,
                       style: style,
                       hanging_indent: hanging_indent.to_f,
-                      anchor_id: anchor_id },
+                      anchor_id: anchor_id,
+                      role: role },
               link_dest: link_dest)
         end
 
@@ -48,9 +49,10 @@ module Arrolio
                       stroke_color: stroke_color })
         end
 
-        def image(x:, y:, width:, height:, image_ref:, link_dest: nil)
+        def image(x:, y:, width:, height:, image_ref:, link_dest: nil,
+                  alt: nil)
           new(x: x, y: y, width: width, height: height, kind: :image,
-              data: { image_ref: image_ref },
+              data: { image_ref: image_ref, alt: alt },
               link_dest: link_dest)
         end
       end
