@@ -4,6 +4,16 @@ All notable changes to the arrolio gem will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed — 2026-12-30 (greedy hyphenation, #217)
+
+* `TextLayout::Greedy` now honours dictionary hyphenation on the default line
+  breaking path. `BreakOpportunity` emits `:hyphen` opportunities at the run
+  style's hyphenation positions; when a word overflows the remaining measure
+  the greedy breaker ends the line at the latest fitting opportunity — a
+  hyphenation point included — appends the hyphen glyph measured in the run's
+  font, and completes the word on the next line. Words that fit are left
+  intact, and `hyphenate: false`/nil behaves as before.
+
 ### Changed — 2026-12-29 (magnus 0.9.5)
 
 * The native extension now builds against magnus 0.9.5 from crates.io, which
