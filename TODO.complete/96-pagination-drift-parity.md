@@ -546,6 +546,17 @@ independent knob. Stacked fractions (TODO 90) and hyphenation (TODO 88)
 did not move the metric (fractions: ~5 inline references; hyphenation is
 off in the OIML flavor — no `hyphenation:` block).
 
+## Mixed-font line width fix (2026-12-29, #201)
+
+`BreakOpportunity` now measures each character with its own run's font
+name and scaled font size (previously the paragraph's first-run font):
+the golden mixed-font line `size.width` is corrected 173.844 → 185.603 pt
+and the layout invariants pass on the golden with no exclusions.
+OIML r060/1 parity: 69.03% → **68.95%** (same page pattern). The small
+drop is expected: the breaker's fit decision previously used the
+under-reported width, so a few mixed-font lines now break where the
+reference breaks differently. Correctness fix, not a re-tuning attempt.
+
 ## Measurement
 
 `bundle exec rake parity:check` — 64.07% (2026-08-17).
