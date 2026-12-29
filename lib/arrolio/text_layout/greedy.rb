@@ -47,12 +47,7 @@ module Arrolio
       private
 
       def opportunities
-        BreakOpportunity.each_in(@runs, measurer: @measurer,
-                                        font_size: font_size).to_a
-      end
-
-      def font_size
-        @runs.first&.style&.font_size || 12
+        BreakOpportunity.each_in(@runs, measurer: @measurer).to_a
       end
 
       def overflows?(opps, line_start, opp)

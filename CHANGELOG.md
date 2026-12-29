@@ -4,6 +4,17 @@ All notable changes to the arrolio gem will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed — 2026-12-29 (mixed-font line width, #201)
+
+* `TextLayout::BreakOpportunity` measured every character with the
+  paragraph's first-run font and font size, so a line mixing fonts (bold,
+  italic, monospace inline runs) reported a `size.width` narrower than
+  its placed runs (173.844 vs 185.603 pt on the layout golden). Each
+  character is now measured with its own run's font name and scaled font
+  size, matching `InlineRun#width` and the Knuth-Plass item builder. The
+  layout golden is regenerated with the corrected width and passes the
+  layout invariants with no exclusions.
+
 ### Added — 2026-12-28 (first-page template, CSS `@page :first`)
 
 * `layout_spec.yml` `first_page_template:` — a page template used on page 1
