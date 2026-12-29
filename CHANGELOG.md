@@ -4,6 +4,13 @@ All notable changes to the arrolio gem will be documented in this file.
 
 ## [Unreleased]
 
+### Changed — 2026-12-29 (magnus 0.9.5)
+
+* The native extension now builds against magnus 0.9.5 from crates.io, which
+  carries the Ruby 4.1 Windows `rb_len_t` fix upstream. The local
+  `[patch.crates-io]` override pointing at the vendored magnus 0.9.4 copy is
+  removed; `Cargo.lock` moves magnus 0.9.4 → 0.9.5.
+
 ### Fixed — 2026-12-29 (mixed-font line width, #201)
 
 * `TextLayout::BreakOpportunity` measured every character with the
