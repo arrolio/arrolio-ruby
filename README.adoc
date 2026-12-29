@@ -300,8 +300,9 @@ server.stop
 A flavor supplies the TeX hyphenation patterns (the standard `hyphen.tex`
 `\patterns{...}` block, optionally with a `\hyphenation{...}` exception
 list) as configuration — the gem carries no language data. Styles opt in
-with `hyphenate: true`; the Knuth-Plass breaker then looks for breaks inside
-long words through Liang's algorithm and draws the hyphen when one is taken:
+with `hyphenate: true`; both the Knuth-Plass and greedy breakers then look
+for breaks inside long words through Liang's algorithm and draw the hyphen
+when one is taken:
 
 [source,yaml]
 ----

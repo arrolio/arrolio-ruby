@@ -33,9 +33,14 @@ module Arrolio
             next
           end
 
-          if overflows?(opps, line_start, opp) && (i - line_start > 1)
-            emit_line(lines, opps, line_start, i - 1, prev.width_before)
-            line_start = i - 1
+          if overflows?(opps, line_start, opp) && i - line_start > 1
+            break_idx = break_index(opps, line_start, i)
+            if break_idx
+              emit_line(lines, opps, line_start, break_idx, opps[break_idx].width_before)
+              line_start = break_idx
+              i = break_idx + 1
+              next
+            end
           end
           i += 1
         end
@@ -50,13 +55,40 @@ module Arrolio
         BreakOpportunity.each_in(@runs, measurer: @measurer).to_a
       end
 
+      # A dictionary hyphenation opportunity is only a candidate break:
+      # it never triggers the overflow check itself, so a word that fits
+      # the remaining measure is never split. The word boundary (space
+      # or end) overflows instead and #break_index then consults the
+      # hyphenation points inside that word.
       def overflows?(opps, line_start, opp)
-        opp.width_before - opps[line_start].width_before > @width
+        return false if opp.hyphenated?
+
+        line_width(opps, line_start, opp) > @width
+      end
+
+      def line_width(opps, line_start, opp)
+        opp.break_width - opps[line_start].width_before
+      end
+
+      # The opportunity that ends the line when +opp_index+ (a structural
+      # break) overflows the measure: the latest opportunity whose line
+      # fits — including a hyphenation point inside the overflowing word.
+      # When nothing fits (a single unbreakable word wider than the
+      # measure), the latest non-hyphenation opportunity is used so the
+      # plain greedy progress is preserved.
+      def break_index(opps, line_start, opp_index)
+        (opp_index - 1).downto(line_start + 1) do |idx|
+          return idx if line_width(opps, line_start, opps[idx]) <= @width
+        end
+        (opp_index - 1).downto(line_start + 1) do |idx|
+          return idx unless opps[idx].hyphenated?
+        end
+        nil
       end
 
       def emit_line(lines, opps, start_idx, end_idx, _line_width)
         placed = build_placed_runs(opps, start_idx, end_idx)
-        width_used = opps[end_idx].width_before - opps[start_idx].width_before
+        width_used = opps[end_idx].break_width - opps[start_idx].width_before
         lines << Line.new(placed, width: width_used,
                                   max_width: @width, align: @align)
       end
@@ -95,6 +127,11 @@ module Arrolio
 
           slice = run.text[s_off, e_off - s_off]
           next if slice.nil? || slice.empty?
+
+          # A dictionary-hyphenated break appends the hyphen glyph to
+          # the prefix on this line; the next line starts at the break
+          # offset and completes the word.
+          slice = "#{slice}-" if end_opp.hyphenated? && run_idx == end_run
 
           # Keep every run attribute: a sliced run is the same run
           # (sub/superscript shift and scale, hyperlink, stacked
