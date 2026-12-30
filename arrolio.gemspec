@@ -57,13 +57,13 @@ Gem::Specification.new do |spec|
   spec.add_dependency 'fontisan', '~> 0.4', '>= 0.4.67'
   spec.add_dependency 'fontist', '~> 3.0'
   spec.add_dependency 'leptris', '~> 1.10', '>= 1.10.12.0'
-  # lutaml arrives through mml. 0.12.49 restored the Ruby 4.1 platform gems
-  # for Linux/macOS only: its x64/aarch64-mingw-ucrt gems stay capped at
-  # < 4.1.dev until magnus carries the 64-bit rb_len_t (lutaml/lutaml#1957),
-  # which pushes a Ruby 4.1 Windows install onto a source build that fails.
-  # 0.12.47 is < 4.2.dev on every platform — stay on it until lutaml ships
-  # 4.1-capable mingw-ucrt gems.
-  spec.add_dependency 'lutaml', '>= 0.12.44', '< 0.12.48'
+  # lutaml arrives through mml (whose ~> 0.12.0 constraint bounds the major
+  # line). The Ruby 4.1 Windows (mingw-ucrt) support of lutaml 0.12.54+ is
+  # why there is no upper pin: 0.12.48..0.12.53 capped the mingw-ucrt gems
+  # at < 4.1.dev (lutaml/lutaml#1957), and dropping the pin lets a Windows
+  # Ruby 4.1 install resolve a release whose mingw-ucrt platform gems allow
+  # Ruby < 4.2.dev.
+  spec.add_dependency 'lutaml', '>= 0.12.44'
   spec.add_dependency 'mml', '~> 2.4', '>= 2.4.20'
   spec.add_dependency 'moxml', '~> 0.6', '>= 0.6.72'
   spec.add_dependency 'parsanol', '~> 1.8', '>= 1.8.21.2'

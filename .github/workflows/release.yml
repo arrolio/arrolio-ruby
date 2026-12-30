@@ -468,6 +468,53 @@ jobs:
           gem install pkg/arrolio-*.gem --verbose --ignore-dependencies
           ruby .github/scripts/test_installed_gem.rb
 
+  # Smoke test the Windows x64 gem on Ruby 4.1 (RubyInstaller ucrt 4.1:
+  # setup-ruby v1.353.0 ships the RubyInstaller 4.1.0 build; #180).
+  smoke-windows-ruby41:
+    name: Smoke test Windows x64 (Ruby 4.1)
+    needs: build
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.1"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: cross-gem-x64-mingw-ucrt
+          path: pkg/
+
+      - name: Install and test gem
+        run: |
+          ruby -v
+          gem install pkg/arrolio-*.gem --verbose
+          ruby .github/scripts/test_installed_gem.rb
+
+  # Smoke test the Windows ARM64 gem on Ruby 4.1 (RubyInstaller ucrt 4.1).
+  smoke-windows-arm-ruby41:
+    name: Smoke test Windows ARM64 (Ruby 4.1)
+    needs: build
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.1"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: cross-gem-aarch64-mingw-ucrt
+          path: pkg/
+
+      - name: Install and test gem
+        run: |
+          ruby -v
+          gem install pkg/arrolio-*.gem --verbose --ignore-dependencies
+          ruby .github/scripts/test_installed_gem.rb
+
   # Smoke test the precompiled Ruby 4.1 binaries (the build matrix emits
   # lib/arrolio/4.1); runtime deps resolve at install time on 4.1.
   smoke-linux-ruby41:
@@ -525,7 +572,7 @@ jobs:
 
   release:
     name: Release
-    needs: [prepare-version, build, stub-x64-mingw32, smoke-linux, smoke-linux-arm, smoke-macos-arm, smoke-macos-intel, smoke-windows, smoke-windows-arm, smoke-linux-ruby41, smoke-macos-arm-ruby41]
+    needs: [prepare-version, build, stub-x64-mingw32, smoke-linux, smoke-linux-arm, smoke-macos-arm, smoke-macos-intel, smoke-windows, smoke-windows-arm, smoke-windows-ruby41, smoke-windows-arm-ruby41, smoke-linux-ruby41, smoke-macos-arm-ruby41]
     if: needs.prepare-version.outputs.release == 'true'
     runs-on: ubuntu-22.04
     permissions:

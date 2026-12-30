@@ -17,13 +17,36 @@ jobs:
     with:
       # mswin-4.1 (the Windows MSVC build of Ruby 4.1) resolves source
       # gems for its ABI; the native extension build (parsanol -> rb-sys
-      # bindgen against the runner's MSVC clang headers) fails, and the
-      # Windows Ruby 4.1 support is tracked as blocked upstream in #180.
+      # bindgen against the runner's MSVC clang headers) fails. Windows
+      # Ruby 4.1 is covered on the RubyInstaller ucrt build by the
+      # windows-ruby41 job below (#180).
       excluded-rubies: '["mswin-4.1"]'
     secrets:
       # The tests-passed cascade uses repository-dispatch; GITHUB_TOKEN
       # cannot dispatch workflows, so pass the PAT when available.
       pat_token: ${{ secrets.ARROLIO_CI_PAT_TOKEN }}
+
+  # Windows Ruby 4.1 (RubyInstaller ucrt). The shared metanorma/ci matrix
+  # drops 4.1 from windows until setup-ruby ships a Windows build; setup-ruby
+  # v1.353.0 ships RubyInstaller 4.1.0 ucrt, and lutaml 0.12.54+ / fontisan
+  # 0.4.69 carry 4.1-capable mingw-ucrt gems (#180), so the suite runs here.
+  windows-ruby41:
+    name: Test on Ruby 4.1 windows-2025
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.1'
+          bundler-cache: true
+      - name: Fresh resolve (lockless repository)
+        shell: bash
+        run: |
+          if [ -f Gemfile.lock ]; then exit 0; fi
+          rm -f Gemfile.lock
+          bundle install
+      - name: Run the spec suite
+        run: bundle exec rake
 
   # The default suite never loads fontist (font resolution must not depend
   # on the host's fonts). This job loads it on purpose to pin the boot-phase

@@ -4,6 +4,14 @@ All notable changes to the arrolio gem will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed — 2026-12-30 (Windows Ruby 4.1 support, #180)
+
+* Windows Ruby 4.1 (RubyInstaller ucrt) is supported: the `lutaml` upper pin
+  (`< 0.12.48`) is dropped now that lutaml 0.12.54+ ships Ruby 4.1-capable
+  mingw-ucrt platform gems, the release workflow smoke-tests the Windows
+  x64/ARM64 gems on Ruby 4.1, and the rake workflow runs the suite on Ruby
+  4.1 windows-2025.
+
 ### Fixed — 2026-12-30 (greedy hyphenation, #217)
 
 * `TextLayout::Greedy` now honours dictionary hyphenation on the default line
