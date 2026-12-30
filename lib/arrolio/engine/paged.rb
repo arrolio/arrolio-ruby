@@ -59,7 +59,7 @@ module Arrolio
           if flowable.is_a?(Flowables::FootnoteMarkerFlowable)
             key = flowable.footnote.id || flowable.footnote.marker
             @footnote_page_map[key] ||= page_state.page_number
-            page_state.footnotes << flowable.footnote unless page_state.footnotes.include?(flowable.footnote)
+            reserve_footnote(page_state, flowable)
             next
           end
 
@@ -135,6 +135,25 @@ module Arrolio
         # retry on a fresh page where it can split properly.
         @prev_space_after = 0.0
         place(open_page(context), flowable, context, pending, moved_page: true)
+      end
+
+      # FOP lays footnote bodies in a page-bottom area: the page's
+      # usable body height shrinks by the footnote block, so later
+      # flowables split or move as if the page were shorter. The
+      # reservation is cumulative as markers are seen on the page;
+      # the zone gap and the separator gap are charged once per page.
+      def reserve_footnote(page_state, marker)
+        return if page_state.footnotes.include?(marker.footnote)
+
+        width = page_state.frame.width
+        zone_gap = if page_state.footnotes.empty?
+                     Flowables::FootnoteMarkerFlowable::ZONE_GAP +
+                       Flowables::FootnoteMarkerFlowable.separator_gap(@layout_spec)
+                   else
+                     0.0
+                   end
+        page_state.footnotes << marker.footnote
+        page_state.frame.reserve!(zone_gap + marker.height(width))
       end
 
       def emit(page_state, flowable, context)

@@ -64,6 +64,50 @@ RSpec.describe 'Phase 4: per-page footnote collection and rendering' do
     expect(pages.last.footnotes).to include(footnote)
   end
 
+  it 'separator_gap reads header_footer.footnote_separator_gap and defaults to zero' do
+    expect(Arrolio::Flowables::FootnoteMarkerFlowable.separator_gap(nil)).to eq(0.0)
+    layout_spec = Arrolio::LayoutSpec::Loader.load(<<~YAML)
+      default_page_template: body
+      page_templates:
+        body:
+          page_size: A4
+      header_footer:
+        footnote_separator_gap: 16
+    YAML
+    expected = 16 * Arrolio::Flowables::FootnoteMarkerFlowable::MM_TO_PT
+    expect(Arrolio::Flowables::FootnoteMarkerFlowable.separator_gap(layout_spec)).to be_within(0.01).of(expected)
+  end
+
+  it 'Engine::Paged reserves the footnote area at the page bottom for the flow after the marker' do
+    flavor_layout = File.expand_path('../fixtures/flavors/sample/layout_spec.yml', __dir__)
+    layout_spec = Arrolio::LayoutSpec::Loader.load(flavor_layout)
+    style = Arrolio::Style::Definition.new
+    paragraph = lambda do |text|
+      Arrolio::Flowables::TextFlowable.new(
+        [Arrolio::InlineRun.new(text, style: style)], style: style
+      )
+    end
+    page_tall_body = [Arrolio::Content::Paragraph.new(
+      [Arrolio::Content::InlineRun.new('word ' * 4000)]
+    )]
+    page_tall = Arrolio::Content::Footnote.new(marker: '2', body: page_tall_body)
+    marker = Arrolio::Flowables::FootnoteMarkerFlowable.new(page_tall)
+
+    plain = Arrolio::Engine::Paged.new(
+      layout_spec: layout_spec,
+      flowables: [paragraph.call('Before'), paragraph.call('After')]
+    ).layout
+    reserved = Arrolio::Engine::Paged.new(
+      layout_spec: layout_spec,
+      flowables: [paragraph.call('Before'), marker, paragraph.call('After')]
+    ).layout
+
+    expect(plain.length).to eq(1)
+    expect(reserved.length).to eq(2)
+    expect(reserved.first.footnotes).to include(page_tall)
+    expect(reserved.last.regions[:body].placed_boxes).not_to be_empty
+  end
+
   it 'Output::Page carries footnotes and participates in value equality' do
     region = Arrolio::Output::Region.new(name: :body, x: 0, y: 0, width: 100, height: 100)
     page = Arrolio::Output::Page.new(
