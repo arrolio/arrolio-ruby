@@ -137,7 +137,11 @@ end
       end
 
       def marker_flowable(text, _x, _y, _w, _ctx)
-        marker_style = @style.with(font_size: @style.font_size * 0.6)
+        # The reference renders ordered markers (a), b), 1.) at the
+        # body size; only the bullet labels scale down (■ 60%,
+        # ● 90% in the XSL).
+        scale = @kind == :ordered ? 1.0 : 0.6
+        marker_style = @style.with(font_size: @style.font_size * scale)
         TextFlowable.new([InlineRun.new(text, style: marker_style)], style: marker_style)
       end
     end

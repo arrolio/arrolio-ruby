@@ -592,6 +592,47 @@ asserting a term entry emits no keep-together / keep-with-next block.
 Still open: the heading-gap coupled landing (do not bisect) and the C2
 margin unification decode.
 
+## Shipped (2026-12-30, #185): term-definition lists + ordered marker size — 74.59%
+
+Two coupled fixes in term-definition/list rendering (baseline
+70.74% / 28-28 pages):
+
+1. **Term-definition embedded lists.** `GenericAdapter#convert_term`
+   walked `.//p` under the definition element, flattening 3.4.2's
+   alphabetical `<ol type="alphabet">` (the a)–f) load cell family
+   criteria) into plain body paragraphs: the markers a)–f) were missing
+   from the text and the items ran at the margin. The definition's
+   block-level children are now converted in document order (paragraphs
+   and `ul`/`ol`/`dl` lists, descending through `semx` wrappers, nested
+   `<term>` entries excluded); an in-term list takes the term list
+   geometry (`term.list.item_spacing: 3.56` — reference item pitch 17.2
+   = 13.2 line + 4pt) and FOP's list spacing inside a term
+   (`list_space_before: 7.56`, `list_space_after: 8.8` — reference
+   definition→list 21.2, list→termnote 29.4). Alone: 70.74% → 70.71%
+   (p10 50.0→57.2, p11 −1.0, p12 −4.9 from the shortened list) — the
+   content fix only pays off with (2).
+2. **Ordered list markers at the body font size.** `ListFlowable`
+   rendered every marker at 60% of the style font size (the XSL's
+   bullet label `■` is 60% and term bullets `●` 90%, but ordered
+   autonums a), b), 1. are full size in the reference). Ordered markers
+   now render at the style font size; bullets stay at 60%. Combined
+   with (1): 70.74% → **74.59%** (+3.85pp), 28/28 pages — p10
+   50.0→85.1, p12 52.6→56.4, p17 70.4→80.4, p18 65.3→70.5, p22
+   53.5→68.0, p25 42.3→76.0, p26 41.8→47.5; no page dropped.
+
+Also: block-mode examples (`NoteFlowable` with `label_mode: :block`)
+can now split between body paragraphs across pages (the reference's
+5.5.1 Example 2 breaks after its third paragraph); the label stays with
+the first body paragraph and the tail carries over without the label.
+Measured neutral on the OIML fixture (Example 2 still moves whole: the
+example block sits ~28pt taller than the reference, so no head
+paragraph fits).
+
+Remaining low pages: p21 39.8% (the 5.5.1 Example pair sits ~30pt lower
+than the reference — example body pitch 19.5 vs ~15.2), p26 47.5%
+(6.2.2 list boundary: our p25 holds items a)–d), the reference ends
+after a)), p12 56.4%, p4 58.8%.
+
 ## Measurement
 
-`bundle exec rake parity:check` — 70.74% (2026-12-30, 28/28 pages).
+`bundle exec rake parity:check` — 74.59% (2026-12-30, 28/28 pages).

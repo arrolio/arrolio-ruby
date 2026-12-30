@@ -361,6 +361,14 @@ term:
   # our 14), ~3pt after (list -> next entry 28pt in the reference).
   note_spacing: 7.0
   note_spacing_after: 3.0
+  # The a)-f) list inside 3.4.2's definition: reference item pitch
+  # 17.2pt (13.2 line + 4pt), marker at margin, text at +19.8.
+  # Definition line -> first item 21.2pt, last item -> the termnote
+  # 29.4pt (the list's FOP space-before/space-after inside a term).
+  list:
+    item_spacing: 3.56
+  list_space_before: 7.56
+  list_space_after: 8.8
 
 # Figure geometry from the reference: image bottom to caption ~28pt
 # (Figure 2: last diagram text y479 -> caption y507); consecutive

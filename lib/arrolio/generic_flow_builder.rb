@@ -181,7 +181,7 @@ module Arrolio
                                             caption_style: resolve(:figure_caption).with(align: :left),
                                             **table_geometry)
       when Content::List
-        out << list_flowable(child)
+        out << list_flowable(child, container: in_term ? :term : nil)
       when Content::Image
         out << image_flowable(child)
       when Content::Preformatted

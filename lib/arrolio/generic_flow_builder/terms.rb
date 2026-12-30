@@ -34,7 +34,15 @@ module Arrolio
         # the first) — term definitions' second+ paragraphs (the
         # "(For notes...)" line) and the SOURCE line each carry it.
         entry.definition.each_with_index do |item, index|
-          append_child(item, out, standalone: false, in_term: true)
+          if item.is_a?(Content::List)
+            before = term_config.fetch('list_space_before', 0.0).to_f
+            out << Flowables::Spacer.new(before) if before.positive?
+            append_child(item, out, standalone: false, in_term: true)
+            after = term_config.fetch('list_space_after', 0.0).to_f
+            out << Flowables::Spacer.new(after) if after.positive?
+          else
+            append_child(item, out, standalone: false, in_term: true)
+          end
           if index.zero?
             widen_first_definition_widows(out)
           else

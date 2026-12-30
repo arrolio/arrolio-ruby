@@ -4,6 +4,22 @@ All notable changes to the arrolio gem will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed — 2026-12-30 (term-definition lists, ordered markers, #185)
+
+* A term definition's embedded lists are converted as lists: 3.4.2's
+  alphabetical a)-f) list of load cell family criteria was flattened into
+  plain paragraphs (markers dropped, items at the margin). Term definition
+  blocks are now converted in document order (paragraphs and `ul`/`ol`/`dl`
+  lists, descending through `semx` wrappers, nested `<term>` entries
+  excluded); in-term lists use the term list geometry and spacing.
+* Ordered list markers (`a)`, `b)`, `1.`) render at the style's font size —
+  they were scaled to 60% (the bullet label's ratio); bullet markers stay at
+  60%.
+* Block-mode examples (`NoteFlowable`) can split between body paragraphs
+  across pages; the label stays with the first paragraph and the remaining
+  paragraphs carry over without repeating it.
+  OIML r060/1 parity: 70.74% → 74.59% (28/28 pages).
+
 ### Changed — 2026-12-30 (pagination parity, #185)
 
 * `Engine::Paged` reserves the FOP page-bottom footnote area (zone gap, the
