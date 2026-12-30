@@ -48,6 +48,14 @@ module Arrolio
         (config['margin_bottom'] || 26.5) * MM_TO_PT
       end
 
+      # Extra space reserved above the page's footnote bodies for the
+      # footnote-separator block (FOP's separator/footnote-body margin):
+      # the flavor's `header_footer.footnote_separator_gap`, in mm.
+      def self.separator_gap(layout_spec)
+        config = layout_spec&.header_footer_config || {}
+        (config['footnote_separator_gap'] || 0.0).to_f * MM_TO_PT
+      end
+
       # Lays out the page's footnote bodies as boxes in PDF (bottom-left)
       # coordinates. The renderer and the PSM emitter share this single
       # policy so the drawn block and the layout model agree.

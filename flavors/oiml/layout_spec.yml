@@ -295,3 +295,6 @@ flows:
 header_footer:
   header_offset: 11.68
   footer_offset: 13.6
+  # Space reserved above the page-bottom footnote bodies for the
+  # footnote-separator block (mm).
+  footnote_separator_gap: 16
