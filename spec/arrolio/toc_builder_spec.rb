@@ -43,4 +43,32 @@ RSpec.describe Arrolio::TocBuilder do
     expect(described_class.style_id_for(1, { 'entry' => 'custom' })).to eq(:custom)
     expect(described_class.style_id_for(2, { 'sub' => 'custom_sub' })).to eq(:custom_sub)
   end
+
+  it 'lists every level when the toc rules declare no max_level' do
+    context = context_with(
+      { number: '1', title: 'One', level: 1, page_number: 2 },
+      { number: '1.1.1', title: 'Deep', level: 3, page_number: 3 }
+    )
+    lines = described_class.build_flowables(context, layout_spec)
+    expect(lines.map(&:level)).to eq([1, 3])
+  end
+
+  it 'bounds the listed depth to the toc rules max_level' do
+    context = context_with(
+      { number: '1', title: 'One', level: 1, page_number: 2 },
+      { number: '1.1', title: 'Nested', level: 2, page_number: 3 },
+      { number: '1.1.1', title: 'Deeper', level: 3, page_number: 4 }
+    )
+    lines = described_class.build_flowables(context, layout_spec, rules: { 'max_level' => 2 })
+    expect(lines.map(&:title)).to eq(['1 One', '1.1 Nested'])
+  end
+
+  it 'never lists an entry that lands on the ToC page itself' do
+    context = context_with(
+      { number: nil, title: 'Contents', level: 1, page_number: 3 },
+      { number: '1', title: 'One', level: 1, page_number: 5 }
+    )
+    lines = described_class.build_flowables(context, layout_spec, exclude_page: 3)
+    expect(lines.map(&:title)).to eq(['1 One'])
+  end
 end
