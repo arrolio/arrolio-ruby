@@ -4,6 +4,20 @@ All notable changes to the arrolio gem will be documented in this file.
 
 ## [Unreleased]
 
+### Changed — 2026-12-30 (pagination parity, #185)
+
+* `Engine::Paged` reserves the FOP page-bottom footnote area (zone gap, the
+  flavor's `header_footer.footnote_separator_gap` in mm, and the footnote
+  body height) on the `Frame` when a page's first footnote marker is placed,
+  so body content after the marker splits or moves as if the page were
+  shorter. `TocBuilder` honours `rules['max_level']` (listed depth) and
+  skips the ToC's own page entry. The OIML flavor sets `toc.max_level: 2`,
+  `toc_entry line_spacing 1.6`, `toc_entry_sub` `margin_left 34` /
+  `line_spacing 1.15`, and `header_footer.footnote_separator_gap: 16`.
+  OIML r060/1 parity: 68.95% → 70.74% (28/28 pages). The keep-rule
+  negative results (no widows/orphans enforcement; term entries are not
+  atomic) are pinned by specs.
+
 ### Fixed — 2026-12-30 (Windows Ruby 4.1 support, #180)
 
 * Windows Ruby 4.1 (RubyInstaller ucrt) is supported: the `lutaml` upper pin
