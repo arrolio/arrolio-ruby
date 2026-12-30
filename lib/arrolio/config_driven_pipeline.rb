@@ -205,13 +205,15 @@ module Arrolio
       return unless entries&.any?
 
       toc_rules = @flow_rules['toc'] || {}
-      toc_flowables = TocBuilder.build_flowables(context, @layout_spec, rules: toc_rules)
-      return if toc_flowables.empty?
 
       toc_page_index = pages.index { |page| page.template_role == :preface }
       return unless toc_page_index
 
       toc_page = pages[toc_page_index]
+      toc_flowables = TocBuilder.build_flowables(context, @layout_spec, rules: toc_rules,
+                                                                        exclude_page: toc_page.number)
+      return if toc_flowables.empty?
+
       region = toc_page.regions[:body]
       return unless region
 

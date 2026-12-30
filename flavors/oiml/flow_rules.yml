@@ -301,6 +301,8 @@ style_resolution:
   table_cell: resolve_from_table_cell_style
   list_item: resolve_from_list_style
 toc:
+  # The reference ToC lists levels 1 and 2 only (no 3.x.x entries).
+  max_level: 2
   styles:
     entry: toc_entry
     sub: toc_entry_sub

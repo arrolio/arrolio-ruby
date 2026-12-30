@@ -4,9 +4,9 @@ module Arrolio
   module TocBuilder
     module_function
 
-    def build_flowables(context, layout_spec, rules: {})
+    def build_flowables(context, layout_spec, rules: {}, exclude_page: nil)
       styles = rules.fetch('styles', {})
-      entries = context.heading_entries
+      entries = filter_entries(context.heading_entries, rules, exclude_page)
       entries.map do |entry|
         number = entry[:number]
         title = entry[:title].to_s
@@ -20,6 +20,17 @@ module Arrolio
           style: style
         )
       end
+    end
+
+    # The ToC lists a bounded depth (flavor `toc.max_level`, unbounded
+    # when absent) and never lists an entry that lands on the ToC page
+    # itself (the Contents title heading).
+    def filter_entries(entries, rules, exclude_page)
+      max_level = rules['max_level']
+      list = max_level ? entries.select { |entry| entry[:level].to_i <= max_level.to_i } : entries
+      return list unless exclude_page
+
+      list.reject { |entry| entry[:page_number] == exclude_page }
     end
 
     def style_id_for(level, styles)

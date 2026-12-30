@@ -226,10 +226,12 @@ styles:
     parent: body
     font_name: Times New Roman Bold
     font_size: 11
+    line_spacing: 1.6
   toc_entry_sub:
     parent: toc_entry
     font_name: Times New Roman
-    margin_left: 12
+    margin_left: 34
+    line_spacing: 1.15
   cover_docidentifier:
     parent: body
     font_name: Jost SemiBold
