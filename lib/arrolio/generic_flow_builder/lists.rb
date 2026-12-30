@@ -33,6 +33,9 @@ module Arrolio
         # 3.1.3.1's note bullets at +43.7pt from the note column
         # (marker x=143 from the page), pitch 17pt.
         config = config.merge(@rules.dig('note', 'list') || {}) if container == :note
+        # A definition list (3.4.2's a)-f) family criteria) uses the
+        # term's 4pt item pitch, not the 6pt body-list pitch.
+        config = config.merge(@rules.dig('term', 'list') || {}) if container == :term
         {
           marker_indent: config.fetch('marker_indent', 0.0).to_f,
           marker_width: config.fetch('marker_width', 18.0).to_f,

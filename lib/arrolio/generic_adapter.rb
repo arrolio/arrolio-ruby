@@ -332,6 +332,27 @@ module Arrolio
       false
     end
 
+    # Collects the block-level children of a term definition in
+    # document order: paragraphs become Content::Paragraph (with
+    # their embedded blocks), ul/ol/dl become Content::List, and
+    # wrapper elements (semx) are descended into.
+    def term_definition_blocks(parent, boundary, para_name, blocks)
+      each_element(parent) do |child|
+        next if nested_in_term?(child, boundary)
+
+        case child.name
+        when para_name
+          blocks << convert_paragraph(child)
+          extract_embedded_blocks(child).each { |block| blocks << block }
+        when 'ul', 'ol', 'dl'
+          dispatch_list(child, blocks)
+        else
+          term_definition_blocks(child, boundary, para_name, blocks)
+        end
+      end
+      blocks
+    end
+
     def convert_term(elem)
       number = nil
       number_elem = find_first(elem, selector('term_number'))
@@ -348,17 +369,13 @@ module Arrolio
       definition = []
       definition_elem = find_first(elem, selector('term_definition'))
       if definition_elem
-        para_name = selector('paragraph')
-        # Only paragraphs of THIS term: nested <term> entries are
-        # converted separately, and their paragraphs must not be
-        # swallowed into the parent definition.
-        REXML::XPath.each(definition_elem, ".//#{para_name}") do |p|
-          next unless p.is_a?(REXML::Element)
-          next if p.parent != definition_elem && nested_in_term?(p, definition_elem)
-
-          definition << convert_paragraph(p)
-          extract_embedded_blocks(p).each { |block| definition << block }
-        end
+        # A definition is a sequence of blocks — paragraphs and
+        # embedded lists (3.4.2's a)-f) list of family criteria),
+        # possibly wrapped in a semx element. Only blocks of THIS
+        # term: nested <term> entries are converted separately, and
+        # their blocks must not be swallowed into the parent.
+        term_definition_blocks(definition_elem, definition_elem,
+                               selector('paragraph'), definition)
       end
 
       source = nil

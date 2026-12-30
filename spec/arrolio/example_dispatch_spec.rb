@@ -40,6 +40,38 @@ RSpec.describe 'Content::Example dispatch through GenericFlowBuilder' do
     expect(line_text.call(body_box)).to include('Example body text.')
   end
 
+  it 'splits a block-mode example between body paragraphs across pages' do
+    body = ['First', 'Second', 'Third'].map do |text|
+      Arrolio::Content::Paragraph.new([Arrolio::Content::InlineRun.new(text)], style_id: :example)
+    end
+    example = Arrolio::Content::Example.new(label: 'EXAMPLE', body: body)
+    section = Arrolio::Content::Section.new(
+      title: 'S', level: 1, children: [example],
+      style_id: :section_body_1, title_style_id: :heading_1
+    )
+    document = Arrolio::Content::Document.new(metadata: { docidentifier: 'X' }, sections: [section])
+    note = builder.build(document).grep(Arrolio::Flowables::NoteFlowable).first
+    texts_of = lambda do |flowable|
+      boxes, = flowable.emit(100.0, 500.0, 400.0, nil)
+      boxes.select { |b| b.kind == :text }.map do |b|
+        b.data[:lines].map { |l| l.placed_runs.map { |pr| pr.run.text }.join }.join
+      end
+    end
+
+    total = note.height(400.0, nil)
+    head, tail = note.split(400.0, total - 1.0, nil)
+    expect(head).not_to be_nil
+    expect(tail).not_to be_nil
+    expect(texts_of.call(head).first).to eq('EXAMPLE:')
+    expect(texts_of.call(tail)).not_to include('EXAMPLE:')
+    expect((texts_of.call(head) + texts_of.call(tail)).join(' '))
+      .to include('First', 'Second', 'Third')
+
+    # No room for the label plus its first paragraph: the example
+    # moves intact to the next page.
+    expect(note.split(400.0, 1.0, nil)).to eq([nil, note])
+  end
+
   it 'GenericAdapter#convert_example emits Content::Example from <example>' do
     rules = { 'sections' => { 'container' => 'sections' },
               'element_mapping' => { 'clause' => { 'content_type' => 'section' },
