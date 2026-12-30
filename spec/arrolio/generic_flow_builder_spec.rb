@@ -129,6 +129,28 @@ RSpec.describe Arrolio::GenericFlowBuilder do
       expect(last_def).not_to be_nil
     end
 
+    it 'emits non-atomic blocks: a term entry is not kept together' do
+      entry = term_entry(
+        number: '3.1.9',
+        preferred: para('sealing'),
+        definition: [para('means intended to protect')],
+        source: para('[SOURCE: OIML V 1:2013, 2.20[1]]')
+      )
+      document = document_with(
+        sections: [section(children: [entry])],
+        cover: {}, metadata: { docidentifier: 'X' }
+      )
+      entry_flowables = builder.build(document).grep(Arrolio::Flowables::TextFlowable).select do |flowable|
+        text = flowable.runs.map(&:text).join
+        text.include?('3.1.9') || text.include?('sealing') ||
+          text.include?('means intended') || text.include?('[SOURCE:')
+      end
+      expect(entry_flowables.length).to eq(4)
+      expect(entry_flowables.map(&:keep_together?)).to all(be(false))
+      expect(entry_flowables.map(&:keep_with_next?)).to all(be(false))
+      expect(entry_flowables.map(&:splittable?)).to all(be(true))
+    end
+
     it 'renders source paragraph as separate flowable' do
       entry = term_entry(
         number: '3.1.9',
