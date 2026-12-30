@@ -228,7 +228,7 @@ SCRIPT_LINE_FACTOR 1.4 on sub/sup-bearing lines (+2 pages overshoot
 - [ ] Every region in the drift map within ±0.1pg
 - [ ] No table whole-jump leaves >40pt whitespace where the reference
       splits or starts cleanly
-- [ ] Overall parity ≥ 70%
+- [x] Overall parity ≥ 70% (70.74%, 2026-12-30)
 
 ## Shipped (2026-08-25): header parity + centered back-matter headings
 
@@ -557,6 +557,41 @@ drop is expected: the breaker's fit decision previously used the
 under-reported width, so a few mixed-font lines now break where the
 reference breaks differently. Correctness fix, not a re-tuning attempt.
 
+## Shipped (2026-12-30, #185): footnote-area reservation + ToC scope — 70.74%
+
+Two independently measured steps, each raising parity on its own
+(baseline 68.95% / 28-28 pages):
+
+1. **Page-bottom footnote-area reservation.** `Frame` carries a
+   `reserved` band (`reserve!`, subtracted from `remaining_height`);
+   `Engine::Paged` reserves it when the first `FootnoteMarkerFlowable`
+   of a page is seen: `ZONE_GAP + separator gap + marker height`
+   (`FootnoteMarkerFlowable.separator_gap` reads
+   `header_footer.footnote_separator_gap` from `layout_spec.yml`, in mm;
+   the OIML flavor sets 16 — the reference's footnote separator gap).
+   Before, footnote bodies were painted into space the flow had already
+   handed to body lines. Alone: 68.95% → **70.13%** (p19 21.9→67.9,
+   p20 82.0→65.1, p21 19.4→39.8, p22 57.0→53.5, p23 79.4→66.7).
+2. **ToC scope and pitch.** `TocBuilder` respects `rules['max_level']`
+   (OIML flavor: 2 — the reference lists clause + subclause only) and an
+   `exclude_page` (the ToC no longer lists its own page entry);
+   `toc_entry line_spacing 1.6`, `toc_entry_sub margin_left 34,
+   line_spacing 1.15`. Alone: 68.95% → **69.55%** (p3 67.5→84.4).
+
+Combined: **70.74%**, 28-28 pages — the "Overall parity ≥ 70%" Done-When
+line is met. The two other Done-When lines (drift-map regions within
+±0.1pg; no table whole-jump leaving >40pt whitespace) were not
+re-measured and stay open.
+
+Keep-rule negative results are now pinned by specs:
+`spec/arrolio/engine/paged_keep_rules_spec.rb` (one-line orphan at a
+page bottom, one-line widow on the next page, a term entry that splits
+mid-definition with its SOURCE line carried) and the builder spec
+asserting a term entry emits no keep-together / keep-with-next block.
+
+Still open: the heading-gap coupled landing (do not bisect) and the C2
+margin unification decode.
+
 ## Measurement
 
-`bundle exec rake parity:check` — 64.07% (2026-08-17).
+`bundle exec rake parity:check` — 70.74% (2026-12-30, 28/28 pages).
