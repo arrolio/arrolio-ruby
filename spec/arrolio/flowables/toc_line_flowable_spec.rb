@@ -39,11 +39,31 @@ RSpec.describe Arrolio::Flowables::TocLineFlowable do
   end
 
   describe 'shape and accessors' do
-    it 'exposes title, page_number, level' do
-      tf = described_class.new('Scope', 6, level: 2, style: style)
+    it 'exposes title, page_number, level and label' do
+      tf = described_class.new('Scope', 6, level: 2, style: style, label: '2')
       expect(tf.title).to eq('Scope')
       expect(tf.page_number).to eq(6)
       expect(tf.level).to eq(2)
+      expect(tf.label).to eq('2')
+    end
+
+    it 'places the label at the margin and the title one label column further' do
+      tf = described_class.new('Introduction', 5, level: 1, style: style, label: '1')
+      boxes, = tf.emit(0, 700, 451, nil)
+      label_box = boxes.find { |b| b.data[:lines].first.placed_runs.first.run.text == '1' }
+      title_box = boxes.find { |b| b.data[:lines].first.placed_runs.first.run.text == 'Introduction' }
+      expect(label_box.x).to be_within(0.1).of(0.0)
+      expect(title_box.x).to be_within(0.1).of(described_class::LABEL_COLUMN)
+    end
+
+    it 'indents level-2 entries by the style margin_left and still starts the label column' do
+      sub_style = style.with(margin_left: 34.0)
+      tf = described_class.new('General definitions', 7, level: 2, style: sub_style, label: '3.1')
+      boxes, = tf.emit(0, 700, 451, nil)
+      label_box = boxes.find { |b| b.data[:lines].first.placed_runs.first.run.text == '3.1' }
+      title_box = boxes.find { |b| b.data[:lines].first.placed_runs.first.run.text == 'General definitions' }
+      expect(label_box.x).to be_within(0.1).of(34.0)
+      expect(title_box.x).to be_within(0.1).of(34.0 + described_class::LABEL_COLUMN)
     end
   end
 end

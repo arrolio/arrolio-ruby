@@ -252,7 +252,14 @@ module Arrolio
         cell.content.each do |node|
           next unless node.is_a?(Content::Paragraph)
 
-          runs.concat(node.inline_runs.map { |r| InlineRun.new(r.text, style: style) })
+          runs.concat(node.inline_runs.map do |r|
+            InlineRun.new(r.text, style: style,
+                                  baseline_shift: r.baseline_shift,
+                                  font_size_scale: r.font_size_scale,
+                                  fraction_part: r.fraction_part,
+                                  overline: r.overline, radical: r.radical,
+                                  math: r.math?)
+          end)
         end
         runs
       end
@@ -317,7 +324,14 @@ module Arrolio
         fn.body.each do |node|
           next unless node.is_a?(Content::Paragraph)
 
-          runs.concat(node.inline_runs.map { |r| InlineRun.new(r.text, style: style) })
+          runs.concat(node.inline_runs.map do |r|
+            InlineRun.new(r.text, style: style,
+                                  baseline_shift: r.baseline_shift,
+                                  font_size_scale: r.font_size_scale,
+                                  fraction_part: r.fraction_part,
+                                  overline: r.overline, radical: r.radical,
+                                  math: r.math?)
+          end)
         end
         TextFlowable.new(runs, style: style)
       end

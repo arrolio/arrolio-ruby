@@ -275,15 +275,31 @@ cover_content:
 - type: text
   source: "{{docidentifier}} {{edition_label}}"
   style: cover_label
+# Heading number padding-right from the XSL-FO heading blocks:
+# H1/H3/H4 4mm, H2 3mm between the number and the title.
+heading:
+  number_gap_mm_by_level:
+    1: 4.0
+    2: 3.0
+    3: 4.0
+    4: 4.0
+
 section:
   heading_style: "{{title_style_id}}"
   body_style: "{{style_id}}"
   insert_page_break_before: false
   insert_page_break_after_section: false
-  # Reference landings: '3 Terminology' and '5 Metrological' start
-  # fresh pages in the mn2pdf output (Bibliography follows its own
-  # page sequence break); everything else flows continuously.
-  page_break_before_numbers: ['3', '5']
+  # Reference landings: '3 Terminology' starts a fresh page in the
+  # mn2pdf output (Bibliography follows its own page sequence break);
+  # '5 Metrological' lands on a fresh page naturally (its heading no
+  # longer fits on p16) — no forced break. The first heading inside a
+  # clause carries 12pt space-before instead of its level default
+  # (layoutVersion 2024 title rule: H3 14pt normally, 12pt first).
+  page_break_before_numbers: ['3']
+  first_heading_space_before: 12.0
+paragraph:
+  # XSL p-style margin-bottom (standalone body paragraphs).
+  space_after: 8.0
 content_to_flowable:
   Paragraph: text_paragraph
   Table: table
@@ -306,6 +322,10 @@ toc:
   styles:
     entry: toc_entry
     sub: toc_entry_sub
+  # First entry baseline: the Contents title block (12.65pt line +
+  # 26pt space-after) less the level-1 entry's own 5pt margin-top,
+  # which the emit consumes (FO: Contents -> Foreword 37.95pt).
+  top_offset: 33.65
 
 # Table geometry, extracted from the flavor XSL and calibrated
 # against the reference PDF (mn2pdf v2.55):
@@ -323,10 +343,12 @@ table:
 # page and the renderer draws them above the footer zone.
 page_bottom_footnotes: true
 
-# List marker geometry measured from the reference PDF (p4 foreword):
-# bullet at +18.4pt from the margin, text hanging at +38.2pt,
-# ~5.6pt extra between items (last item line -> next first line 19pt
-# vs the 13.4pt body pitch).
+# List geometry from the XSL-FO output: bullet at +18.4pt from the
+# margin (margin-left 6.5mm), text hanging at +38.2pt
+# (provisional-distance-between-starts 7mm), item paragraphs carry
+# the XSL p-style margin-bottom (6pt between siblings; 4pt inside a
+# term; 3pt in a dd; the last item keeps the body 8pt), and the
+# list-block itself space-after 6pt / margin-top 8pt.
 list:
   defaults:
     bullet_marker: "■ "
@@ -334,67 +356,105 @@ list:
     marker_indent: 18.4
     marker_width: 19.8
     body_indent: 0.0
-    item_spacing: 5.6
+    item_margin: 6.0
+    last_item_margin: 8.0
+    # List-item-label blocks (XSL-FO): bullet labels render at 60%
+    # and inherit the preface flow's line-height 115% (12.65pt ->
+    # 1.9167 x the 6.6pt label font).
+    bullet:
+      marker_scale: 0.6
+      marker_line_spacing: 1.9167
     # Ordered markers start at the margin (reference 6.1/6.2 lists:
-    # 'a) text' at x=72, text hangs at 92).
+    # 'a) text' at x=72, text hangs at 92) at the body font size.
     ordered:
       marker_indent: 0.0
       marker_width: 20.0
       body_indent: 0.0
-      item_spacing: 5.6
+      item_margin: 6.0
+      last_item_margin: 8.0
+      marker_scale: 1.0
     # Definition lists (3.9's abbreviations): 16pt item pitch
-    # (reference p16: rows at 235/251/267...), marker at margin.
+    # (reference p16: rows at 245.8/262.0/...), marker at margin. The
+    # FO renders them as a 2-column table (proportional widths
+    # 281:4148 -> 28.6pt first column) with padding-left 2mm (5.67pt)
+    # on the definition cell.
     definition:
       marker_indent: 0.0
-      marker_width: 28.0
-      body_indent: 0.0
-      item_spacing: 2.6
+      marker_width: 28.6
+      body_indent: 5.67
+      item_margin: 3.0
+      last_item_margin: 3.0
+      marker_scale: 1.0
 
-# Term entry spacing (FOP space-before BETWEEN sibling blocks):
-# the definition's second+ paragraphs ("(For notes...)") and the
-# SOURCE line each carry ~7.6pt space-before (reference pitch gaps
-# 21pt vs our 14pt; ~10pt deficit per entry over ~63 entries).
+# Term entry block model (XSL-FO output):
+#   term block             term-style margin-bottom 12pt
+#     preferred wrapper    line-height 1.1 (number bold, name bold)
+#     definition wrapper   space-before 6pt; p blocks margin-bottom 8pt
+#     termsource block     margin-bottom 8pt
+#   termnote               margin-top 8pt, margin-bottom 8pt
 term:
-  definition_paragraph_space_before: 7.6
-  source_space_before: 7.5
-  # Term-embedded notes: +7pt before (definition -> Note 21pt vs
-  # our 14), ~3pt after (list -> next entry 28pt in the reference).
-  note_spacing: 7.0
-  note_spacing_after: 3.0
-  # The a)-f) list inside 3.4.2's definition: reference item pitch
-  # 17.2pt (13.2 line + 4pt), marker at margin, text at +19.8.
-  # Definition line -> first item 21.2pt, last item -> the termnote
-  # 29.4pt (the list's FOP space-before/space-after inside a term).
+  definition_space_before: 6.0
+  source_space_before: 0.0
+  source_space_after: 8.0
+  space_after: 12.0
+  note_space_before: 8.0
+  number_style: term_number
+  preferred_style: term_preferred
+  # The a)-f) list inside 3.4.2's definition: p margin-bottom 4pt
+  # inside a term; the last item keeps the body 8pt.
   list:
-    item_spacing: 3.56
-  list_space_before: 7.56
-  list_space_after: 8.8
+    item_margin: 4.0
+    last_item_margin: 8.0
 
-# Figure geometry from the reference: image bottom to caption ~28pt
-# (Figure 2: last diagram text y479 -> caption y507); consecutive
-# figure blocks separated by ~24pt (Figure 1 caption y269+13 ->
-# Figure 2 top y306).
+# Figure geometry from the XSL-FO figure block-container:
+#   caption block margin-top="12pt" (12pt below the image's inline
+#   line box); container space-after="18pt" after the caption.
 figure:
-  caption_gap: 28.0
-  block_gap: 24.0
+  caption_gap: 12.0
+  space_after: 18.0
+
+# Bibliography list-block: provisional-distance-between-starts 12mm
+# (34.02pt) between the [n] label and the entry text; list-item
+# margin-bottom 8pt.
+bibliography:
+  marker_width: 34.0
+  item_margin_bottom: 8.0
 
 # The reference gives each preface clause its own page: ToC on p3,
 # Foreword on a fresh p4.
 preface:
   page_break_between_clauses: true
 
-# Note-body geometry (measured on 3.1.3.1's note): text -> list
-# 20pt (7pt extra); the note's bullet list marker sits +43.7pt
-# from the note column (x=143 from the page), items at 17pt pitch.
+# Note-body geometry: the note's text renders inline with its label
+# (no paragraph margin); the note's bullet list follows with the XSL
+# list-block margin-top 6pt, marker +43.7pt from the note column
+# (x=143 from the page), items carrying the in-term p margin-bottom 4pt.
 note:
-  body_spacing: 7.0
   list:
     marker_indent: 43.7
     marker_width: 20.0
-    item_spacing: 3.6
+    item_margin: 4.0
+    last_item_margin: 8.0
+    margin_top: 6.0
+    # The list-block space-after 6pt collapses under the note block's
+    # own margin-bottom 8pt (XSL block space resolution).
+    margin_bottom: 0.0
+    # label block font-size="90%" line-height="140%" (●).
+    marker_scale: 0.9
+    marker_line_spacing: 1.4
     bullet_marker: "● "
 
-# Part-title block height on the first body page: the reference's
-# title glyph top (y72) to the first heading (y130) measures 58pt.
+# Example block model (XSL-FO output): container margin-top 8pt /
+# margin-bottom 8pt; EXAMPLE: label block margin-bottom 6pt; body
+# paragraphs line-height 1.2 with margin-top 2pt / margin-bottom 2pt
+# (example-p-style). Inside the example the paragraphs flow without
+# margin collapse, so the 2pt gap travels as margin-bottom.
+example:
+  paragraph_space_after: 2.0
+
+# Part-title block height on the first body page: the body region top
+# (75.12) to the first heading block top (132.72 = baseline 144.35
+# minus the 14pt-bold line ascent 11.63) minus heading_1's margin-top
+# 18pt = 39.6pt.
 title:
-  block_space: 55.0
+  block_space: 39.6

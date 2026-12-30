@@ -58,8 +58,7 @@ RSpec.describe 'Content::Example dispatch through GenericFlowBuilder' do
       end
     end
 
-    total = note.height(400.0, nil)
-    head, tail = note.split(400.0, total - 1.0, nil)
+    head, tail = note.split(400.0, 50.0, nil)
     expect(head).not_to be_nil
     expect(tail).not_to be_nil
     expect(texts_of.call(head).first).to eq('EXAMPLE:')

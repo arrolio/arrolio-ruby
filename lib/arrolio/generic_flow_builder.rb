@@ -76,22 +76,46 @@ module Arrolio
       section.children.any?(Content::BibliographyItem)
     end
 
-    def build_section(section, out)
+    def build_section(section, out, first_in_clause: false)
       if section.heading?
+        style = resolve(section.title_style_id)
+        first_sb = first_in_clause ? first_heading_space_before(section.level) : nil
+        style = style.with(margin_top: first_sb) if first_sb
         out << Flowables::HeadingFlowable.new(
           section.title.to_s,
           level: section.level,
           number: section.number,
           id: section.id,
-          style: resolve(section.title_style_id)
+          style: style,
+          number_gap: heading_number_gap(section.level)
         )
       end
 
       children = section.children
       children = prefix_number(section.number, children) if !section.heading? && section.number
+      seen_heading = false
       children.each_with_index do |child, index|
-        append_child(child, out, followed_by_keep: keeps_with_previous?(children[index + 1]))
+        first = !seen_heading && child.is_a?(Content::Section) && child.heading?
+        seen_heading = true if child.is_a?(Content::Section) && child.heading?
+        append_child(child, out, followed_by_keep: keeps_with_previous?(children[index + 1]),
+                                 first_in_clause: first)
       end
+    end
+
+    # layoutVersion 2024 title rule: the first level 2/3 title in a
+    # clause (even when paragraphs precede it) takes a smaller
+    # space-before (12pt) than the level default.
+    def first_heading_space_before(level)
+      return nil unless [2, 3].include?(level.to_i)
+
+      @rules.dig('section', 'first_heading_space_before')&.to_f
+    end
+
+    # XSL-FO heading number padding-right (mm by heading level).
+    def heading_number_gap(level)
+      gaps = @rules.dig('heading', 'number_gap_mm_by_level') || {}
+      mm = gaps[level.to_i] || gaps[level.to_s]
+      mm.nil? ? 0.0 : mm.to_f * 72.0 / 25.4
     end
 
     # Tables and lists pull their preceding paragraph with them
@@ -132,7 +156,7 @@ module Arrolio
     end
 
     def append_child(child, out, standalone: true, followed_by_keep: false,
-                     in_term: false)
+                     in_term: false, first_in_clause: false)
       case child
       when Content::Paragraph
         flowable = paragraph_flowable(child, standalone: standalone)
@@ -151,19 +175,7 @@ module Arrolio
         out << flowable
         emit_footnote_markers_for(child, out)
       when Content::Note
-        note = note_flowable(child)
-        before = in_term ? term_config.fetch('note_spacing', 0.0).to_f : 0.0
-        after = in_term ? term_config.fetch('note_spacing_after', before) : 0.0
-        parts = []
-        parts << Flowables::Spacer.new(before) if before.positive?
-        parts << note
-        parts << Flowables::Spacer.new(after) if after.positive?
-        out << if parts.length == 1
-                 note
-               else
-                 Flowables::GroupFlowable.new(parts,
-                                              style: Style::Definition.new(keep_together: false))
-               end
+        out << note_flowable(child, in_term: in_term)
       when Content::Example
         out << example_flowable(child)
       when Content::FigureGroup
@@ -173,7 +185,7 @@ module Arrolio
       when Content::BibliographyItem
         bibliography_item_flowable(child, out)
       when Content::Section
-        build_section(child, out)
+        build_section(child, out, first_in_clause: first_in_clause)
       when Content::Table
         out << Flowables::TableFlowable.new(child,
                                             style: resolve(child.style_id),
@@ -191,7 +203,7 @@ module Arrolio
       end
     end
 
-    def paragraph_flowable(paragraph, standalone: false)
+    def paragraph_flowable(paragraph, standalone: false, style_overrides: nil)
       runs = paragraph.inline_runs.map do |run|
         InlineRun.new(
           run.text,
@@ -201,12 +213,19 @@ module Arrolio
           href: run.href,
           fraction_part: run.fraction_part,
           overline: run.overline,
-          radical: run.radical
+          radical: run.radical,
+          math: run.math?
         )
       end
       style = resolve(paragraph.style_id)
-      style = style.with(margin_bottom: 10.0) if standalone && paragraph.style_id == :body
+      style = style.with(margin_bottom: paragraph_space_after) if standalone && paragraph.style_id == :body
+      style = style.with(**style_overrides) if style_overrides
       Flowables::TextFlowable.new(runs, style: style, anchor_id: paragraph.id)
+    end
+
+    # Space after a standalone body paragraph (XSL p-style margin-bottom).
+    def paragraph_space_after
+      (@rules.dig('paragraph', 'space_after') || 10.0).to_f
     end
 
     def preformatted_flowable(preformatted)

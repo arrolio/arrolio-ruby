@@ -2,18 +2,14 @@
 
 require 'spec_helper'
 
-# Characterisation specs pinning the reference's keep-rule behaviour
-# (TODO.complete/96-pagination-drift-parity.md, "Negative results"):
+# Characterisation specs pinning the engine's keep-rule behaviour:
 #
-# - WIDOWS / ORPHANS are NOT enforced: the reference ends pages with
-#   a lone final line and starts paragraphs with a single line at a
-#   page bottom. An orphans/widows guard measured 29pp against the
-#   committed baseline and was reverted; these specs pin the current
-#   engine behaviour so it cannot creep back in unmeasured.
+# - ORPHANS / WIDOWS follow the XSL-FO defaults (2 / 2): a break
+#   leaves at least two lines before it and two lines after it; a
+#   paragraph that cannot satisfy both moves whole to the next page.
 # - TERM ENTRIES are NOT atomic: the reference splits a term
 #   definition mid-entry at a page boundary and carries the SOURCE
-#   line to the top of the next page. Blanket entry grouping
-#   measured 30pp and was reverted.
+#   line to the top of the next page.
 RSpec.describe Arrolio::Engine::Paged do
   # Deterministic metrics: at font_size 10 a 30-character word is
   # 150pt wide against a 180pt measure, so one word = one line;
@@ -26,6 +22,12 @@ RSpec.describe Arrolio::Engine::Paged do
 
       def line_height(font_size:, line_spacing: 1.5)
         font_size * line_spacing
+      end
+
+      def baseline_offset(font_size:, line_height:)
+        asc = font_size * 0.8
+        desc = -font_size * 0.2
+        ((line_height - (asc - desc)) / 2.0) + asc
       end
     end.new(dummy: nil)
   end
@@ -55,20 +57,20 @@ RSpec.describe Arrolio::Engine::Paged do
     page.regions[:body].placed_boxes.map { |box| box.data[:lines].length }
   end
 
-  it 'allows a one-line orphan at the page bottom (orphans are not enforced)' do
+  it 'moves a paragraph whole when only one line fits (orphans default 2)' do
     pages = described_class.new(layout_spec: layout,
                                 flowables: [paragraph(11), paragraph(5)]).layout
     expect(pages.length).to eq(2)
-    expect(line_counts(pages[0])).to eq([11, 1])
-    expect(line_counts(pages[1])).to eq([4])
+    expect(line_counts(pages[0])).to eq([11])
+    expect(line_counts(pages[1])).to eq([5])
   end
 
-  it 'allows a one-line widow at the top of the next page (widows are not enforced)' do
+  it 'pulls a line back when the tail would be a one-line widow (widows default 2)' do
     pages = described_class.new(layout_spec: layout,
                                 flowables: [paragraph(8), paragraph(5)]).layout
     expect(pages.length).to eq(2)
-    expect(line_counts(pages[0])).to eq([8, 4])
-    expect(line_counts(pages[1])).to eq([1])
+    expect(line_counts(pages[0])).to eq([8, 3])
+    expect(line_counts(pages[1])).to eq([2])
   end
 
   it 'does not keep a term entry atomic: the definition splits and the SOURCE line is carried' do

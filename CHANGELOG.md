@@ -4,6 +4,57 @@ All notable changes to the arrolio gem will be documented in this file.
 
 ## [Unreleased]
 
+### Changed — 2026-12-30 (XSL-FO line-box layout model, #185)
+
+OIML r060/1 parity: 74.59% → 83.24% (28/28 pages). Geometry is now
+derived from the golden XSL-FO instead of approximated per region.
+
+* Line boxes follow the XSL-FO/FOP model: baseline = half-leading +
+  font ascender, half-leading = (line-height − (ascender − descender)) /
+  2. `GlyphMeasurer#baseline_offset` exposes it; AFM `line_height` is
+  font-size × line-spacing (the CSS/XSL convention); `TrueTypeMetrics`
+  selects OS/2 typographic ascender/descender when sane (span ≤ em),
+  else hhea, matching the PDF font descriptor (`Font::Embedder`).
+* `TextLayout::LineMetrics` holds the run baseline-shift rules:
+  superscript 30% of the line-height (FO `baseline-shift`), subscript
+  25% of the base size plus the base glyph's ink depth (new
+  `char_vertical_extent` outline lookup on `TrueTypeMetrics`), fraction
+  numerator/denominator shifts. `Content::InlineRun` gains `math?`; the
+  renderer and PSM emitter honor per-line ascents and per-run shifts.
+* `TextFlowable` and the engine honor XSL-FO page-break space rules:
+  a block's space-before is discarded at a non-forced page break, and
+  `Flowable#fit_height` ignores trailing space-after when testing
+  whether a flowable fits. Orphans/widows default to 2/2. Hanging
+  `NoteFlowable`s split between body flowables and inside trailing
+  lists, the continuation carrying no label.
+* Figures: images are inline replaced elements (half-leading above,
+  font descent + half-leading below); caption margin-top 12pt,
+  body-size caption, 18pt after the caption (replaces the 24pt block
+  gap and 10pt caption).
+* Lists: marker typography follows the FO label blocks — bullets 60%
+  (preface line-height), note-list bullets 90% at 140% line-height,
+  ordered and definition labels 100%. `ListFlowable` takes
+  `marker_scale` / `marker_line_spacing`; definition marker column
+  28.6pt with 5.67pt indent. `Content::TermEntry` carries nested
+  sub-terms (`children`) as term entries of their own.
+* Headings: `HeadingFlowable` takes `number_gap` (FO number-block
+  `padding-right`: 4mm H1/H3/H4, 3mm H2) rendered as a separate gap
+  run; `TextLayout::KnuthPlass::Breaker` no longer merges distinct
+  inline runs of identical style (group signature includes run index
+  and `math?`), so the gap survives.
+* ToC: `TocLineFlowable` draws the 12mm label column, level-2 indent,
+  9pt dot leader from the title to the right-aligned page number;
+  `TocBuilder` passes the label separately from the title.
+* Bibliography: `GenericAdapter#convert_bibitem` splits the
+  `biblio-tag` at its tab — label in the hanging marker column, the
+  remainder prefixed to the formattedref text; marker width 34pt,
+  item margin-bottom 8pt.
+* OIML flavor: term-source sub/sup mappings dropped (plain in the FO);
+  figure caption, figure image, bibitem and bibitem marker inherit the
+  body style; heading number gaps, list marker scales, figure caption
+  gap/space-after, bibliography geometry and title block spacing
+  (39.6pt) set in the flavor YAML.
+
 ### Fixed — 2026-12-30 (term-definition lists, ordered markers, #185)
 
 * A term definition's embedded lists are converted as lists: 3.4.2's

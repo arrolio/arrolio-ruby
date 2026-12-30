@@ -61,26 +61,33 @@ module Arrolio
         str.each_char.sum { |c| advance_width(c) * scale }
       end
 
+      # Vertical metrics follow the XSL-FO/FOP font loader rule
+      # (OpenFont#determineAscDesc): the OS/2 typographic ascender and
+      # descender when they are sane (ascender > 0 and the total span
+      # does not exceed the em), otherwise the hhea ascent/descent.
       def ascender(font_size: 12)
-        return font_size * 0.8 unless @hhea
+        asc, = vertical_metrics
+        return font_size * 0.8 if asc.nil?
 
-        ((@hhea.ascender || 800).to_f / units_per_em) * font_size.to_f
+        asc * font_size.to_f / units_per_em
       rescue StandardError
         font_size * 0.8
       end
 
       def descender(font_size: 12)
-        return -font_size * 0.2 unless @hhea
+        _, desc = vertical_metrics
+        return -font_size * 0.2 if desc.nil?
 
-        ((@hhea.descender || -200).to_f / units_per_em) * font_size.to_f
+        desc * font_size.to_f / units_per_em
       rescue StandardError
         -font_size * 0.2
       end
 
       def cap_height(font_size: 12)
-        return font_size * 0.7 unless @os2
+        cap = @os2&.s_cap_height.to_i
+        return font_size * 0.7 unless cap.positive?
 
-        ((@os2.cap_height || 700).to_f / units_per_em) * font_size.to_f
+        cap * font_size.to_f / units_per_em
       rescue StandardError
         font_size * 0.7
       end
@@ -89,6 +96,70 @@ module Arrolio
         # CSS/XSL convention: line-height is a multiplier of font-size,
         # NOT derived from the font ascender/descender ratio.
         font_size.to_f * line_spacing.to_f
+      end
+
+      # Ink vertical extent of one glyph as positive distances
+      # above and below the baseline ([ascent, descent]) in points at
+      # +font_size+; nil when the character has no outline (e.g. a
+      # space) or the font carries no glyf outlines. Used for inline
+      # math boxes, whose height in XSL-FO comes from the foreign
+      # object's rendered bounding box rather than the font metrics.
+      def char_vertical_extent(char, font_size:)
+        bounds = glyph_bounding_box(char)
+        return nil unless bounds
+
+        y_min, y_max = bounds
+        scale = font_size.to_f / units_per_em
+        [y_max * scale, [-y_min, 0.0].max * scale]
+      rescue StandardError
+        nil
+      end
+
+      private
+
+      # [yMin, yMax] of the glyph outline in font units, memoized per
+      # character; nil when the glyph has no outline.
+      def glyph_bounding_box(char)
+        @glyph_boxes ||= {}
+        return @glyph_boxes[char] if @glyph_boxes.key?(char)
+
+        @glyph_boxes[char] = resolve_glyph_bounding_box(char)
+      end
+
+      def resolve_glyph_bounding_box(char)
+        gid = @unicode_to_gid[char.ord]
+        return nil unless gid
+
+        accessor = (@glyph_accessor ||= Fontisan::GlyphAccessor.new(@fontisan_font))
+        glyph = accessor.glyph_for_id(gid)
+        box = glyph&.bounding_box
+        return nil unless box && box.length >= 4
+
+        [box[1].to_f, box[3].to_f]
+      rescue StandardError
+        nil
+      end
+
+      # [ascender, descender] in font units, or [nil, nil] when the
+      # font carries no usable vertical metrics.
+      def vertical_metrics
+        @vertical_metrics ||= resolve_vertical_metrics
+      end
+
+      def resolve_vertical_metrics
+        upem = units_per_em
+        os2_asc = @os2 ? @os2.s_typo_ascender.to_i : 0
+        os2_desc = @os2 ? @os2.s_typo_descender.to_i : 0
+        hhea_asc = @hhea ? @hhea.ascent.to_i : 0
+        hhea_desc = @hhea ? @hhea.descent.to_i : 0
+        return [os2_asc, os2_desc] if os2_asc.positive? && (os2_asc - os2_desc) <= upem
+        return [hhea_asc, hhea_desc] if hhea_asc.positive? && (hhea_asc - hhea_desc) <= upem
+        return [os2_asc, os2_desc] if os2_asc.positive?
+        return [hhea_asc, hhea_desc] if hhea_asc.positive?
+
+        [nil, nil]
+      rescue StandardError
+        [nil, nil]
       end
     end
   end

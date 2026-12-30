@@ -65,10 +65,30 @@ module Arrolio
     def descender(font_size:) = @metrics&.descender(font_size: font_size) || -(font_size * 0.2)
     def cap_height(font_size:) = @metrics&.cap_height(font_size: font_size) || (font_size * 0.7)
 
+    # [above, below] ink extents of one character in points at
+    # +font_size+ (positive distances from the baseline), or nil when
+    # the font metrics carry no glyph outlines.
+    def char_vertical_extent(char, font_size:, font_name: nil)
+      metrics = metrics_for(font_name)
+      return nil unless metrics
+
+      metrics.char_vertical_extent(char, font_size: font_size)
+    end
+
     def line_height(font_size:, line_spacing: 1.2)
-      return font_size * 1.2 unless available?
+      return font_size.to_f * line_spacing.to_f unless available?
 
       @metrics.line_height(font_size: font_size, line_spacing: line_spacing)
+    end
+
+    # Distance from the top of a line box to the baseline: the
+    # XSL-FO/FOP line-box model — half-leading plus the font
+    # ascender, where half-leading = (line_height - (ascender -
+    # descender)) / 2.
+    def baseline_offset(font_size:, line_height:)
+      asc = ascender(font_size: font_size)
+      desc = descender(font_size: font_size)
+      ((line_height.to_f - (asc - desc)) / 2.0) + asc
     end
 
     def space_width(font_size:)

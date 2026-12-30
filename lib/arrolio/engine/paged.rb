@@ -65,7 +65,7 @@ module Arrolio
 
           page_state = open_page(context) if flowable.page_break_before? && @pages.any? && !page_state.fresh
           if page_state.frame.full?
-            page_state = open_page(context)
+            page_state = open_page(context, discard_space_before: true)
             @prev_space_after = 0.0
           end
 
@@ -101,9 +101,8 @@ module Arrolio
       def place(page_state, flowable, context, pending, moved_page: false)
         frame = page_state.frame
         width = frame.width
-        natural = flowable.height(width, context)
 
-        if natural <= frame.remaining_height
+        if flowable.fit_height(width, context) <= frame.remaining_height
           emit(page_state, flowable, context)
           @prev_space_after = flowable.space_after.to_f
           return page_state
@@ -134,7 +133,7 @@ module Arrolio
         # The flowable's first chunk does not fit the remainder;
         # retry on a fresh page where it can split properly.
         @prev_space_after = 0.0
-        place(open_page(context), flowable, context, pending, moved_page: true)
+        place(open_page(context, discard_space_before: true), flowable, context, pending, moved_page: true)
       end
 
       # FOP lays footnote bodies in a page-bottom area: the page's
@@ -162,6 +161,13 @@ module Arrolio
         y_top = frame.cursor_y
 
         overlap = MarginCollapse.overlap(@prev_space_after, flowable.space_before)
+        # XSL-FO discards the space-before of the first block on a page
+        # when the page break was not forced: absorb the whole
+        # space-before into the origin so the block's ink starts at the
+        # page top and the margin is not charged again in the frame.
+        if page_state.discard_space_before && page_state.body_boxes.empty?
+          overlap = flowable.space_before.to_f
+        end
         adjusted_y = y_top + overlap
 
         boxes, consumed = flowable.emit(x, adjusted_y, frame.width, context)
@@ -169,7 +175,7 @@ module Arrolio
         frame.consume!(consumed - overlap)
       end
 
-      def open_page(context)
+      def open_page(context, discard_space_before: false)
         @page_count_opened = (@page_count_opened || 0) + 1
         page_number = @page_count_opened
         template = @layout_spec.page_template_for(page_number)
@@ -190,7 +196,8 @@ module Arrolio
           footer: @current_footer,
           header_align: header_align_for(page_number),
           footer_align: @current_footer_align || :center,
-          footnotes: []
+          footnotes: [],
+          discard_space_before: discard_space_before
         )
         @pages << state
         state
@@ -217,11 +224,11 @@ module Arrolio
         width = page_state.frame.width
         natural = flowable.height(width, context)
         return page_state if !flowable.keep_together? ||
-                             natural <= page_state.frame.remaining_height ||
+                             flowable.fit_height(width, context) <= page_state.frame.remaining_height ||
                              natural > page_state.frame.height
 
         @prev_space_after = 0.0
-        open_page(context)
+        open_page(context, discard_space_before: true)
       end
 
       # XSL-FO keep-with-next: the keep CHAIN — consecutive
@@ -244,7 +251,7 @@ module Arrolio
                      end
           if chain_h > page_state.frame.remaining_height
             @prev_space_after = 0.0
-            return open_page(context)
+            return open_page(context, discard_space_before: true)
           end
           break unless next_flowable.keep_with_next?
         end
@@ -300,7 +307,7 @@ module Arrolio
     OpenPage = Struct.new(:template, :page_number, :frame, :body_boxes,
                           :fresh, :role, :header, :footer,
                           :header_align, :footer_align, :footnotes,
-                          :title_template,
+                          :title_template, :discard_space_before,
                           keyword_init: true)
   end
 end

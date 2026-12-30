@@ -64,7 +64,7 @@ RSpec.describe Arrolio::Flowables::TableFlowable do
         body: rows
       )
       tf = described_class.new(table, caption_text: 'Table 1')
-      head, tail = tf.do_split(400, 50)
+      head, tail = tf.do_split(400, 60)
       expect(head).not_to be_nil
       expect(tail).not_to be_nil
       expect(tail.continued).to be(true)

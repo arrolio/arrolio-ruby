@@ -406,8 +406,9 @@ module Arrolio
 
       entry = Content::TermEntry.new(number: number, preferred: preferred,
                                      definition: definition, source: source,
-                                     id: elem.attribute(selector('id_attribute'))&.value)
-      [entry] + nested
+                                     id: elem.attribute(selector('id_attribute'))&.value,
+                                     children: nested)
+      [entry]
     end
 
     # A note's body is paragraphs PLUS embedded lists (a termnote
@@ -485,16 +486,30 @@ module Arrolio
       tag_name = selector('biblio_tag')
       tag = find_first(bi, tag_name)
       tag_text = nil
+      prefix_runs = []
       if tag
         tag_runs = collect_inline_runs(tag, default_style: :bibitem)
+        # The biblio tag is "<label><tab><body prefix>" (XSL-FO splits
+        # it into the list-item-label block and the start of the
+        # list-item-body block): the label goes in the hanging marker
+        # column, the rest prefixes the formattedref text.
+        tab_index = tag_runs.index { |r| r.text == "\t" }
+        if tab_index
+          label_runs = tag_runs[0...tab_index]
+          prefix_runs = tag_runs[(tab_index + 1)..] || []
+        else
+          label_runs = tag_runs
+        end
         replacement = (@rules['tab_replacements'] || {})[tag.name] || "\t"
-        tag_runs.map! { |r| r.text == "\t" ? Content::InlineRun.new(replacement, style_id: r.style_id) : r }
-        tag_text = tag_runs.map(&:text).join.strip
+        label_runs = label_runs.map do |r|
+          r.text == "\t" ? Content::InlineRun.new(replacement, style_id: r.style_id) : r
+        end
+        tag_text = label_runs.map(&:text).join.strip
       end
       formattedref = find_first(bi, selector('biblio_formattedref'))
       ref_paragraph = nil
       if formattedref
-        runs = collect_inline_runs(formattedref)
+        runs = prefix_runs + collect_inline_runs(formattedref)
         ref_paragraph = Content::Paragraph.new(runs, style_id: :bibitem) unless runs.empty?
       end
       return [] if tag_text.nil? && ref_paragraph.nil?

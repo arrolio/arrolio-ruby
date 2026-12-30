@@ -14,13 +14,17 @@ module Arrolio
           return
         end
 
+        config = @rules['bibliography'] || {}
+        marker_width = config.fetch('marker_width', 24.0).to_f
+        item_margin_bottom = config.fetch('item_margin_bottom', 0.0).to_f
         body = paragraph_flowable(body_para)
         out << Flowables::NoteFlowable.new(
           tag,
           [body],
-          style: resolve(item.style_id || :bibitem),
+          style: resolve(item.style_id || :bibitem).with(margin_top: 0.0,
+                                                         margin_bottom: item_margin_bottom),
           label_style: resolve(:bibitem_marker),
-          marker_width: 24.0
+          marker_width: marker_width
         )
       end
 

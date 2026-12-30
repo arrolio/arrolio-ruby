@@ -13,6 +13,12 @@ RSpec.describe Arrolio::Flowables::TextFlowable do
       def line_height(font_size:, line_spacing: 1.2)
         font_size * line_spacing
       end
+
+      def baseline_offset(font_size:, line_height:)
+        asc = font_size * 0.8
+        desc = -font_size * 0.2
+        ((line_height - (asc - desc)) / 2.0) + asc
+      end
     end.new(dummy: nil)
   end
 
@@ -27,16 +33,16 @@ RSpec.describe Arrolio::Flowables::TextFlowable do
     end
 
     it 'keeps words separated across the split boundary' do
-      head, tail = flowable('aa bb cc dd ee ff').split(60.0, 14.4, nil)
+      head, tail = flowable('aa bb cc dd ee ff gg hh ii jj').split(60.0, 28.8, nil)
       expect(head).not_to be_nil
       expect(tail).not_to be_nil
       joined = tail.runs.map(&:text).join
-      expect(joined).to eq('dd ee ff')
+      expect(joined).to eq('gg hh ii jj')
     end
 
     it 'does not insert a space after a hyphen break' do
-      _, tail = flowable('aaaaaa-bbbbbb-cccccc').split(25.0, 14.4, nil)
-      expect(tail.runs.map(&:text).join).to eq('bbbbbb-cccccc')
+      _, tail = flowable('aaaaaa-bbbbbb-cccccc-dddddd').split(40.0, 28.8, nil)
+      expect(tail.runs.map(&:text).join).to eq('cccccc-dddddd')
     end
   end
 end

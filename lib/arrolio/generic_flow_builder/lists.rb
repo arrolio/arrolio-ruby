@@ -7,16 +7,26 @@ module Arrolio
     # keeps build(), dispatch, and shared helpers.
     module Lists
       def list_flowable(list, container: nil)
+        geometry = list_geometry(list.kind, container: container)
+        style = resolve(list.style_id)
+        style = style.with(margin_top: geometry[:margin_top]) unless geometry[:margin_top].nil?
+        style = style.with(margin_bottom: geometry[:margin_bottom]) unless geometry[:margin_bottom].nil?
         items = list.items.each_with_index.map do |item, index|
           marker = item.marker.nil? ? default_marker(list, index, container: container) : item.marker
-          body = item.content.flat_map do |content|
-            flowable_for_list_content(content)
+          last_item = index == list.items.length - 1
+          margin = last_item ? geometry[:last_item_margin] : geometry[:item_margin]
+          body = item.content.each_with_index.flat_map do |content, ci|
+            last_content = ci == item.content.length - 1
+            flowable_for_list_content(content, margin_bottom: last_content ? margin : geometry[:item_margin])
           end
           [marker, body]
         end
         Flowables::ListFlowable.new(items, kind: list.kind,
-                                           style: resolve(list.style_id),
-                                           **list_geometry(list.kind, container: container))
+                                           style: style,
+                                           **geometry.slice(:marker_indent, :marker_width,
+                                                            :body_indent, :item_spacing,
+                                                            :marker_scale,
+                                                            :marker_line_spacing))
       end
 
       # List marker geometry (indent, marker column, inter-item
@@ -40,13 +50,20 @@ module Arrolio
           marker_indent: config.fetch('marker_indent', 0.0).to_f,
           marker_width: config.fetch('marker_width', 18.0).to_f,
           body_indent: config.fetch('body_indent', 6.0).to_f,
-          item_spacing: config.fetch('item_spacing', 0.0).to_f
+          item_spacing: config.fetch('item_spacing', 0.0).to_f,
+          item_margin: config.fetch('item_margin', 0.0).to_f,
+          last_item_margin: config.fetch('last_item_margin', config.fetch('item_margin', 0.0)).to_f,
+          marker_scale: config['marker_scale']&.to_f,
+          marker_line_spacing: config['marker_line_spacing']&.to_f,
+          margin_top: config['margin_top']&.to_f,
+          margin_bottom: config['margin_bottom']&.to_f
         }
       end
 
-      def flowable_for_list_content(content)
+      def flowable_for_list_content(content, margin_bottom: 0.0)
         case content
-        when Content::Paragraph then [paragraph_flowable(content)]
+        when Content::Paragraph
+          [paragraph_flowable(content, style_overrides: { margin_bottom: margin_bottom })]
         when Content::List then [list_flowable(content)]
         else []
         end

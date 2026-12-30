@@ -80,13 +80,17 @@ RSpec.describe Arrolio::Psm::Emitter do
       body = page.regions.first
       block = body.items.first
       line = block.lines.first
-      ascender = Arrolio::GlyphMeasurer.new(font_name: 'Times-Roman').ascender(font_size: 11.0)
+      measurer = Arrolio::GlyphMeasurer.new(font_name: 'Times-Roman')
+      ascender = measurer.ascender(font_size: 11.0)
+      line_height = measurer.line_height(font_size: 11.0,
+                                         line_spacing: style.line_spacing)
+      baseline = measurer.baseline_offset(font_size: 11.0, line_height: line_height)
 
       expect(page.media_box.width).to be_within(0.01).of(595.28)
       expect(page.media_box.height).to be_within(0.01).of(841.89)
       expect(body.rect.y).to be_within(0.01).of(50.0)
       expect(block.rect.y).to be_within(0.01).of(50.0)
-      expect(line.baseline.y).to be_within(0.01).of(50.0 + ascender)
+      expect(line.baseline.y).to be_within(0.01).of(50.0 + baseline)
       expect(line.baseline.x).to be_within(0.01).of(50.0)
       expect(ascender).to be > 0
     end

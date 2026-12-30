@@ -168,7 +168,8 @@ module Arrolio
                                                   baseline_shift: baseline,
                                                   font_size_scale: scale,
                                                   fraction_part: @fraction_part,
-                                                  overline: @overline)
+                                                  overline: @overline,
+                                                  math: true)
       end
 
       def emit_collection_as(node, attr, runs, baseline:, scale:, style_id:)
@@ -261,7 +262,7 @@ module Arrolio
                                                        baseline_shift: baseline,
                                                        font_size_scale: scale,
                                                        fraction_part: @fraction_part,
-                                                       radical: true)
+                                                       radical: true, math: true)
         return if radicands.empty?
 
         with_layout_flags(overline: true) do

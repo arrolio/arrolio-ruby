@@ -67,8 +67,16 @@ module Arrolio
       end
 
       def line_height(font_size:, line_spacing: 1.2)
-        ((afm.ascender || 800).to_f - (afm.descender || -200).to_f) *
-          font_size.to_f / units_per_em * line_spacing.to_f
+        # CSS/XSL convention: line-height is a multiplier of font-size,
+        # matching TrueTypeMetrics (the AFM ascender/descender only
+        # position the baseline inside the line box).
+        font_size.to_f * line_spacing.to_f
+      end
+
+      # AFM files carry no per-glyph outlines: callers fall back to
+      # the font's ascender/descender metrics.
+      def char_vertical_extent(_char, **_options)
+        nil
       end
 
       private

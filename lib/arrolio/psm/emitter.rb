@@ -173,18 +173,23 @@ module Arrolio
         heights = data[:line_heights] || Array.new(text_lines.length, line_height)
         hanging_indent = data[:hanging_indent].to_f
         measurer = GlyphMeasurer.new(font_name: style.font_name)
-        ascender = measurer.ascender(font_size: style.font_size)
+        baseline_offset = measurer.baseline_offset(font_size: style.font_size,
+                                                   line_height: line_height)
+        ascents = data[:line_ascents] || Array.new(text_lines.length, baseline_offset)
         y_top = page_height - (box.y.to_f + box.height.to_f)
         x_origin = box.x.to_f
         offset = 0.0
         psm_lines = text_lines.each_with_index.map do |line, index|
           slot_height = heights[index].to_f
-          drop = slot_height - line_height
-          baseline_y = y_top + offset + ascender + drop
+          baseline_y = y_top + offset + ascents[index].to_f
           indent = index.zero? ? 0.0 : hanging_indent
           line_x = x_origin + indent + line.x_offset
+          previous_run = nil
           runs = line.placed_runs.each_with_index.map do |placed, run_index|
-            build_text_run(placed, "#{id}-l#{index}-r#{run_index}")
+            run = build_text_run(placed, "#{id}-l#{index}-r#{run_index}",
+                                 base_run: previous_run)
+            previous_run = placed.run
+            run
           end
           offset += slot_height
           Line.new(
@@ -218,7 +223,7 @@ module Arrolio
         )
       end
 
-      def build_text_run(placed, id)
+      def build_text_run(placed, id, base_run: nil)
         run = placed.run
         style = run.style
         text = run.text.to_s
@@ -227,13 +232,8 @@ module Arrolio
         measurer = GlyphMeasurer.new(font_name: font)
         advances = text.each_char.map { |char| measurer.advance_width(char, font_size: size) }
         decorations = style.underline ? [RunDecoration.new(kind: 'underline', side: 'under')] : nil
-        shift_y = case run.baseline_shift
-                  when :sub then size * 0.2
-                  when :sup then -size * 0.4
-                  else 0.0
-                  end
-        shift_y -= size * 0.55 if run.fraction_part == :numerator
-        shift_y += size * 0.35 if run.fraction_part == :denominator
+        shift_y, = TextLayout::LineMetrics.run_shift(run, measurer: measurer,
+                                                          base_run: base_run)
         x_offset = placed.x_offset.to_f
         offsets = if x_offset.zero? && shift_y.zero?
                     nil
@@ -292,8 +292,9 @@ module Arrolio
         text = data[:text].to_s
         line_height = data[:line_height].to_f
         measurer = GlyphMeasurer.new(font_name: style.font_name)
-        ascender = measurer.ascender(font_size: style.font_size)
-        baseline_y = page_height - (box.y.to_f + line_height - ascender)
+        baseline_offset = measurer.baseline_offset(font_size: style.font_size,
+                                                   line_height: line_height)
+        baseline_y = page_height - (box.y.to_f + line_height - baseline_offset)
         size = style.font_size.to_f
         advances = text.each_char.map { |char| measurer.advance_width(char, font_size: size) }
         run = TextRun.new(

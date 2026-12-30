@@ -68,9 +68,19 @@ module Arrolio
           next if child == preface_elem
           next unless Array(selector('preface_children')).include?(child.name)
 
-          result << convert_clause(child, context: :preface)
+          result << convert_clause(child, context: preface_clause_context(child))
         end
         result
+      end
+
+      # A preface clause of the configured @type (the XSL's
+      # `mn:preface//mn:clause[@type = 'toc']`) renders under its own
+      # `preface_toc_<level>` title style.
+      def preface_clause_context(child)
+        toc_type = @rules['toc_clause_type']
+        return :preface unless toc_type
+
+        child.attribute('type')&.value == toc_type ? :preface_toc : :preface
       end
 
       def extract_bibliography(root)

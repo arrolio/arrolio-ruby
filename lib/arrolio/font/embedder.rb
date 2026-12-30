@@ -188,28 +188,53 @@ module Arrolio
         [0, 0, 1000, 1000]
       end
 
+      # Descriptor metrics in 1/1000 em — the same vertical-metric
+      # choice the layout uses (OS/2 typographic ascender/descender
+      # when sane, else hhea).
       def ascent
-        hhea = @fontisan_font.table('hhea')
-        return 800 unless hhea
-        (hhea.ascender * 1000 / head_units_per_em).to_i
+        asc, = vertical_metrics
+        return 800 unless asc
+
+        (asc * 1000.0 / head_units_per_em).to_i
       rescue StandardError
         800
       end
 
       def descent
-        hhea = @fontisan_font.table('hhea')
-        return -200 unless hhea
-        (hhea.descender * 1000 / head_units_per_em).to_i
+        _, desc = vertical_metrics
+        return -200 unless desc
+
+        (desc * 1000.0 / head_units_per_em).to_i
       rescue StandardError
         -200
       end
 
       def cap_height
         os2 = @fontisan_font.table('OS/2')
-        return 700 unless os2
-        (os2.cap_height * 1000 / head_units_per_em).to_i
+        cap = os2 ? os2.s_cap_height.to_i : 0
+        return 700 unless cap.positive?
+
+        (cap * 1000.0 / head_units_per_em).to_i
       rescue StandardError
         700
+      end
+
+      def vertical_metrics
+        upem = head_units_per_em
+        os2 = @fontisan_font.table('OS/2')
+        hhea = @fontisan_font.table('hhea')
+        os2_asc = os2 ? os2.s_typo_ascender.to_i : 0
+        os2_desc = os2 ? os2.s_typo_descender.to_i : 0
+        hhea_asc = hhea ? hhea.ascent.to_i : 0
+        hhea_desc = hhea ? hhea.descent.to_i : 0
+        return [os2_asc, os2_desc] if os2_asc.positive? && (os2_asc - os2_desc) <= upem
+        return [hhea_asc, hhea_desc] if hhea_asc.positive? && (hhea_asc - hhea_desc) <= upem
+        return [os2_asc, os2_desc] if os2_asc.positive?
+        return [hhea_asc, hhea_desc] if hhea_asc.positive?
+
+        [nil, nil]
+      rescue StandardError
+        [nil, nil]
       end
     end
   end

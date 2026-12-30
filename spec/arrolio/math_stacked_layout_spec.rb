@@ -43,7 +43,7 @@ RSpec.describe 'stacked MathML layout' do
 
   it 'places the numerator above and the denominator below the baseline in the PSM' do
     runs = psm_runs(document_xml('<mfrac><mn>1</mn><mn>2</mn></mfrac>'))
-    numerator = runs.find { |run| run.text == '1' }
+    numerator = runs.find { |run| run.text == '1' && run.font_size < 11.0 }
     denominator = runs.find { |run| run.text == '2' }
     expect(numerator).not_to be_nil
     expect(denominator).not_to be_nil
@@ -57,7 +57,8 @@ RSpec.describe 'stacked MathML layout' do
     content = pdf_content(document_xml('<mfrac><mn>1</mn><mn>1234</mn></mfrac>'))
     text_matrices = content.scan(%r{1 0 0 1 ([\d.]+) ([\d.]+) Tm\n(?:/[^\n]*\n)*\(([^)]*)\) Tj})
                        .map { |x, y, text| [text, x.to_f, y.to_f] }
-    one = text_matrices.find { |text, _, _| text == '1' }
+    one = text_matrices.select { |text, x, _| text == '1' && x.to_f > 80.0 }
+                        .max_by { |_, _, y| y }
     many = text_matrices.find { |text, _, _| text == '1234' }
     expect(one[2]).to be > many[2] # numerator baseline above the denominator
     expect(one[1]).to be > many[1] # the narrower numerator is centred
