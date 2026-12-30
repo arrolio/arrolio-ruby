@@ -141,7 +141,9 @@ module Arrolio
         measurer = GlyphMeasurer.new(font_name: font_name)
         tw = measurer.width_of_string(page.title_text, font_size: size)
         x = (page.width - tw) / 2.0
-        baseline = body.y + body.height - 9.0
+        line_height = measurer.line_height(font_size: size, line_spacing: 1.2)
+        baseline = body.y + body.height -
+                   measurer.baseline_offset(font_size: size, line_height: line_height)
         ref = embedded_or_standard(font_name)
         payload = encoded_or_text(font_name, page.title_text)
         tagged_content(canvas, type: :heading1, text: page.title_text) do
@@ -236,8 +238,10 @@ module Arrolio
         rad = angle * Math::PI / 180.0
         cos = Math.cos(rad)
         sin = Math.sin(rad)
-        baseline_y = box.y + line_height - GlyphMeasurer.new(font_name: font_name)
-                                                          .ascender(font_size: style.font_size)
+        baseline_offset = GlyphMeasurer.new(font_name: font_name)
+                                        .baseline_offset(font_size: style.font_size,
+                                                         line_height: line_height)
+        baseline_y = box.y + line_height - baseline_offset
         # PDF text matrix is [a b c d e f] where (a,d) scale, (b,c) rotate,
         # (e,f) translate. We rotate around the baseline starting point.
         canvas.text(payload, at: [box.x, baseline_y], font: ref, size: style.font_size,
@@ -252,24 +256,26 @@ module Arrolio
         style = box.data[:style]
         hanging_indent = box.data[:hanging_indent] || 0.0
         measurer = GlyphMeasurer.new(font_name: style.font_name)
-        ascender = measurer.ascender(font_size: style.font_size)
+        baseline_offset = measurer.baseline_offset(font_size: style.font_size,
+                                                   line_height: line_height)
         x_origin = box.x
         y_top = box.y + box.height
 
         heights = box.data[:line_heights] ||
                   Array.new(lines.length, line_height)
+        ascents = box.data[:line_ascents] ||
+                  Array.new(lines.length, baseline_offset)
         offset = 0.0
         lines.each_with_index do |line, idx|
-          # A math line's slot is taller than a text line; the
-          # reference draws the stacked expression at the BOTTOM of
-          # its slot (the text-level parens stay at the line top).
-          drop = heights[idx] - line_height
-          baseline_y = y_top - offset - ascender - drop
+          # XSL-FO/FOP line box: the baseline sits at the line's own
+          # ascent below the line top (half-leading plus the tallest
+          # inline content above the baseline).
+          baseline_y = y_top - offset - ascents[idx].to_f
           indent = idx.zero? ? 0 : hanging_indent
           line_x = x_origin + indent + line.x_offset
           render_line_runs(canvas, line, line_x, baseline_y, style,
                            last_line: idx == lines.length - 1)
-          offset += heights[idx]
+          offset += heights[idx].to_f
         end
       end
 
@@ -280,12 +286,14 @@ module Arrolio
         # over the numerator (x offsets are final); the renderer draws the
         # fraction bar across the union extent.
         bars = fraction_bars(line, line_x, baseline_y)
+        previous_run = nil
         line.placed_runs.each do |pr|
           run = pr.run
           run_x = line_x + pr.x_offset
           font_name = run.style.font_name
           ref = embedded_or_standard(font_name)
-          y, size = baseline_position_for(run, baseline_y)
+          y, size = baseline_position_for(run, baseline_y, base_run: previous_run)
+          previous_run = run
           cursor = 0.0
           run_start = nil
           if run.radical
@@ -420,25 +428,17 @@ module Arrolio
       end
 
       # Returns [y, font_size] for a run, applying baseline shift and
-      # font size scaling for subscript/superscript runs.
-      # Subscript: shift down 0.2em, scale 0.7x.
-      # Superscript: shift up 0.4em, scale 0.7x.
-      def baseline_position_for(run, baseline_y)
+      # font size scaling for subscript/superscript runs (the geometry
+      # constants live in TextLayout::LineMetrics, shared with the
+      # line-box model).
+      def baseline_position_for(run, baseline_y, base_run: nil)
         base_size = run.style.font_size
         return [baseline_y, base_size] unless run.is_a?(InlineRun)
 
-        y = baseline_y.to_f
-        # Stacked fraction parts sit around the fraction axis; a script
-        # shift inside a part (a superscripted numerator) applies on top.
-        y += base_size * 0.55 if run.fraction_part == Content::InlineRun::FRACTION_NUMERATOR
-        y -= base_size * 0.35 if run.fraction_part == Content::InlineRun::FRACTION_DENOMINATOR
-        case run.baseline_shift
-        when Content::InlineRun::BASELINE_SUB
-          y -= base_size * 0.2
-        when Content::InlineRun::BASELINE_SUP
-          y += base_size * 0.4
-        end
-        [y, base_size * run.font_size_scale]
+        measurer = GlyphMeasurer.new(font_name: run.style.font_name)
+        shift, size = TextLayout::LineMetrics.run_shift(run, measurer: measurer,
+                                                             base_run: base_run)
+        [baseline_y.to_f - shift, size]
       end
 
       # Returns the PDF resource ref for a font name. Embedded

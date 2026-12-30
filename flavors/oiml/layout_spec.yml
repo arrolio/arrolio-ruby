@@ -84,12 +84,12 @@ styles:
     align: justify
     margin_bottom: 0
     line_break: knuth_plass
-    line_spacing: 1.24
+    line_spacing: 1.2
   heading_1:
     font_size: 14.0
     align: left
-    margin_top: 16pt
-    margin_bottom: 9pt
+    margin_top: 18pt
+    margin_bottom: 8pt
     parent: body
     font_name: Times New Roman Bold
     keep_together: true
@@ -97,26 +97,33 @@ styles:
   preface_heading:
     parent: heading_1
     align: center
-    margin_bottom: 16pt
+    margin_top: 0
+    margin_bottom: 18pt
+    line_spacing: 0.903571
   bibliography_heading:
     parent: heading_1
     align: center
+    margin_top: 0
     margin_bottom: 30pt
   heading_2:
-    margin_bottom: 20pt
+    margin_top: 12pt
+    margin_bottom: 12pt
     font_size: 11.0
     parent: body
     font_name: Times New Roman Bold
     keep_together: true
     keep_with_next: true
   heading_3:
-    margin_bottom: 8pt
+    margin_top: 14pt
+    margin_bottom: 9pt
     font_size: 11.0
     parent: body
     font_name: Times New Roman Bold
     keep_together: true
     keep_with_next: true
   heading_4:
+    margin_top: 3pt
+    margin_bottom: 8pt
     font_size: 11.0
     parent: body
     font_name: Times New Roman Bold
@@ -148,13 +155,14 @@ styles:
     font_name: Times New Roman Italic
   example:
     font_size: 11.0
-    margin_bottom: 3pt
-    line_spacing: 1.5
+    margin_top: 8pt
+    margin_bottom: 8pt
+    line_spacing: 1.2
     parent: body
   caption_label:
     parent: body
   example_label:
-    parent: note_label
+    parent: body
   inline:
     parent: body
   strong:
@@ -180,6 +188,15 @@ styles:
     margin_bottom: 12pt
     parent: body
     font_name: Times New Roman Italic
+  term_number:
+    parent: body
+    font_name: Times New Roman Bold
+    line_spacing: 1.1
+    keep_with_next: true
+  term_preferred:
+    parent: body
+    line_spacing: 1.1
+    keep_with_next: true
   xref:
     parent: body
   link:
@@ -188,14 +205,15 @@ styles:
     underline: true
   bibitem:
     parent: body
-    margin_top: 4
-    margin_bottom: 4
+  bibitem_marker:
+    parent: body
   footnote:
     parent: body
     font_size: 9
     margin_top: 2
     margin_bottom: 2
   list_bullet: &1
+    margin_top: 8pt
     margin_bottom: 6pt
     parent: body
   list_ordered: *1
@@ -215,22 +233,30 @@ styles:
   figure_caption:
     font_weight: normal
     parent: body
-    font_size: 10
     align: center
+  # The image block's line font (FO figure block inherits body 11pt);
+  # its descent and half-leading position the inline image and the
+  # caption below it.
+  figure_image:
+    parent: body
   toc_title:
     font_size: 14.0
+    font_name: Times New Roman Bold
     align: center
     margin_bottom: 26pt
+    line_spacing: 0.903571
     parent: body
   toc_entry:
     parent: body
     font_name: Times New Roman Bold
     font_size: 11
-    line_spacing: 1.6
+    margin_top: 5pt
+    line_spacing: 1.15
   toc_entry_sub:
     parent: toc_entry
     font_name: Times New Roman
     margin_left: 34
+    margin_top: 0
     line_spacing: 1.15
   cover_docidentifier:
     parent: body

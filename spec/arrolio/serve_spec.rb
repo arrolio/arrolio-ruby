@@ -14,14 +14,14 @@ RSpec.describe Arrolio::Serve do
       svg = described_class::PageSvg.render(golden['pages'][0])
       expect(svg).to include('viewBox="0 0 595.276 841.89"')
       expect(svg).to include(%(data-psm-id="pg1-body-b0-l0-r0"))
-      expect(svg).to include(%(x="50" y="60.928" font-size="16"))
-      expect(svg).to include(%(textLength="99.12" lengthAdjust="spacingAndGlyphs"))
+      expect(svg).to include(%(x="50" y="63.328" font-size="16"))
+      expect(svg).to include(%(textLength="87.12" lengthAdjust="spacingAndGlyphs"))
       expect(svg).to include('font-weight="bold"')
     end
 
     it 'positions later runs of a line through their offsets' do
       svg = described_class::PageSvg.render(golden['pages'][0])
-      expect(svg).to include(%(x="103.163" y="86.673" font-size="11"))
+      expect(svg).to include(%(x="103.163" y="91.563" font-size="11"))
     end
 
     it 'draws region, block and line overlay boxes linked to the PSM ids' do

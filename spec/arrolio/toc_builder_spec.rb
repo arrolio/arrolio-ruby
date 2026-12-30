@@ -12,17 +12,19 @@ RSpec.describe Arrolio::TocBuilder do
     context
   end
 
-  it 'composes the label from number and title' do
+  it 'carries the section number as the label column beside the bare title' do
     context = context_with({ number: '3', title: 'Terminology', level: 1, page_number: 7 })
     lines = described_class.build_flowables(context, layout_spec)
     expect(lines.length).to eq(1)
-    expect(lines.first.title).to eq('3 Terminology')
+    expect(lines.first.label).to eq('3')
+    expect(lines.first.title).to eq('Terminology')
     expect(lines.first.page_number).to eq(7)
   end
 
-  it 'uses the bare title when the entry has no number' do
+  it 'leaves the label empty when the entry has no number' do
     context = context_with({ number: nil, title: 'Foreword', level: 1, page_number: 4 })
     lines = described_class.build_flowables(context, layout_spec)
+    expect(lines.first.label).to be_nil
     expect(lines.first.title).to eq('Foreword')
   end
 
@@ -60,7 +62,7 @@ RSpec.describe Arrolio::TocBuilder do
       { number: '1.1.1', title: 'Deeper', level: 3, page_number: 4 }
     )
     lines = described_class.build_flowables(context, layout_spec, rules: { 'max_level' => 2 })
-    expect(lines.map(&:title)).to eq(['1 One', '1.1 Nested'])
+    expect(lines.map { |l| [l.label, l.title] }).to eq([['1', 'One'], ['1.1', 'Nested']])
   end
 
   it 'never lists an entry that lands on the ToC page itself' do
@@ -69,6 +71,6 @@ RSpec.describe Arrolio::TocBuilder do
       { number: '1', title: 'One', level: 1, page_number: 5 }
     )
     lines = described_class.build_flowables(context, layout_spec, exclude_page: 3)
-    expect(lines.map(&:title)).to eq(['1 One'])
+    expect(lines.map { |l| [l.label, l.title] }).to eq([['1', 'One']])
   end
 end

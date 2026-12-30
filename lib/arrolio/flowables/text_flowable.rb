@@ -7,8 +7,12 @@ module Arrolio
     # :knuth_plass). Both strategies produce TextLayout::Line[]
     # with the same shape, so the rest of the pipeline is agnostic.
     class TextFlowable < Flowable
-      attr_reader :runs, :measurer, :hanging_indent, :anchor_id
+      # Stacked math expressions (fractions, radicals, relational
+      # operators) occupy a taller line slot, matching the reference's
+      # MathML foreign-object boxes (TODO 90/96).
+      MATH_LINE_FACTOR = 1.9
 
+      attr_reader :runs, :measurer, :hanging_indent, :anchor_id
       def initialize(runs, style: Style::Definition.new, measurer: nil,
                      hanging_indent: 0.0, anchor_id: nil)
         super(style: style)
@@ -18,38 +22,27 @@ module Arrolio
         @anchor_id = anchor_id
       end
 
-      # Inline math with relational operators lays out stacked in
-      # the reference (JEuclid gives the formula box roughly two
-      # text lines of vertical extent); simple sub/superscripts stay
-      # compact. The operators only ever come from math content.
-      MATH_OPERATOR = /[\u2264\u2265\u00d7\u00f7\u00b1\u2212\u2260]|\+\d/
-      MATH_LINE_FACTOR = 1.9
-
       def height(width, _context = nil)
         effective_width = width - @hanging_indent
         laid = laid_out(effective_width)
-        text_height = (laid.length * line_height) +
-                      (math_line_count(laid) * line_height * (MATH_LINE_FACTOR - 1.0))
-        text_height + space_before + space_after
+        line_metrics(laid).last.sum + space_before + space_after
       end
 
       def emit(x, y, width, _context = nil)
         effective_width = width - @hanging_indent
         lines = laid_out(effective_width)
-        text_height = (lines.length * line_height) +
-                      (math_line_count(lines) * line_height * (MATH_LINE_FACTOR - 1.0))
+        ascents, heights = line_metrics(lines)
+        text_height = heights.sum
         total = text_height + space_before + space_after
         return [[], total] if lines.empty?
 
         text_y = y - space_before
-        heights = lines.map do |line|
-          line_height * (math_line?(line) ? MATH_LINE_FACTOR : 1.0)
-        end
         box = Output::PlacedBox.text(
           x: x, y: text_y - text_height,
           width: width, height: text_height,
           lines: lines, line_height: line_height, style: @style,
           hanging_indent: @hanging_indent, line_heights: heights,
+          line_ascents: ascents,
           anchor_id: @anchor_id, role: structure_role
         )
         [[box], total]
@@ -60,22 +53,36 @@ module Arrolio
       end
 
       # Widows for keep-with-next predecessors: how many lines must
-      # follow when the paragraph starts after a kept block.
-      def min_keep_height(_width, _context = nil)
-        space_before + ([widows_count, 1].max * line_height)
+      # follow when the paragraph starts after a kept block — the
+      # orphans count (at least 2 under the XSL-FO defaults), capped
+      # by the paragraph's own line count.
+      def min_keep_height(width, _context = nil)
+        laid = laid_out(width - @hanging_indent)
+        kept = orphans_count.clamp(1, [laid.length, 1].max)
+        line_metrics(laid).last.first(kept).sum + space_before
       end
 
       def widows_count
         @style.widows ? @style.widows.to_i : 1
       end
 
+      def orphans_count
+        @style.orphans ? @style.orphans.to_i : 1
+      end
+
       def do_split(width, remaining_height, _context = nil)
         lines = laid_out(width)
-        line_h = line_height
+        heights = line_metrics(lines).last
         available = remaining_height - space_before
-        head_count = (available.to_f / line_h).floor
-        head_count = [head_count, lines.length].min
-        head_count = 1 if head_count < 1 && lines.any?
+        head_count = 0
+        used = 0.0
+        heights.each do |h|
+          break if used + h > available + 1e-6
+
+          used += h
+          head_count += 1
+        end
+        head_count = split_head_count(lines.length, head_count)
 
         head_lines = lines[0...head_count]
         tail_lines = lines[head_count..] || []
@@ -96,6 +103,17 @@ module Arrolio
       end
 
       private
+
+      # XSL-FO orphans/widows: a break must leave at least +orphans+
+      # lines before it and +widows+ lines after it; when the tail
+      # would be too short the break moves earlier, and when even that
+      # violates orphans the paragraph cannot split here.
+      def split_head_count(line_count, head_count)
+        return head_count if head_count >= line_count
+
+        head_count = line_count - widows_count if line_count - head_count < widows_count
+        head_count < orphans_count ? 0 : head_count
+      end
 
       def laid_out(width)
         case @style.line_break
@@ -125,15 +143,37 @@ module Arrolio
                               line_spacing: @style.line_spacing)
       end
 
-      def math_line_count(lines)
-        lines.count { |line| math_line?(line) }
+      # Per-line [ascents, heights] for a laid-out paragraph. Ordinary
+      # lines follow the XSL-FO/FOP line box: the baseline sits
+      # baseline_offset below the line top and the slot is line_height.
+      # Lines carrying a stacked math operator/expression get the
+      # taller stacked-math slot (TODO 90/96) with the baseline at the
+      # slot bottom.
+      def line_metrics(lines)
+        base_offset = @measurer.baseline_offset(font_size: @style.font_size,
+                                                line_height: line_height)
+        ascents = []
+        heights = []
+        lines.each do |line|
+          if stacked_math_line?(line)
+            height = line_height * MATH_LINE_FACTOR
+            heights << height
+            ascents << (base_offset + (height - line_height))
+          else
+            heights << line_height
+            ascents << base_offset
+          end
+        end
+        [ascents, heights]
       end
 
-      # A math line: relational operators (reference stacks those) or a
-      # stacked fraction / radical (the parts need the taller slot).
-      def math_line?(line)
+      # A stacked-math line: relational operators (the reference stacks
+      # those) or a stacked fraction / radical (the parts need the
+      # taller slot).
+      def stacked_math_line?(line)
         line.placed_runs.any? do |placed|
-          placed.run.fraction_part || placed.run.text.match?(MATH_OPERATOR)
+          placed.run.fraction_part ||
+            placed.run.text.match?(/\u2264|\u2265|\u00d7|\u00f7|\u00b1|\u2212|\u2260|\+\d/)
         end
       end
 

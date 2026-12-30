@@ -636,3 +636,115 @@ after a)), p12 56.4%, p4 58.8%.
 ## Measurement
 
 `bundle exec rake parity:check` — 74.59% (2026-12-30, 28/28 pages).
+
+## Shipped (2026-12-30, #185): FOP line-box model and FO-derived geometry — 83.24%
+
+The remaining drift was no longer a queue of per-region tweaks but a
+missing layout model: line boxes, list labels, figure blocks, heading
+number padding, the ToC and the bibliography were each approximated
+instead of derived from the golden XSL-FO
+(`mn-samples-oiml/_site/documents/collection-output/R060-1_OIML R 60-1.pdf.fo.xml`).
+This pass replaced the approximations with the XSL-FO/FOP rules.
+
+1. **FOP line-box model.** A line's baseline sits at half-leading plus
+   the font ascender, where half-leading = (line_height − (ascender −
+   descender)) / 2 (Times 11pt: asc 7.627, desc 2.374, line-height
+   13.2 → baseline offset 9.227, trailing descent 3.973). `GlyphMeasurer`
+   now uses the CSS/XSL convention line_height = font_size × line_spacing
+   for AFM metrics too, exposes `baseline_offset`, and `TrueTypeMetrics`
+   selects OS/2 typographic ascender/descender when sane (span ≤ em),
+   else hhea — the same rule the PDF font descriptor uses
+   (`Font::Embedder`). Superscript shifts are 30% of the line-height
+   (the FO `baseline-shift` percentage), subscripts 25% of the base
+   size plus the base glyph's ink depth (via the new
+   `char_vertical_extent` glyph-outline bbox lookup). `LineMetrics`
+   (`lib/arrolio/text_layout/line_metrics.rb`) holds the run shift and
+   ink-extent rules; the renderer and PSM emitter honor per-line
+   ascents (`line_ascents`) and per-run shifts. Lines carrying stacked
+   math keep `MATH_LINE_FACTOR = 1.9` — a uniform FOP-ink line box and
+   a uniform-height variant were measured and reverted (72.84% / 29
+   pages overflow vs 78.33% before the rest of the pass).
+2. **Math/alt-text out of scope.** The reference's JEuclid formulas
+   are vector objects plus tiny invisible alt text (`n_{"LC"}`); math
+   rendering is delegated to the logifos stack, so those tokens are not
+   chased in parity.
+3. **Figures.** An image is an inline replaced element: its line box
+   is half-leading + image height + descent + half-leading, and the
+   image top sits half-leading below the flowable top. The FO caption
+   geometry is `margin-top 12pt`, body-size caption text (inherits
+   11pt), 18pt after the caption (replacing the old 24pt block gap and
+   10pt caption).
+4. **Lists and term entries.** Marker typography follows the FO label
+   blocks: speech-bullet `■` 60% at the preface line-height (validated
+   marker_scale 0.6 / line_spacing 1.9167), note-list bullets 90% at
+   140% line-height (0.9 / 1.4), ordered and definition labels 100% at
+   body line-height. Definition lists (FO renders them as a two-column
+   table 281:4148) get a 28.6pt marker column with a 5.67pt indent.
+   Term entries carry nested sub-terms (`Content::TermEntry#children`)
+   as term entries of their own rather than flattening them into the
+   parent definition.
+5. **Headings.** The FO number block has `padding-right` 4mm (H1, H3,
+   H4) / 3mm (H2); `HeadingFlowable` gains `number_gap` rendered as N
+   spaces between separate number and title runs (within 0.25pt of the
+   exact gap). The gap only survived once `TextLayout::KnuthPlass::Breaker`
+   stopped merging runs of identical style: the group signature now
+   includes the run's source index (`item.run_index`) and `math?`
+   flag (previously 4 spaces collapsed to one). That single fix took
+   the document from 78.94% to 83.24%.
+6. **Title block.** `title.block_space` 55 → 39.6pt (FO: body top
+   75.12 → heading block top 132.72 minus heading_1 margin-top 18).
+7. **ToC.** `fo:list-block provisional-distance-between-starts="12mm"`:
+   level-1 labels at the margin, titles at 12mm (level-2 labels at
+   12mm, titles at 24mm), a 9pt dot leader starting at the title's end
+   and filling to the page number, page numbers right-aligned at the
+   body's right edge. `TocLineFlowable` takes `label:` separately from
+   `title:` and draws the leader itself.
+8. **Bibliography.** The `biblio-tag` is `<label><tab><body prefix>`:
+   `GenericAdapter#convert_bibitem` splits it at the tab — the label
+   goes in the hanging marker column (`[n]`), the remainder prefixes
+   the formattedref on the same line. FO geometry: provisional 12mm,
+   marker width 34pt, item margin-bottom 8pt. p28 scores 50% because
+   the reference PDF lists only 5 entries plus a `[NO INFORMATION
+   AVAILABLE]` placeholder, while the fixture document carries 12
+   bibitems; our output is the complete bibliography.
+9. **Page-break space rules.** `Engine::Paged` discards a block's
+   space-before when a non-forced page break opens a page
+   (`fit_height` ignores trailing space-after in the fit test), and
+   `NoteFlowable` hanging notes split between body flowables and
+   inside trailing lists with the continuation carrying no label;
+   orphans/widows default to XSL-FO's 2/2.
+10. **OIML flavor.** `adapter_rules.yml` drops the `sub`/`sup` inline
+    style mappings (term-source citations are plain in the FO; no
+    `<sup>` remains in the fixture). `layout_spec.yml`:
+    figure_caption inherits body; `figure_image`, `bibitem`,
+    `bibitem_marker` inherit body. `flow_rules.yml` gains heading
+    `number_gap_mm_by_level`, kind-scoped list `marker_scale` /
+    `marker_line_spacing`, definition marker geometry, figure caption
+    gap 12 / space after 18, bibliography marker 34 / item margin 8,
+    title block_space 39.6.
+
+Result: 70.74% (start of day) → 74.59% → 78.33% → **83.24%**, 28/28
+pages. Per page: p1 59.8, p2 100, p3 100, p4 49.9, p5 93.0, p6 84.7,
+p7 100, p8 100, p9 100, p10 94.2, p11 81.7, p12 65.4, p13 90.1,
+p14 100, p15 100, p16 100, p17 81.5, p18 81.3, p19 84.7, p20 67.5,
+p21 48.3, p22 72.8, p23 97.2, p24 65.2, p25 99.1, p26 80.5, p27 83.8,
+p28 50.0. Remaining deficits are out of scope or reference artifacts:
+JEuclid formula objects and their alt text (delegated to logifos),
+figure vector text (TODO 93), table column auto-layout (the
+presentation XML has no colspec), the p1 cover typeface (Futura PT vs
+Jost), the reference's p4 pdftotext stream ordering of bullets, and
+the truncated p28 reference bibliography.
+
+Tests: new `spec/arrolio/text_layout/line_metrics_spec.rb`,
+`spec/arrolio/font_metrics/true_type_metrics_spec.rb`,
+`spec/arrolio/flowables/heading_flowable_spec.rb`,
+`spec/arrolio/flowables/image_flowable_spec.rb`,
+`spec/arrolio/flowables/list_marker_spec.rb`,
+`spec/arrolio/bibliography_tag_spec.rb`; updated the split,
+orphans/widows, hyphenation, example, term-list, ToC, PSM, table and
+golden specs. `bundle exec rspec --tag ~e2e`: 845 examples, 0
+failures; `bundle exec rubocop`: 314 files, no offenses.
+
+## Measurement
+
+`bundle exec rake parity:check` — 83.24% (2026-12-30, 28/28 pages).

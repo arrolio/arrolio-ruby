@@ -99,29 +99,30 @@ RSpec.describe 'Term definition embedded lists' do
                        '</term>')
     terms = Arrolio::GenericAdapter.new(rules: adapter_rules).convert(xml).sections.first.children.first
 
-    expect(terms.children.length).to eq(2)
-    expect(terms.children.first.definition.length).to eq(2) # paragraph + list
-    expect(terms.children.last.number).to eq('3.4.2.1')
+    expect(terms.children.length).to eq(1)
+    parent = terms.children.first
+    expect(parent.definition.length).to eq(2) # paragraph + list
+    expect(parent.children.length).to eq(1)
+    expect(parent.children.first.number).to eq('3.4.2.1')
+    expect(parent.children.first.definition.length).to eq(1)
   end
 
-  it 'emits the list flowable with term list geometry and spacing' do
+  it 'emits the list flowable with term list geometry and margins' do
     rules = YAML.safe_load_file(rules_path)
     ordered = { 'marker_indent' => 0.0, 'marker_width' => 20.0, 'body_indent' => 0.0,
                 'item_spacing' => 5.6 }
     rules['list'] = { 'geometry' => { 'ordered' => ordered } }
-    rules['term'] = { 'list' => { 'item_spacing' => 3.56 },
-                      'list_space_before' => 7.56, 'list_space_after' => 8.8 }
+    rules['term'] = { 'list' => { 'item_margin' => 4.0, 'last_item_margin' => 8.0 } }
 
     flowables = build_flowables(rules)
-    index = flowables.index { |f| f.is_a?(Arrolio::Flowables::ListFlowable) }
-    list_flowable = flowables[index]
+    list_flowable = flowables.find { |f| f.is_a?(Arrolio::Flowables::ListFlowable) }
     expect(list_flowable.items.map(&:first)).to eq(['a)', 'b)'])
-    expect(list_flowable.item_spacing).to eq(3.56)
+    expect(list_flowable.item_spacing).to eq(5.6)
     expect(list_flowable.marker_width).to eq(20.0)
-    expect(flowables[index - 1]).to be_a(Arrolio::Flowables::Spacer)
-    expect(flowables[index - 1].amount).to eq(7.56)
-    expect(flowables[index + 1]).to be_a(Arrolio::Flowables::Spacer)
-    expect(flowables[index + 1].amount).to eq(8.8)
+    first_item_para = list_flowable.items.first.last.first
+    last_item_para = list_flowable.items.last.last.first
+    expect(first_item_para.style.margin_bottom).to eq(4.0)
+    expect(last_item_para.style.margin_bottom).to eq(8.0)
   end
 
   it 'renders ordered list markers at the body font size and bullets scaled down' do

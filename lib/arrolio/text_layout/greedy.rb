@@ -142,7 +142,8 @@ module Arrolio
                                          href: run.href,
                                          fraction_part: run.fraction_part,
                                          overline: run.overline,
-                                         radical: run.radical)
+                                         radical: run.radical,
+                                         math: run.math?)
           placed << Line::PlacedRun.new(run: sub_run, x_offset: x_offset,
                                         chunk_widths: chunk_widths(run, slice))
           x_offset += sub_run.width(@measurer)

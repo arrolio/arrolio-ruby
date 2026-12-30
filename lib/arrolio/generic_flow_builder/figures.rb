@@ -9,41 +9,32 @@ module Arrolio
     INLINE_SVG_PREFIX = 'inline-svg:'
     # Figures are atomic: image + caption render as ONE flowable
     # so the caption can never be orphaned onto the next page.
-    # Caption gap is flavor geometry (ref: image bottom to caption
-    # ~28pt; figure blocks separated by ~24pt).
+    # Caption geometry from the XSL-FO figure block:
+    #
+    #   block-container space-after="18pt"
+    #     block (image inline)
+    #     caption block margin-top="12pt" space-after="12pt"
     def figure_group_flowable(group, out)
       figure_config = @rules['figure'] || {}
       caption_gap = figure_config.fetch('caption_gap', 0.0).to_f
-      block_gap = figure_config.fetch('block_gap', 0.0).to_f
+      space_after = figure_config.fetch('space_after', 0.0).to_f
 
       image = image_flowable(group.image) if group.image
       if group.caption
-        caption_style = resolve(:figure_caption).with(margin_top: caption_gap)
+        caption_style = resolve(:figure_caption).with(margin_top: caption_gap,
+                                                      margin_bottom: space_after)
         runs = group.caption.inline_runs.map do |run|
-          InlineRun.new(run.text, style: caption_style)
+          InlineRun.new(run.text, style: caption_style, math: run.math?)
         end
         caption = Flowables::TextFlowable.new(runs, style: caption_style)
       end
       return out << caption if image.nil?
 
-      image = with_block_gap(image, block_gap)
       out << if caption
                Flowables::FigureFlowable.new(image, caption)
              else
                image
              end
-    end
-
-    def with_block_gap(flowable, gap)
-      return flowable if gap.zero?
-
-      style = flowable.style.with(margin_top: flowable.style.margin_top + gap)
-      flowable.class.new(flowable.src,
-                         natural_width: flowable.natural_width,
-                         natural_height: flowable.natural_height,
-                         display_width: flowable.display_width,
-                         alt: flowable.alt,
-                         style: style)
     end
 
     def image_flowable(image)

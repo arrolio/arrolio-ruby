@@ -81,6 +81,15 @@ module Arrolio
       @style.margin_bottom
     end
 
+    # Height that must fit on a page before a break: a flowable's
+    # trailing space-after is discarded at a page end (XSL-FO space
+    # resolution), so only the content and the leading space have to
+    # fit. Counting flowables whose height includes space_after need
+    # no override; containers with trailing inner space do.
+    def fit_height(width, context = nil)
+      height(width, context) - space_after.to_f
+    end
+
     def split(width, remaining_height, context = nil)
       natural = height(width, context)
       if natural <= remaining_height

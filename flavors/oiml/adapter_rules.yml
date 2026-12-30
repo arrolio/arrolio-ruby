@@ -75,8 +75,8 @@ inline_styles:
   strong: strong
   em: em
   tt: monospace
-  sub: subscript
-  sup: superscript
+  # No `sup` mapping: the flavor's XSL renders citation superscripts
+  # inside term sources ([SOURCE: ... [1]]) as plain inline text.
   link: link
   xref: xref
   fmt-xref: xref
@@ -140,7 +140,11 @@ heading:
   source: fmt-title
 title_styles:
   preface_1: preface_heading
+  preface_toc_1: toc_title
   bibliography_1: bibliography_heading
+# Preface clauses carrying this @type render under the
+# `preface_toc_<level>` title style (the XSL's toc-title-style).
+toc_clause_type: toc
 selectors:
   heading: fmt-title
   heading_depth_attribute: depth

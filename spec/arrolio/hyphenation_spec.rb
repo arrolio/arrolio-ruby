@@ -250,13 +250,20 @@ RSpec.describe Arrolio::Hyphenation do
         def line_height(font_size:, line_spacing: 1.2)
           font_size * line_spacing
         end
+
+        def baseline_offset(font_size:, line_height:)
+          asc = font_size * 0.8
+          desc = -font_size * 0.2
+          ((line_height - (asc - desc)) / 2.0) + asc
+        end
       end.new(unused: nil)
       flow = Arrolio::Flowables::TextFlowable.new(
-        [Arrolio::InlineRun.new('xxabxx', style: style)], style: style, measurer: flow_measurer
+        [Arrolio::InlineRun.new('xxabxx xxabxx', style: style)], style: style,
+                                                                 measurer: flow_measurer
       )
-      head, tail = flow.split(24.0, 12.0, nil)
-      expect(head.runs.map(&:text).join).to eq('xxa-')
-      expect(tail.runs.map(&:text).join).to eq('bxx')
+      head, tail = flow.split(24.0, 24.0, nil)
+      expect(head.runs.map(&:text).join.strip).to eq('xxa-bxx')
+      expect(tail.runs.map(&:text).join).to eq('xxa-bxx')
     end
   end
 end

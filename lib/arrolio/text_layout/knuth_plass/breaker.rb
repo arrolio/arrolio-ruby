@@ -347,7 +347,8 @@ module Arrolio
 
               signature = [run.style, run.baseline_shift,
                            run.font_size_scale, run.href,
-                           run.fraction_part, run.overline, run.radical]
+                           run.fraction_part, run.overline, run.radical,
+                           run.math?, item.run_index]
               if group.nil? || group.signature != signature
                 flush_placed_group(placed, group) if group
                 group = RunGroup.new(signature: signature, text: String.new,
@@ -400,12 +401,13 @@ module Arrolio
         def flush_placed_group(placed, group)
           return if group.text.empty?
 
-          style, baseline_shift, font_size_scale, href, fraction_part, overline, radical = group.signature
+          style, baseline_shift, font_size_scale, href, fraction_part, overline, radical, math, = group.signature
           run = InlineRun.new(group.text, style: style,
                                           baseline_shift: baseline_shift,
                                           font_size_scale: font_size_scale,
                                           href: href, fraction_part: fraction_part,
-                                          overline: overline, radical: radical)
+                                          overline: overline, radical: radical,
+                                          math: math)
           placed << Line::PlacedRun.new(run: run, x_offset: group.x_offset,
                                         chunk_widths: group.chunk_widths)
         end

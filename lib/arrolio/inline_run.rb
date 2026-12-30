@@ -12,11 +12,11 @@ module Arrolio
   # optional href for hyperlink annotations.
   class InlineRun
     attr_reader :text, :style, :baseline_shift, :font_size_scale, :href,
-                :fraction_part, :overline, :radical
+                :fraction_part, :overline, :radical, :math
 
     def initialize(text, style: Style.new, baseline_shift: nil,
                    font_size_scale: 1.0, href: nil, fraction_part: nil, overline: false,
-                   radical: false)
+                   radical: false, math: false)
       @text = text.to_s
       @style = style
       @baseline_shift = baseline_shift
@@ -25,6 +25,13 @@ module Arrolio
       @fraction_part = fraction_part
       @overline = overline
       @radical = radical
+      @math = math ? true : false
+    end
+
+    # True for runs that came from a MathML formula (foreign object in
+    # XSL-FO: its line-box contribution is the formula's ink extent).
+    def math?
+      @math
     end
 
     def empty?
@@ -58,11 +65,13 @@ module Arrolio
         href == other.href &&
         fraction_part == other.fraction_part &&
         overline == other.overline &&
-        radical == other.radical
+        radical == other.radical &&
+        math == other.math
     end
 
     def hash
-      [text, style, baseline_shift, font_size_scale, href, fraction_part, overline, radical].hash
+      [text, style, baseline_shift, font_size_scale, href, fraction_part, overline,
+       radical, math].hash
     end
 
     def fraction?

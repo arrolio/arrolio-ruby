@@ -10,14 +10,14 @@ module Arrolio
       entries.map do |entry|
         number = entry[:number]
         title = entry[:title].to_s
-        label = number ? "#{number} #{title}" : title
         style_id = style_id_for(entry[:level], styles)
         style = layout_spec.resolve_style(style_id)
         Flowables::TocLineFlowable.new(
-          label,
+          title,
           entry[:page_number],
           level: entry[:level] || 1,
-          style: style
+          style: style,
+          label: number
         )
       end
     end

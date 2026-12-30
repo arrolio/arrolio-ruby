@@ -6,13 +6,17 @@ module Arrolio
     # same pattern as GenericAdapter's decomposition. The class
     # keeps build(), dispatch, and shared helpers.
     module Notes
-      def note_flowable(note)
+      def note_flowable(note, in_term: false)
         body = note.body.map { |node| note_body_flowable(node) }
         body = with_note_body_spacing(body)
+        style = resolve(note.style_id)
+        if in_term
+          style = style.with(margin_top: term_config.fetch('note_space_before', 0.0).to_f)
+        end
         Flowables::NoteFlowable.new(
           formatted_note_label(note.label),
           body,
-          style: resolve(note.style_id),
+          style: style,
           label_style: resolve(:note_label)
         )
       end
@@ -45,13 +49,20 @@ module Arrolio
       end
 
       # Examples render the label as a block heading with the body
-      # indented 35.4pt — the FOP example layout.
+      # indented 35.4pt — the FOP example layout. The example body
+      # paragraphs carry the XSL example-p-style margins (mt 2pt,
+      # mb 2pt in the FO; the flowable sequence inside the example
+      # has no margin collapse, so the gap travels as margin-bottom).
       def example_flowable(example)
-        body = example.body.map { |paragraph| paragraph_flowable(paragraph) }
+        gap = (@rules.dig('example', 'paragraph_space_after') || 2.0).to_f
+        body = example.body.map do |paragraph|
+          paragraph_flowable(paragraph, style_overrides: { margin_top: 0.0, margin_bottom: gap })
+        end
         Flowables::NoteFlowable.new(
           example.label,
           body,
           style: resolve(example.style_id),
+          label_style: resolve(:example_label),
           body_indent: 35.4,
           label_mode: :block
         )

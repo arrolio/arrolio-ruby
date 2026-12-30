@@ -37,7 +37,8 @@ module Arrolio
           @block_indent = body_indent.to_f
           super([[nil, []]], kind: :note, style: style)
         else
-          marker_run = InlineRun.new("#{label_text} ", style: effective_label_style)
+          marker_run = InlineRun.new(label_text.to_s.empty? ? '' : "#{label_text} ",
+                                     style: effective_label_style)
           marker_flow = TextFlowable.new([marker_run], style: effective_label_style)
           super([[marker_flow, Array(body_flowables)]],
                 kind: :note, style: style,
@@ -57,10 +58,10 @@ module Arrolio
         super
       end
 
-      # Notes stay intact across page breaks: if the whole note does
-      # not fit, it moves to the next page. ListFlowable#do_split is
-      # not usable here — it rebuilds via self.class.new(items, ...)
-      # which does not match this constructor's signature.
+      # Hanging notes split between their body flowables and inside a
+      # trailing list (the reference's termnote list continues on the
+      # next page with the remaining items); the continuation carries
+      # no label.
       #
       # Examples (:block) DO split across pages in the reference
       # (5.5.1 Example 2 breaks after its third paragraph, the last
@@ -70,14 +71,16 @@ module Arrolio
       def do_split(width, remaining_height, context = nil)
         total = height(width, context)
         return [self, nil] if total <= remaining_height
-        return [nil, self] unless @label_mode == :block
+        return split_hanging(width, remaining_height, context) unless @label_mode == :block
 
         inner_w = width - @block_indent
+        available = remaining_height - space_before
         used = block_label_height(width, context)
         head_body = []
-        @block_body.each do |flow|
-          fh = flow.height(inner_w, context)
-          break if used + fh > remaining_height
+        @block_body.each_with_index do |flow, index|
+          last = index == @block_body.length - 1
+          fh = last ? flow.fit_height(inner_w, context) : flow.height(inner_w, context)
+          break if used + fh > available
 
           head_body << flow
           used += fh
@@ -88,6 +91,51 @@ module Arrolio
         head = build_block(@label_text, head_body)
         tail = rest.empty? ? nil : build_block(nil, rest)
         [head, tail]
+      end
+
+      def split_hanging(width, remaining_height, context = nil)
+        body = @items.first[1]
+        inner = width - @marker_indent - @marker_width - @body_indent
+        available = remaining_height - space_before
+        head_body = []
+        tail_body = []
+        body.each do |flow|
+          if tail_body.empty?
+            if flow.fit_height(inner, context) <= available
+              head_body << flow
+              available -= flow.height(inner, context)
+              next
+            end
+            part, rest = flow.split(inner, available, context)
+            head_body << part if part
+            tail_body << rest if rest
+          else
+            tail_body << flow
+          end
+        end
+        return [nil, self] if head_body.empty?
+        return [build_hanging(@label_text, head_body), nil] if tail_body.empty?
+
+        [build_hanging(@label_text, head_body), build_hanging(nil, tail_body)]
+      end
+
+      def build_hanging(label_text, body)
+        self.class.new(label_text, body,
+                       style: @style, marker_width: @marker_width,
+                       body_indent: @body_indent, label_style: @label_style,
+                       label_mode: :hanging)
+      end
+
+      # Fit height: the last body flowable's trailing margin and the
+      # example container's own space-after are discarded at a page end.
+      def fit_height(width, context = nil)
+        return super unless @label_mode == :block
+
+        body = @block_body.each_with_index.sum do |f, index|
+          last = index == @block_body.length - 1
+          last ? f.fit_height(width - @block_indent, context) : f.height(width - @block_indent, context)
+        end
+        space_before + block_label_height(width, context) + body
       end
 
       private
@@ -106,13 +154,14 @@ module Arrolio
 
       def block_height(width, context = nil)
         block_label_height(width, context) +
-          @block_body.sum { |f| f.height(width - @block_indent, context) }
+          @block_body.sum { |f| f.height(width - @block_indent, context) } +
+          space_before + space_after
       end
 
       def block_emit(x, y, width, context = nil)
         boxes = []
-        consumed = 0.0
-        cursor = y
+        consumed = space_before
+        cursor = y - space_before
 
         if @block_label
           label_boxes, label_h = @block_label.emit(x, cursor, width, context)
@@ -127,7 +176,7 @@ module Arrolio
           cursor -= fh
           consumed += fh
         end
-        [boxes, consumed]
+        [boxes, consumed + space_after]
       end
     end
   end
