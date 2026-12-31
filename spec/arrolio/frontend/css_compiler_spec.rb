@@ -106,8 +106,11 @@ RSpec.describe Arrolio::Frontend::Css::Compiler do
     expect(spec.header_footer_config['footer_right']).to eq('%d')
     expect(spec.header_footer_config['header_template']).to eq('Title')
     expect(spec.header_footer_config['footer_template']).to eq('%d')
-    expect(spec.font_manifest_config).to eq(
-      'families' => { 'X' => { 'bold' => 'fonts/x-bold.woff2' } }
+    expect(spec.font_manifest_config['families']).to eq(
+      'X' => { 'bold' => 'fonts/x-bold.woff2' }
+    )
+    expect(spec.font_manifest_config['faces'].first).to include(
+      'family' => 'X', 'variant' => 'bold', 'src' => 'fonts/x-bold.woff2'
     )
   end
 

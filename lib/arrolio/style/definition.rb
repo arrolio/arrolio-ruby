@@ -13,7 +13,8 @@ module Arrolio
                   :underline, :text_transform, :hyphenate, :hyphenation,
                   :writing_mode, :text_orientation, :text_combine_upright,
                   :text_indent, :font_weight, :font_style, :background_color,
-                  :border, :text_decoration
+                  :border, :text_decoration, :float, :position,
+                  :ruby_position, :ruby_align, :text_emphasis
 
       DEFAULTS = {
         font_name: 'Helvetica', font_size: 12.0,
@@ -30,7 +31,9 @@ module Arrolio
         writing_mode: :lr_tb, text_orientation: :mixed,
         text_combine_upright: nil, text_indent: 0.0,
         font_weight: 'normal', font_style: 'normal',
-        background_color: nil, border: nil, text_decoration: nil
+        background_color: nil, border: nil, text_decoration: nil,
+        float: nil, position: nil, ruby_position: nil, ruby_align: nil,
+        text_emphasis: nil
       }.freeze
 
       LOGICAL_MARGINS = Ractor.make_shareable({
@@ -90,7 +93,9 @@ module Arrolio
           text_combine_upright: @text_combine_upright, text_indent: @text_indent,
           font_weight: @font_weight, font_style: @font_style,
           background_color: @background_color, border: @border,
-          text_decoration: @text_decoration
+          text_decoration: @text_decoration, float: @float,
+          position: @position, ruby_position: @ruby_position,
+          ruby_align: @ruby_align, text_emphasis: @text_emphasis
         }
       end
 
@@ -146,16 +151,23 @@ module Arrolio
         @background_color = resolved.fetch(:background_color)
         @border = resolved.fetch(:border)
         @text_decoration = resolved.fetch(:text_decoration)
+        @float = resolved.fetch(:float)
+        @position = resolved.fetch(:position)
+        @ruby_position = resolved.fetch(:ruby_position)
+        @ruby_align = resolved.fetch(:ruby_align)
+        @text_emphasis = resolved.fetch(:text_emphasis)
       end
 
       def resolve_logical_margins(merged, given)
         mapping = LOGICAL_MARGINS.fetch(@writing_mode, LOGICAL_MARGINS[:lr_tb])
         mapping.each do |logical, physical|
-          key = :"margin_#{logical}"
-          next unless given.include?(key)
-          next if given.include?(:"margin_#{physical}")
+          %w[margin padding].each do |property|
+            key = :"#{property}_#{logical}"
+            next unless given.include?(key)
+            next if given.include?(:"#{property}_#{physical}")
 
-          merged[:"margin_#{physical}"] = merged[key]
+            merged[:"#{property}_#{physical}"] = merged[key]
+          end
         end
         merged
       end

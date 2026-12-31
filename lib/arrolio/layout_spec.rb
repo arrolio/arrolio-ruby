@@ -15,7 +15,7 @@ module Arrolio
     attr_reader :page_templates, :default_page_template, :page_template_selector,
                 :styles, :flows, :font_paths, :header_footer_config,
                 :cover_logo_config, :font_manifest_config, :annotation_lanes,
-                :layers, :hyphenation
+                :layers, :hyphenation, :generated, :page_selectors
 
     def initialize(page_templates:, default_page_template:,
                    styles:, flows: {}, font_paths: {},
@@ -23,7 +23,7 @@ module Arrolio
                    annotation_lanes: {}, layers: [],
                    odd_page_template: nil, even_page_template: nil,
                    first_page_template: nil,
-                   hyphenation: nil)
+                   hyphenation: nil, generated: {}, page_selectors: [])
       @font_paths = font_paths.transform_keys(&:to_s).freeze
       @page_templates = page_templates.transform_keys(&:to_sym).freeze
       @default_page_template = default_page_template.to_sym
@@ -40,6 +40,8 @@ module Arrolio
       @annotation_lanes = (annotation_lanes || {}).transform_keys(&:to_s).freeze
       @layers = Array(layers).freeze
       @hyphenation = hyphenation
+      @generated = (generated || {}).freeze
+      @page_selectors = Array(page_selectors).freeze
       validate!
       # Deep-freezes every reachable value (templates, styles, config
       # hashes), so the LayoutSpec is shareable GLOBAL READ-ONLY content:
@@ -99,7 +101,9 @@ module Arrolio
         font_manifest_config == other.font_manifest_config &&
         annotation_lanes == other.annotation_lanes &&
         layers == other.layers &&
-        hyphenation == other.hyphenation
+        hyphenation == other.hyphenation &&
+        generated == other.generated &&
+        page_selectors == other.page_selectors
     end
 
     alias eql? ==
@@ -107,7 +111,7 @@ module Arrolio
     def hash
       [self.class, page_templates, default_page_template, page_template_selector,
        styles, flows, header_footer_config, cover_logo_config, font_manifest_config,
-       annotation_lanes, layers, hyphenation].hash
+       annotation_lanes, layers, hyphenation, generated, page_selectors].hash
     end
 
     private

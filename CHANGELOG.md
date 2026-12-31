@@ -4,6 +4,13 @@ All notable changes to the arrolio gem will be documented in this file.
 
 ## [Unreleased]
 
+### Added — 2026-12-31 (SOTA 2027: full CSS Paged Media evaluator, #257)
+
+* CSS cascade/computed values: custom properties + `var()` fallbacks, `calc()`, `!important`, global keywords, named/rgb/hsl colors and logical margin/padding mapping.
+* `@page` selectors `:blank`, `:nth()`, named combinations and per-template page selectors; page columns and footnote areas.
+* Running content: margin boxes with `string()`, `element()`, `counter(page/pages)`, `content`/`string-set`/counters/bookmarks and pseudo-element generated content.
+* `@font-face` complete manifest (`faces` descriptors alongside families), `@supports` evaluation, `@media` handling, float/position/ruby/emphasis/table properties and PSM-valid output.
+
 ### Added — 2026-12-31 (SOTA round: conformance, forms, signatures, index, shrink, columns, pixel diff, composer, presets)
 
 * **Pure-Ruby conformance profiles** (#239): `ConfigDrivenPipeline.render`,
