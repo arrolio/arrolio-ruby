@@ -160,7 +160,7 @@ RSpec.describe Arrolio::Harness::Parity do
       loaded = policy('target' => 1.0, 'default_rules' => ['unknown_rule'])
       report = described_class.new(policy: loaded).reconcile(result)
       expect(report.pages.first.status).to eq(:unresolved)
-      expect(report.pages.first.evidence[:attempts].first[:error]).to include('unknown rule')
+      expect(report.pages.first.evidence[:attempts].first[:error]).to include('unknown parity rule')
     end
 
     it 'is deterministic across runs' do
