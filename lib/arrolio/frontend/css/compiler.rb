@@ -105,11 +105,14 @@ module Arrolio
             scanner.skip(/\s+/)
             break if scanner.eos?
 
+            warn "CSSDBG rule pos=#{scanner.pos} next=#{scanner.peek(40).inspect}"
             if scanner.scan(/@([A-Za-z-]+)/)
+              warn "CSSDBG at=#{scanner[1]}"
               parse_at_rule(scanner, scanner[1].downcase)
             else
               parse_qualified_rule(scanner)
             end
+            warn "CSSDBG after pos=#{scanner.pos}"
           end
         end
 
