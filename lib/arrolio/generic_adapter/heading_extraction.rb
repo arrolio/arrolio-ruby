@@ -29,7 +29,7 @@ module Arrolio
           extract_from_heading(heading_elem)
         else
           title = find_first(clause, selector('fallback_title'))
-          [title ? text_of(title) : nil, nil]
+          [title ? normalize_heading_title(text_of(title)) : nil, nil]
         end
       end
 
@@ -69,8 +69,18 @@ module Arrolio
                 else
                   non_number_parts.join.strip
                 end
-        title = nil if title.nil? || title.empty?
-        [title, number]
+        [normalize_heading_title(title), number]
+      end
+
+      # Headings join their title text pieces into a plain string; the
+      # Unicode space variants (thin space around an em dash, NBSP)
+      # have no reliable glyph metrics in the layout fonts — collapse
+      # them to ASCII spaces like body text collection does.
+      def normalize_heading_title(text)
+        return nil if text.nil?
+
+        normalized = normalize_text(text.to_s).to_s.strip.gsub(/\s+/, ' ')
+        normalized.empty? ? nil : normalized
       end
 
       def walk_heading_text(element, &)

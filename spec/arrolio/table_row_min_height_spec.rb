@@ -72,6 +72,20 @@ RSpec.describe Arrolio::Flowables::TableFlowable do
     end
   end
 
+  describe 'cell padding' do
+    it 'applies the horizontal padding on both sides and the vertical padding top/bottom separately' do
+      table = Arrolio::Content::Table.new(header: [[cell]], body: [[cell]])
+      symmetric = described_class.new(table, cell_padding: 3.3)
+      fo = described_class.new(table, cell_padding: 2.835,
+                                      cell_padding_top: 1.417,
+                                      cell_padding_bottom: 0.0)
+      expect(symmetric.cell_padding).to eq(3.3)
+      expect(fo.cell_padding_top).to eq(1.417)
+      expect(fo.cell_padding_bottom).to eq(0.0)
+      expect(symmetric.height(400.0) - fo.height(400.0)).to be_within(0.01).of(2 * ((3.3 * 2) - 1.417))
+    end
+  end
+
   describe 'row min_height' do
     it 'respects row min_height over natural height' do
       short_row = Arrolio::Content::Table::Row.new(

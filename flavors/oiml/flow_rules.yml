@@ -331,11 +331,14 @@ toc:
 # against the reference PDF (mn2pdf v2.55):
 # - min_row_height: table-row-style min-height 8.3mm (23.53pt)
 #   plus border/padding allowance; reference row pitch 25.45pt.
-# - cell_padding: reference cell text inset 3.3pt (1.2mm).
+# - cell_padding: XSL-FO fo:table-cell padding-left/right 1mm (2.83pt).
+# - cell_padding_top: padding-top 0.5mm (1.42pt); no padding-bottom.
 # - footnote_font_size: reference table footnotes 9pt.
 table:
   min_row_height: 25.45
-  cell_padding: 3.3
+  cell_padding: 2.835
+  cell_padding_top: 1.417
+  cell_padding_bottom: 0.0
   footnote_font_size: 9.0
   # XSL-FO fo:table-column proportional-column-width weights per
   # table (the presentation XML carries no colspec). The AutoLayout

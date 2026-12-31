@@ -9,7 +9,8 @@ module Arrolio
     # below the last row.
     class TableFlowable < Flowable
       attr_reader :table, :continued, :caption_text, :caption_runs, :grid,
-                  :min_row_height, :cell_padding, :footnote_font_size
+                  :min_row_height, :cell_padding, :cell_padding_top,
+                  :cell_padding_bottom, :footnote_font_size
 
       CAPTION_DASH = Regexp.new("[\u00A0\u2009\u0020]\u2014").freeze
       FOOTNOTE_SPACING = 10.0
@@ -17,7 +18,8 @@ module Arrolio
       def initialize(table, style: Style::Definition.new,
                      continued: false, caption_text: nil, caption_runs: nil,
                      caption_style: nil, min_row_height: 0.0,
-                     cell_padding: 2.0, footnote_font_size: nil)
+                     cell_padding: 2.0, cell_padding_top: nil,
+                     cell_padding_bottom: nil, footnote_font_size: nil)
         super(style: style)
         @table = table
         @continued = continued
@@ -26,6 +28,8 @@ module Arrolio
         @caption_style = caption_style
         @min_row_height = min_row_height.to_f
         @cell_padding = cell_padding.to_f
+        @cell_padding_top = (cell_padding_top.nil? ? @cell_padding : cell_padding_top).to_f
+        @cell_padding_bottom = (cell_padding_bottom.nil? ? @cell_padding : cell_padding_bottom).to_f
         @footnote_font_size = footnote_font_size ||
                               (@style.font_size * 0.9).round(1)
         @grid = Table::Grid.build(table)
@@ -170,6 +174,8 @@ module Arrolio
                               caption_style: @caption_style,
                               min_row_height: @min_row_height,
                               cell_padding: @cell_padding,
+                              cell_padding_top: @cell_padding_top,
+                              cell_padding_bottom: @cell_padding_bottom,
                               footnote_font_size: @footnote_font_size)
       end
 
@@ -207,7 +213,7 @@ module Arrolio
 
         heights.each_with_index do |h, row_index|
           floors = [@min_row_height, rows[row_index].min_height]
-          heights[row_index] = [h + (@cell_padding * 2), *floors].max
+          heights[row_index] = [h + vertical_inset, *floors].max
         end
 
         grid.placements.each do |placement|
@@ -217,7 +223,7 @@ module Arrolio
           content = cell_content_height(placement.cell,
                                         inner_width(cols, placement),
                                         header: header_row?(placement.row_index)) +
-                    (@cell_padding * 2)
+                    vertical_inset
           deficit = content - spanned.sum
           next unless deficit.positive?
 
@@ -227,6 +233,12 @@ module Arrolio
           end
         end
         heights
+      end
+
+      # Vertical padding inside a cell (XSL-FO: padding-top 0.5mm,
+      # no padding-bottom; horizontal padding is +cell_padding+).
+      def vertical_inset
+        @cell_padding_top + @cell_padding_bottom
       end
 
       def row_bottom_positions(top, heights)
@@ -285,13 +297,13 @@ module Arrolio
       # the cell's top padding; :middle and :bottom center or sink
       # the content block within the cell.
       def text_top_for(cell, cell_y, cell_h, content_h)
-        slack = [cell_h - content_h - (@cell_padding * 2), 0.0].max
+        slack = [cell_h - content_h - vertical_inset, 0.0].max
         lift = case cell.valign
                when :middle then slack / 2.0
                when :bottom then slack
                else 0.0
                end
-        cell_y + cell_h - @cell_padding - lift
+        cell_y + cell_h - @cell_padding_top - lift
       end
 
       def footnote_block_height(width, _cols)

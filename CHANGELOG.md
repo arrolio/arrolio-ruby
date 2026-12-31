@@ -4,6 +4,24 @@ All notable changes to the arrolio gem will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed — 2026-12-31 (FO table cell padding, heading Unicode spaces)
+
+OIML r060/1 parity: 86.03% → 88.73% (28/28 pages).
+
+* `TableFlowable` distinguishes horizontal and vertical cell padding
+  (`cell_padding_top`/`cell_padding_bottom`, defaulting to
+  `cell_padding`). XSL-FO table cells have `padding-left/right 1mm`,
+  `padding-top 0.5mm` and no `padding-bottom`, so the symmetric padding
+  was over-reserving each row vertically and pushing rows onto later
+  pages. The OIML flavor sets the FO values (`cell_padding: 2.835`,
+  `cell_padding_top: 1.417`, `cell_padding_bottom: 0.0`). p24
+  65.2% → 95.1%, p26 80.5% → 88.5%, p27 84.2% → 99.0%.
+* `HeadingExtraction` normalizes heading titles with `normalize_text`,
+  collapsing Unicode space variants (e.g. the thin spaces U+2009
+  around an em dash in "Humidity error — CH or unmarked load cells")
+  to single ASCII spaces; the substituted spaces had no reliable glyph
+  metrics. p22 72.8% → 95.5%.
+
 ### Fixed — 2026-12-31 (forced-break justification, stem cells, table widths, split budget, #185)
 
 OIML r060/1 parity: 83.24% → 86.03% (28/28 pages).
