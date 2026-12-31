@@ -17,5 +17,7 @@ module Arrolio
     autoload :Validator, 'arrolio/conformance/validator'
     autoload :FeatureExtractor, 'arrolio/conformance/feature_extractor'
     autoload :AutoFixer, 'arrolio/conformance/auto_fixer'
+    autoload :ContrastAudit, 'arrolio/conformance/contrast_audit'
+    autoload :VerificationGate, 'arrolio/conformance/verification_gate'
   end
 end

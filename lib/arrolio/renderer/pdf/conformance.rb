@@ -58,7 +58,7 @@ module Arrolio
           apply_ua_catalog(document, metadata) if pdf2_structure?(profile)
         end
 
-        def apply_post_claims(document, profile, _metadata = {})
+        def apply_post_claims(document, profile, metadata = {})
           return unless profile
 
           if pdfa?(profile)
@@ -67,7 +67,8 @@ module Arrolio
           return unless pdf2_structure?(profile)
 
           apply_page_tabs(document)
-          apply_ua_catalog(document, {})
+          apply_page_labels(document, metadata)
+          apply_ua_catalog(document, metadata)
         end
 
         def embed_srgb_output_intent(document)
@@ -96,11 +97,27 @@ module Arrolio
 
         def apply_ua_catalog(document, metadata)
           catalog = document.catalog.value
-          lang = metadata[:lang] || metadata['lang']
+          lang = metadata[:lang] || metadata['lang'] || catalog[:Lang]
           lang = 'en' if lang.nil? || lang.to_s.empty?
           catalog[:Lang] = lang.to_s
           catalog[:MarkInfo] = { Marked: true }
           catalog[:ViewerPreferences] = { DisplayDocTitle: true }
+        end
+
+        def apply_page_labels(document, metadata = {})
+          catalog = document.catalog.value
+          return if catalog[:PageLabels]
+
+          number_dict = { S: :D, St: 1 }
+          title = metadata[:title] || metadata['title'] || catalog[:Title]
+          number_dict[:P] = title.to_s if title && !title.to_s.empty?
+          labels = document.add(
+            { Nums: [0, number_dict] },
+            type: Eikogram::Pdf::Model::Cos::Dictionary
+          )
+          catalog[:PageLabels] = Eikogram::Pdf::Model::Reference.new(labels.oid, labels.gen)
+        rescue StandardError => e
+          Arrolio::Logger.warn "conformance page labels failed: #{e.class}: #{e.message[0, 80]}"
         end
 
         def apply_print_flags(document)
@@ -122,6 +139,7 @@ module Arrolio
           document.pages.each do |page|
             annots = page.value[:Annots]
             page.value[:Tabs] = :S if annots && !Array(annots).empty?
+            page.value[:Tabs] ||= :S
           end
         end
       end

@@ -203,7 +203,13 @@ module Arrolio
         )
       when Content::ShrinkToFit
         out << shrink_to_fit_flowable(child)
+      when Content::Formula
+        out << formula_flowable(child)
       end
+    end
+
+    def formula_flowable(formula)
+      Flowables::FormulaFlowable.new(formula, style: resolve(formula.style_id))
     end
 
     def paragraph_flowable(paragraph, standalone: false, style_overrides: nil)

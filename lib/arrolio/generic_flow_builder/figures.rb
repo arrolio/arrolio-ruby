@@ -26,7 +26,8 @@ module Arrolio
         runs = group.caption.inline_runs.map do |run|
           InlineRun.new(run.text, style: caption_style, math: run.math?)
         end
-        caption = Flowables::TextFlowable.new(runs, style: caption_style)
+        caption = Flowables::TextFlowable.new(runs, style: caption_style,
+                                                    role: :caption)
       end
       return out << caption if image.nil?
 

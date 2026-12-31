@@ -95,6 +95,54 @@ module Arrolio
           end
 
           true
+        end,
+        pdfa4_conformance_value: lambda do |view, opts|
+          expected = opts[:expected] || opts['expected']
+          actual = view.features[:pdfa_conformance]
+          if actual.to_s == expected.to_s
+  true
+else
+  "XMP pdfaid:conformance is #{actual.inspect}, expected #{expected.inspect}"
+end
+        end,
+        embedded_file_present: lambda do |view, opts|
+          name = opts[:name] || opts['name']
+          if view.features[:embedded_files].include?(name.to_s)
+  true
+else
+  "embedded file #{name.inspect} is missing"
+end
+        end,
+        wtpdf_declaration: lambda do |view, opts|
+          expected = opts[:expected] || opts['expected']
+          if view.features[:wtpdf].to_s == expected.to_s
+  true
+else
+  "WTPDF declaration is #{view.features[:wtpdf].inspect}, expected #{expected.inspect}"
+end
+        end,
+        page_labels_present: lambda do |view, _opts|
+          view.features[:page_labels_present] ? true : 'catalog has no PageLabels'
+        end,
+        structure_has_document: lambda do |view, _opts|
+          roles = view.features[:structure_elements].map { |e| e[:role] }
+          roles.include?('Document') ? true : 'structure tree has no Document element'
+        end,
+        structure_roles_valid: lambda do |view, _opts|
+          issues = view.features[:structure_issues]
+          issues.empty? ? true : issues.join('; ')
+        end,
+        form_fields_labelled: lambda do |view, _opts|
+          bad = view.features[:form_fields].reject do |field|
+            !field[:name].to_s.empty? && !field[:tooltip].to_s.empty? &&
+              !field[:structure_parent].nil?
+          end
+          bad.empty? ? true : "#{bad.length} form field(s) lack NAME/TU or structure parent"
+        end,
+        links_structured: lambda do |view, _opts|
+          links = view.features[:annotations].select { |a| a[:subtype] == 'Link' }
+          bad = links.select { |a| a[:structure_parent].nil? }
+          bad.empty? ? true : "#{bad.length} Link annotation(s) lack StructParent"
         end
       }.freeze
 

@@ -99,3 +99,10 @@ namespace :layout do
     end
   end
 end
+
+namespace :conformance do
+  desc 'Render the representative document per profile and verify conformance (CI gate)'
+  task :verify do
+    sh 'bundle', 'exec', 'ruby', '-Ilib', 'scripts/verify_conformance.rb'
+  end
+end

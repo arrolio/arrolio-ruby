@@ -14,12 +14,15 @@ module Arrolio
 
       attr_reader :runs, :measurer, :hanging_indent, :anchor_id
       def initialize(runs, style: Style::Definition.new, measurer: nil,
-                     hanging_indent: 0.0, anchor_id: nil)
+                     hanging_indent: 0.0, anchor_id: nil, role: nil,
+                     structure: nil)
         super(style: style)
         @runs = Array(runs)
         @measurer = measurer || GlyphMeasurer.new(font_name: style.font_name)
         @hanging_indent = hanging_indent.to_f
         @anchor_id = anchor_id
+        @role = role
+        @structure = structure
       end
 
       def height(width, context = nil)
@@ -48,7 +51,8 @@ module Arrolio
           style: layout_style,
           hanging_indent: @hanging_indent, line_heights: heights,
           line_ascents: ascents,
-          anchor_id: @anchor_id, role: structure_role
+          anchor_id: @anchor_id, role: structure_role,
+          structure: @structure
         )
         [[box], total]
       end
@@ -106,7 +110,7 @@ module Arrolio
       # tagging (e.g. :heading1, :paragraph). Subclasses override;
       # nil lets the renderer infer the role from the box.
       def structure_role
-        nil
+        @role
       end
 
       private
@@ -161,7 +165,8 @@ module Arrolio
 
       def vertical_flowable
         VerticalTextFlowable.new(@runs, style: @style, measurer: @measurer,
-                                        anchor_id: @anchor_id)
+                                        anchor_id: @anchor_id, role: @role,
+                                        structure: @structure)
       end
 
       # RTL paragraph text is reversed for display via TextDirection when
