@@ -337,6 +337,16 @@ table:
   min_row_height: 25.45
   cell_padding: 3.3
   footnote_font_size: 9.0
+  # XSL-FO fo:table-column proportional-column-width weights per
+  # table (the presentation XML carries no colspec). The AutoLayout
+  # normalises the weights to the available body width.
+  column_widths_by_id:
+    table-1: [533, 463, 383, 383, 383]
+    table-2: [966, 2464]
+    table-3: [966, 2333]
+    table-4: [495, 1022, 1022, 1053, 773]
+    table-5: [1747, 1500, 195, 1065]
+    table-6: [586, 292]
 
 # FOP renders footnote bodies at the bottom of the page carrying
 # their reference; the engine collects FootnoteMarkerFlowables per

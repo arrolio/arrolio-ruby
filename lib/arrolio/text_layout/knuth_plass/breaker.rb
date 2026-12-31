@@ -139,8 +139,10 @@ module Arrolio
           reconstruct_breaks(final_node).each_with_index do |br, line_idx|
             width = line_width_for(line_idx)
             placed = build_placed_runs(prev_item, br)
+            forced = br < @items.length - 1 && @items[br].penalty? && @items[br].forced_break?
             lines << Line.new(placed, width: compute_line_width(prev_item, br),
-                                      max_width: width, align: @align)
+                                      max_width: width, align: @align,
+                                      forced_break: forced)
             prev_item = br
           end
           lines

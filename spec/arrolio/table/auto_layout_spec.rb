@@ -22,6 +22,22 @@ RSpec.describe Arrolio::Table::AutoLayout do
       expect(widths.sum).to be_within(0.01).of(400.0)
     end
 
+    it 'normalises explicit table column_widths to the available width' do
+      explicit = Arrolio::Content::Table.new(
+        header: header, body: body, column_widths: [1, 3]
+      )
+      widths = described_class.new(explicit, available_width: 400.0).compute
+      expect(widths).to eq([100.0, 300.0])
+    end
+
+    it 'ignores column_widths whose length does not match the columns' do
+      mismatched = Arrolio::Content::Table.new(
+        header: header, body: body, column_widths: [1, 2, 3]
+      )
+      widths = described_class.new(mismatched, available_width: 400.0).compute
+      expect(widths.sum).to be_within(0.01).of(400.0)
+    end
+
     it 'returns one width per column' do
       layout = described_class.new(table, available_width: 400.0)
       expect(layout.compute.length).to eq(2)

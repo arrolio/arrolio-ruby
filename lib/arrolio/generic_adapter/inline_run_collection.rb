@@ -54,16 +54,16 @@ module Arrolio
           child_in_xref = in_xref || (xref_name && node.name == xref_name)
           child_href = xref_href(node, new_style, href)
           case node.name
-          when tab_name
-            runs << Content::InlineRun.new("\t", style_id: style)
-          when br_name
-            runs << Content::InlineRun.new("\n", style_id: style)
+          when tab_name, br_name
+            runs << Content::InlineRun.new(node.name == tab_name ? "\t" : "\n", style_id: style)
           when stem_name
             unless sibling_exists?(node.parent, stem_formatted_name)
               walk_stem(node, style, runs, stem_formatted_name, math_name)
             end
           when stem_formatted_name
-            walk_math(node, style, runs)
+            walk_formatted_stem(node, style, runs, walker, math_name,
+                                baseline: baseline, scale: scale,
+                                in_xref: in_xref, href: href)
           when *skip_metadata
             next
           when *block_level
@@ -110,19 +110,40 @@ module Arrolio
       return unless elem
 
       math_name = selector('math')
-      math_elem = if elem.name == math_name
-        elem
-      else
-        found = nil
-        elem.each_recursive { |e| found = e if e.name == math_name && found.nil? }
-        found
-      end
+      math_elem = descendant_math(elem, math_name)
       return unless math_elem
 
       math_xml = serialize_element_to_xml(math_elem)
       extracted = ::Arrolio::MathML::InlineRunExtractor.extract_from_xml(math_xml,
                                                                          base_style: style)
       runs.concat(extracted)
+    end
+
+    # A formatted stem normally wraps a MathML copy of the stem (inside
+    # a <semx> wrapper); simple numeric stems (e.g. table cells
+    # <mn>50000</mn>) carry only the formatted plain text (plus an
+    # <asciimath> metadata twin that is skipped). Fall back to text
+    # only when there is no MathML descendant.
+    def walk_formatted_stem(node, style, runs, walker, math_name,
+                            baseline:, scale:, in_xref:, href:)
+      if descendant_math(node, math_name)
+        walk_math(node, style, runs)
+      else
+        node.children.each do |c|
+          walker.call(c, style, baseline: baseline, scale: scale,
+                                in_xref: in_xref, href: href)
+        end
+      end
+    end
+
+    # The MathML root at or below +elem+ (formatted stems wrap it in a
+    # <semx>), or nil when +elem+ carries no MathML.
+    def descendant_math(elem, math_name)
+      return elem if elem.name == math_name
+
+      found = nil
+      elem.each_recursive { |e| found = e if e.name == math_name && found.nil? }
+      found
     end
 
     def serialize_element_to_xml(elem)

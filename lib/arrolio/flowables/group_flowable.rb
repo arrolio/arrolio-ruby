@@ -14,6 +14,18 @@ module Arrolio
         @parts = Array(parts)
       end
 
+      # A composite counts its children's margins inside height (the
+      # TextFlowable convention); the leading/trailing spacing that
+      # participates in the engine's margin collapse is the first and
+      # last child's.
+      def space_before
+        @parts.empty? ? super : @parts.first.space_before
+      end
+
+      def space_after
+        @parts.empty? ? super : @parts.last.space_after
+      end
+
       def height(width, context = nil)
         @parts.sum { |p| p.height(width, context) }
       end

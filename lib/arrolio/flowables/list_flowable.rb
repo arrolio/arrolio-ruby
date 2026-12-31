@@ -105,6 +105,7 @@ module Arrolio
         tail_items = []
         used = 0.0
         available = remaining_height - space_before
+        fitting = true
 
         @items.each_with_index do |item, item_index|
           _, body_flowables = item
@@ -116,40 +117,35 @@ module Arrolio
               f.height(body_width(width), context)
             end
           end
-          if used + item_h <= available
+          # Head items are a contiguous prefix of the list: once an
+          # item does not fit, every later item belongs to the tail
+          # (the last item's discarded space-after must not let it
+          # sneak into the head past an earlier overflowing item).
+          if fitting && used + item_h <= available
             head_items << item
             used += item_h
           else
+            fitting = false
             tail_items << item
           end
         end
 
-        head = if head_items.empty?
-  nil
-else
-  self.class.new(head_items, kind: @kind, style: @style,
-                             marker_width: @marker_width,
-                             body_indent: @body_indent,
-                             marker_indent: @marker_indent,
-                             item_spacing: @item_spacing,
-                             marker_scale: @marker_scale,
-                             marker_line_spacing: @marker_line_spacing)
-end
-        tail = if tail_items.empty?
-  nil
-else
-  self.class.new(tail_items, kind: @kind, style: @style,
-                             marker_width: @marker_width,
-                             body_indent: @body_indent,
-                             marker_indent: @marker_indent,
-                             item_spacing: @item_spacing,
-                             marker_scale: @marker_scale,
-                             marker_line_spacing: @marker_line_spacing)
-end
-        [head, tail]
+        [build_list(head_items), build_list(tail_items)]
       end
 
       private
+
+      def build_list(items)
+        return nil if items.empty?
+
+        self.class.new(items, kind: @kind, style: @style,
+                              marker_width: @marker_width,
+                              body_indent: @body_indent,
+                              marker_indent: @marker_indent,
+                              item_spacing: @item_spacing,
+                              marker_scale: @marker_scale,
+                              marker_line_spacing: @marker_line_spacing)
+      end
 
       def content_height(width, context = nil)
         body_h = @items.sum do |item|

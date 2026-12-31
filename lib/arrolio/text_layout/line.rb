@@ -20,12 +20,21 @@ module Arrolio
 
       attr_reader :placed_runs, :width, :max_width, :align
 
-      def initialize(placed_runs, width:, max_width:, align: :left)
+      # +forced_break+ marks a line ended by a forced break (XSL-FO
+      # linefeed / <br/>): like the last line of a paragraph, it is
+      # not justified — text-align: justify stretches only the lines
+      # the breaker wrapped itself.
+      def initialize(placed_runs, width:, max_width:, align: :left, forced_break: false)
         @placed_runs = placed_runs.freeze
         @width = width.to_f
         @max_width = max_width.to_f
         @align = align
+        @forced_break = forced_break ? true : false
         freeze
+      end
+
+      def forced_break?
+        @forced_break
       end
 
       def empty?
@@ -41,7 +50,7 @@ module Arrolio
       end
 
       def justified?
-        @align == :justify
+        @align == :justify && !@forced_break
       end
 
       # Negative when the line is overfull (TeX shrink): the
@@ -61,13 +70,14 @@ module Arrolio
           placed_runs == other.placed_runs &&
           width == other.width &&
           max_width == other.max_width &&
-          align == other.align
+          align == other.align &&
+          forced_break? == other.forced_break?
       end
 
       alias eql? ==
 
       def hash
-        [self.class, placed_runs, width, max_width, align].hash
+        [self.class, placed_runs, width, max_width, align, forced_break?].hash
       end
 
       private

@@ -187,11 +187,7 @@ module Arrolio
       when Content::Section
         build_section(child, out, first_in_clause: first_in_clause)
       when Content::Table
-        out << Flowables::TableFlowable.new(child,
-                                            style: resolve(child.style_id),
-                                            caption_runs: caption_runs_for(child),
-                                            caption_style: resolve(:figure_caption).with(align: :left),
-                                            **table_geometry)
+        out << table_flowable(child)
       when Content::List
         out << list_flowable(child, container: in_term ? :term : nil)
       when Content::Image
