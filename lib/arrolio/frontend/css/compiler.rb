@@ -84,13 +84,9 @@ module Arrolio
             'counters' => [], 'string_set' => [], 'targets' => [],
             'bookmarks' => [], 'pseudo_elements' => {}, 'running_elements' => []
           }
-          warn 'CSSDBG parse start'
           parse_rules(strip_comments(css.to_s))
-          warn 'CSSDBG parse done'
           finalize_styles!
-          warn 'CSSDBG finalize done'
           Result.new(layout_spec: build_layout_spec, diagnostics: @diagnostics)
-          warn 'CSSDBG build done'
         end
 
         private
@@ -182,6 +178,7 @@ module Arrolio
             diagnostic('ARO-CSS-002',
                        "Unsupported CSS @supports #{prelude}; block ignored")
           elsif result
+            warn "CSSDBG supports body=#{body.inspect}"
             parse_rules(body.to_s)
           end
         end
