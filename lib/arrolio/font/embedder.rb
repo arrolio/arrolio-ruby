@@ -15,6 +15,21 @@ module Arrolio
         @unicode_to_gid = @fontisan_font.table('cmap').unicode_mappings.transform_keys(&:to_i)
         @subset_cp_to_gid = nil
         @subset_gid_to_cp = nil
+        @variable_font = variable_table?
+      end
+
+      def variable_font?
+        @variable_font
+      end
+
+      def supported_codepoints
+        @unicode_to_gid.keys
+      end
+
+      def variable_table?
+        !@fontisan_font.table('fvar').nil?
+      rescue StandardError
+        false
       end
 
       def glyph_id_for_codepoint(codepoint)

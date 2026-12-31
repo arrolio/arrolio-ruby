@@ -7,6 +7,7 @@ module Arrolio
     # The engine's Output geometry is PDF-style (origin bottom-left); the PSM
     # contract is canonical (origin top-left, y down, points). This is the one
     # place that conversion happens.
+    # rubocop:disable Metrics/ModuleLength
     module Emitter
       ALIGNMENTS = ['left', 'right', 'center', 'justify', 'start', 'end'].freeze
 
@@ -345,9 +346,20 @@ module Arrolio
             base_range: annotation.base_range, lane: annotation.lane.to_s,
             rect: rect_from_bottom(annotation.x, annotation.y,
                                    annotation.width, annotation.height, page_height),
-            orientation: annotation.orientation.to_s, continuation: false
+            orientation: psm_annotation_orientation(annotation.orientation),
+            continuation: psm_annotation_continuation(annotation)
           )
         end
+      end
+
+      def psm_annotation_orientation(orientation)
+        orientation.to_sym == :rotated ? 'rotated' : 'upright'
+      end
+
+      # rubocop:disable-next Naming/PredicateMethod
+      def psm_annotation_continuation(annotation)
+        data = annotation.data
+        data && data['continuation'] ? true : false
       end
 
       def annotation_anchor_id(annotation)
@@ -405,13 +417,21 @@ module Arrolio
         size = item[:size].to_f
         text = item[:text].to_s
         orientation = item[:orientation] == :rotated ? 'rotated' : 'upright'
-        advances = text.each_char.map { |char| measurer.advance_width(char, font_size: size) }
+        advances = vertical_run_advances(item, text, measurer, size)
         TextRun.new(
           id: id, font: style.font_name.to_s, font_size: size, text: text,
           advances: advances, offsets: nil, direction: 'ttb',
           orientation: orientation,
           style: style_from_definition(style), decorations: nil
         )
+      end
+
+      def vertical_run_advances(item, text, measurer, size)
+        if text.length == 1 && item[:advance]
+          return [item[:advance].to_f]
+        end
+
+        text.each_char.map { |char| measurer.advance_width(char, font_size: size) }
       end
 
       def build_streams(psm_pages, annotations = [], anchors = [])
@@ -560,8 +580,12 @@ module Arrolio
         result['align'] = align if align
         result['color'] = style.fill_color if style.fill_color.is_a?(String)
         result['decoration'] = 'underline' if style.underline
+        result['writing_mode'] = style.writing_mode.to_s if style.writing_mode != :lr_tb
+        result['text_orientation'] = style.text_orientation.to_s if style.text_orientation != :mixed
+        result['text_autospace'] = true if style.han_latin_spacing
         result.empty? ? nil : result
       end
     end
   end
 end
+# rubocop:enable Metrics/ModuleLength

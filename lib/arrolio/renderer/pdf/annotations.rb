@@ -55,6 +55,14 @@ module Arrolio
         def draw_annotation_text(canvas, annotation)
           return if annotation.text.nil? || annotation.text.empty?
 
+          if annotation.orientation == :vertical
+            draw_vertical_annotation_text(canvas, annotation)
+          else
+            draw_horizontal_annotation_text(canvas, annotation)
+          end
+        end
+
+        def draw_horizontal_annotation_text(canvas, annotation)
           style = annotation.style || Style::Definition.new
           font_name = style.font_name
           ref = embedded_or_standard(font_name)
@@ -70,6 +78,25 @@ module Arrolio
           end
         end
 
+        def draw_vertical_annotation_text(canvas, annotation)
+          style = annotation.style || Style::Definition.new
+          font_name = style.font_name
+          ref = embedded_or_standard(font_name)
+          size = style.font_size.to_f
+          clusters = Typography::VerticalForms.clusters(annotation.text)
+          height = annotation.height.positive? ? annotation.height : clusters.length * size * 1.2
+          top = annotation.y + height
+          step = height / [clusters.length, 1].max
+          clusters.each_with_index do |cluster, index|
+            payload = encoded_or_text(font_name, cluster)
+            baseline = top - (index * step) - (size * 0.85)
+            canvas.save_graphics_state do
+              canvas.translate(annotation.x, baseline)
+              canvas.text(payload, at: [0.0, 0.0], font: ref, size: size)
+            end
+          end
+        end
+
         def draw_annotation_marks(canvas, annotation)
           size = annotation.style&.font_size.to_f
           radius = [size * 0.09, 0.6].max
@@ -81,6 +108,14 @@ module Arrolio
         end
 
         def draw_annotation_side_line(canvas, annotation)
+          if annotation.orientation == :vertical
+            draw_vertical_annotation_side_line(canvas, annotation)
+          else
+            draw_horizontal_annotation_side_line(canvas, annotation)
+          end
+        end
+
+        def draw_horizontal_annotation_side_line(canvas, annotation)
           y = annotation.y
           x1 = annotation.x
           x2 = x1 + annotation.width
@@ -91,6 +126,21 @@ module Arrolio
             canvas.polyline(points)
           else
             canvas.line(x1, y, x2, y)
+          end
+          canvas.stroke
+        end
+
+        def draw_vertical_annotation_side_line(canvas, annotation)
+          x = annotation.x + (annotation.width / 2.0)
+          y1 = annotation.y
+          y2 = y1 + annotation.height
+          canvas.line_width = 0.75
+          canvas.stroke_color(0.0)
+          if annotation.side_style == :wavy
+            points = wavy_points(y1, y2, x)
+            canvas.polyline(points.map { |a, b| [b, a] })
+          else
+            canvas.line(x, y1, x, y2)
           end
           canvas.stroke
         end

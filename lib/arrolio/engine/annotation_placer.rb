@@ -17,7 +17,12 @@ module Arrolio
         'translation' => :annotation, 'allusion' => :annotation,
         'person' => :annotation, 'place' => :annotation,
         'event' => :annotation, 'date' => :annotation,
-        'speaker' => :inline_after, 'see-also' => :side_line
+        'speaker' => :inline_after, 'see-also' => :side_line,
+        'emphasis' => :marks, 'emphasis-mark' => :marks,
+        'emphasis-dots' => :marks, 'emphasis-circle' => :marks,
+        'emphasis-comma' => :marks, 'emphasis-sesame' => :marks,
+        'book-title' => :side_line, 'side-line' => :side_line,
+        'side_line' => :side_line
       }.freeze
       LANE_ALIASES = {
         'side-line' => :side_line, 'inline-after' => :inline_after
@@ -147,6 +152,8 @@ module Arrolio
       def base_metrics(target, _annotation)
         box = target[:box]
         range = target[:range]
+        return vertical_base_metrics(target, box, range) if vertical_box?(box)
+
         text = box_text(box)
         total = [text.length, 1].max
         start_fraction, end_fraction = range_fractions(range, total)
@@ -159,6 +166,66 @@ module Arrolio
           width: base_width, bottom: box.y, top: box.y + box.height,
           style: base_style
         }
+      end
+
+      def vertical_box?(box)
+        return true if box.kind == :vertical_text
+
+        style = box.data[:style]
+        style.is_a?(Style::Definition) &&
+          WritingMode::VERTICAL.include?(style.writing_mode)
+      end
+
+      def vertical_base_metrics(target, box, range)
+        text = box_text(box)
+        total = [text.length, 1].max
+        entries = vertical_entries(box)
+        selected = select_vertical_entries(entries, range)
+        left = selected.map { |entry| entry[:item][:x].to_f }.min || box.x
+        right = selected.map do |entry|
+          entry[:item][:x].to_f + entry[:width].to_f
+        end.max || (box.x + box.width)
+        top = selected.map { |entry| entry[:item][:y].to_f }.max || (box.y + box.height)
+        bottom = selected.map do |entry|
+          entry[:item][:y].to_f - entry[:item][:advance].to_f
+        end.min || box.y
+        {
+          box: box, range: range, text: text, total: total,
+          node: target[:node], left: left, width: [right - left, 1.0].max,
+          bottom: bottom, top: top,
+          style: box.data[:style] || Style::Definition.new, vertical: true
+        }
+      end
+
+      def vertical_entries(box)
+        width = box.data[:column_width].to_f
+        width = 1.0 unless width.positive?
+        entries = []
+        Array(box.data[:columns]).each do |column|
+          Array(column[:items]).each do |item|
+            entries << { item: item, x: item[:x].to_f, width: width }
+          end
+        end
+        entries
+      end
+
+      def select_vertical_entries(entries, range)
+        return entries unless range
+
+        cursor = 0
+        selected = []
+        entries.each do |entry|
+          length = entry[:item][:text].to_s.length
+          finish = cursor + length
+          selected << entry if finish > range[0].to_i && cursor < range[1].to_i
+          cursor = finish
+        end
+        selected.empty? ? entries : selected
+      end
+
+      def vertical_rect(base)
+        box = base[:box]
+        { x: box.x, y: box.y, width: box.width, height: box.height }
       end
 
       def range_fractions(range, total)
@@ -188,6 +255,14 @@ module Arrolio
       def place_over(annotation, base, options)
         style = lane_style(base[:style], options[:ratio])
         text = annotation_text(annotation)
+        if base[:vertical]
+          placement = vertical_ruby_placement(annotation, base, options)
+          return placed(annotation, lane: :over, x: placement.x, y: placement.y,
+                                    width: placement.width, height: placement.height,
+                                    text: text, style: style, base: base,
+                                    orientation: :vertical)
+        end
+
         text_width, line_height = text_metrics(text, style)
         x = base[:left] + ((base[:width] - text_width) / 2.0)
         y = base[:top] + options[:gap]
@@ -195,14 +270,47 @@ module Arrolio
                            height: line_height, text: text, style: style, base: base)
       end
 
+      def vertical_ruby_placement(annotation, base, options, side: nil)
+        spans = Typography::Ruby.group_spans(base[:text], [annotation],
+                                             orientation: :vertical)
+        span = spans.first
+        if span && side
+          span = Typography::Ruby::Span.new(
+            start: span.start, length: span.length, base: span.base,
+            reading: span.reading, side: side, params: span.params
+          )
+        end
+        span ||= Typography::Ruby::Span.new(
+          start: 0, length: [base[:text].length, 1].max,
+          base: base[:text], reading: annotation_text(annotation),
+          side: side || :right
+        )
+        Typography::Ruby.place(
+          [span], base_rect: vertical_rect(base), base_length: base[:total],
+                  font_size: base[:style].font_size, ratio: options[:ratio],
+                  gap: options[:gap], orientation: :vertical
+        ).first
+      end
+
       def place_interlinear(annotation, base, options)
         style = lane_style(base[:style], options[:ratio])
         text = annotation_text(annotation)
+        if base[:vertical]
+          placement = vertical_ruby_placement(annotation, base, options,
+                                              side: :left)
+          return placed(annotation, lane: :interlinear,
+                                    x: placement.x, y: placement.y,
+                                    width: placement.width,
+                                    height: placement.height,
+                                    text: text, style: style, base: base,
+                                    orientation: :vertical)
+        end
+
         text_width, line_height = text_metrics(text, style)
         y = base[:bottom] - options[:gap] - line_height
         placed(annotation, lane: :interlinear, x: base[:left], y: y,
-                           width: text_width, height: line_height, text: text,
-                           style: style, base: base)
+                           width: text_width, height: line_height,
+                           text: text, style: style, base: base)
       end
 
       def place_inline_after(annotation, base, options, lane = :inline_after)
@@ -234,6 +342,10 @@ module Arrolio
 
       def place_marks(annotation, base)
         count = mark_count(base)
+        if base[:vertical]
+          return place_vertical_marks(annotation, base, count)
+        end
+
         marks = (0...count).map do |index|
           mark_x = base[:left] + (base[:width] * (index + 0.5) / count)
           [mark_x, base[:bottom] - 2.0]
@@ -243,6 +355,19 @@ module Arrolio
                            marks: marks, base: base)
       end
 
+      def place_vertical_marks(annotation, base, count)
+        height = [base[:top] - base[:bottom], 1.0].max
+        rect = { x: base[:left], y: base[:bottom], width: base[:width],
+                 height: height }
+        marks = Typography::Emphasis.mark_positions(
+          rect: rect, count: count, orientation: :vertical,
+          size: base[:style].font_size.to_f
+        )
+        placed(annotation, lane: :marks, x: base[:left], y: base[:bottom],
+                           width: base[:width], height: height, marks: marks,
+                           base: base, orientation: :vertical)
+      end
+
       def mark_count(base)
         range = base[:range]
         count = range ? (range[1].to_i - range[0].to_i) : base[:text].length
@@ -250,9 +375,18 @@ module Arrolio
       end
 
       def place_side_line(annotation, base)
-        params = annotation.params || {}
-        style_name = (params['style'] || params[:style]).to_s
-        side_style = style_name == 'wavy' ? :wavy : :straight
+        side_style = Typography::Emphasis.side_line_style(
+          annotation.kind, annotation.params || {}
+        )
+        if base[:vertical]
+          return placed(annotation, lane: :side_line,
+                                    x: base[:left] + base[:width] + 2.0,
+                                    y: base[:bottom], width: 2.0,
+                                    height: [base[:top] - base[:bottom], 1.0].max,
+                                    side_style: side_style, base: base,
+                                    orientation: :vertical)
+        end
+
         placed(annotation, lane: :side_line, x: base[:left],
                            y: base[:bottom] - 3.0, width: base[:width], height: 2.0,
                            side_style: side_style, base: base)
@@ -270,12 +404,12 @@ module Arrolio
 
       def placed(annotation, lane:, x:, y:, width:, height:, base:,
                  text: nil, style: nil, marks: [], side_style: nil,
-                 marker_text: nil)
+                 marker_text: nil, orientation: :upright)
         Output::PlacedAnnotation.new(
           annotation_id: annotation.id, kind: annotation.kind, lane: lane,
           layer: annotation.layer, anchor_id: base[:node], base_range: base[:range],
           rect: { x: x, y: y, width: width, height: height },
-          orientation: :upright, text: text, style: style, marks: marks,
+          orientation: orientation, text: text, style: style, marks: marks,
           side_style: side_style, marker_text: marker_text,
           data: { display_order: annotation.display_order }
         )

@@ -36,7 +36,7 @@ module Arrolio
 
       MM_TO_PT = 2.83464567
 
-      attr_reader :document, :fonts
+      attr_reader :document, :fonts, :diagnostics
 
       def initialize
         @document = Eikogram::Pdf::Document.new
@@ -46,6 +46,7 @@ module Arrolio
         @font_embedders = {}
         @font_encoders = {}
         @font_refs = {}
+        @diagnostics = []
         @link_annotator = LinkAnnotator.new(@document)
       end
 
@@ -60,7 +61,9 @@ module Arrolio
         attach_xmp_metadata(metadata)
         Conformance.apply_document_claims(@document, @conformance, metadata)
         @logo_ref = register_logo(logo_path)
+        @diagnostics = []
         prepare_embedded_fonts(pages)
+        record_font_coverage_diagnostics(pages)
         setup_annotation_layers(pages)
         @pdf_pages = pages.map { |output_page| add_pdf_page(output_page) }
         pages.each_with_index do |output_page, index|

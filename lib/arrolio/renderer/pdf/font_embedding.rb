@@ -33,6 +33,36 @@ module Arrolio
           rescue StandardError => e
             Arrolio::Logger.warn "embed failed for #{font_name}: #{e.class}: #{e.message[0,100]}"
             Arrolio::Logger.debug e.backtrace.first(5).join("\n")
+            record_font_diagnostic('ARO-RENDERER-002',
+                                   "Font #{font_name} could not be embedded: #{e.message[0, 100]}",
+                                   font: font_name)
+          end
+        end
+
+        def record_font_diagnostic(code, message, source = {})
+          @diagnostics << Psm::Diagnostic.new(
+            code: code, severity: 'warning', message: message,
+            source: { 'stage' => 'renderer' }.merge(source.transform_keys(&:to_s))
+          )
+        end
+
+        def record_font_coverage_diagnostics(pages)
+          return if @font_embedders.empty?
+
+          codepoints = Hash.new { |hash, key| hash[key] = [] }
+          pages.each { |page| collect_codepoints(page, codepoints) }
+          @font_embedders.each do |font_name, embedder|
+            check = Typography::GlyphCoverage.new(
+              font_name: font_name,
+              supported_codepoints: embedder.supported_codepoints
+            )
+            list = codepoints[font_name].uniq
+            next if list.empty?
+
+            text = list.pack('U*')
+            @diagnostics.concat(check.diagnostics(text))
+          rescue StandardError => e
+            Arrolio::Logger.warn "glyph coverage check failed for #{font_name}: #{e.message[0, 80]}"
           end
         end
 
@@ -57,6 +87,19 @@ module Arrolio
           case box.kind
           when :text then collect_text_box_codepoints(box, by_font)
           when :rotated_text then collect_rotated_box_codepoints(box, by_font)
+          when :vertical_text then collect_vertical_box_codepoints(box, by_font)
+          end
+        end
+
+        def collect_vertical_box_codepoints(box, by_font)
+          style = box.data[:style]
+          font = style.is_a?(Style::Definition) ? style.font_name : nil
+          return unless @font_paths.key?(font)
+
+          Array(box.data[:columns]).each do |column|
+            Array(column[:items]).each do |item|
+              item[:text].to_s.each_codepoint { |cp| by_font[font] << cp }
+            end
           end
         end
 

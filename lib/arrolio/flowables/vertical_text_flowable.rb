@@ -8,13 +8,7 @@ module Arrolio
     # upright / sideways), vertical punctuation presentation forms,
     # tate-chu-yoko digit pairs and kinsoku column-break prohibitions.
     class VerticalTextFlowable < Flowable
-      VERTICAL_PUNCTUATION = Ractor.make_shareable({
-        '、' => '︑', '。' => '︒', '，' => '︐', '：' => '︓',
-        '；' => '︔', '！' => '︕', '？' => '︖', '「' => '﹁',
-        '」' => '﹂', '『' => '﹃', '』' => '﹄', '（' => '︵',
-        '）' => '︶', '《' => '︽', '》' => '︾', '【' => '︻',
-        '】' => '︼'
-      }.freeze)
+      VERTICAL_PUNCTUATION = Typography::VerticalForms::VERT
       OPENING_PUNCTUATION = '（〔［｛「『【〈《｟'.chars.freeze
       CLOSING_PUNCTUATION = '。、，．：；？！）〕］｝」』】〉》｠ー…'.chars.freeze
 
@@ -88,7 +82,7 @@ module Arrolio
       end
 
       def build_items(char_pitch)
-        chars = @runs.flat_map { |run| run.text.each_char.to_a }
+        chars = @runs.flat_map { |run| Typography::VerticalForms.clusters(run.text) }
         items = []
         index = 0
         while index < chars.length
@@ -107,7 +101,41 @@ module Arrolio
             index += 1
           end
         end
+        apply_han_latin_spacing(items)
         items
+      end
+
+      def apply_han_latin_spacing(items)
+        ratio = han_latin_ratio
+        return if ratio.nil? || ratio <= 0
+
+        gap = @style.font_size.to_f * ratio
+        items.each_cons(2) do |left, right|
+          next unless Typography::Spacing.gap_needed?(edge_char(left, :last),
+                                                      edge_char(right, :first))
+
+          left[:advance] = left[:advance].to_f + gap
+        end
+      end
+
+      def han_latin_ratio
+        value = @style.han_latin_spacing
+        case value
+        when nil, false, 'none', :none then nil
+        when true, 'auto', :auto then Typography::Spacing::DEFAULT_RATIO
+        when Numeric then value.to_f
+        when String
+          value.match?(/\A\d*\.?\d+\z/) ? value.to_f : nil
+        else nil
+        end
+      end
+
+      def edge_char(item, side)
+        source = item[:source]
+        return source.to_s if source && !source.to_s.empty?
+
+        text = item[:text].to_s
+        side == :last ? text[-1].to_s : text[0].to_s
       end
 
       def tate_chu_yoko_start?(chars, index)
@@ -154,22 +182,25 @@ module Arrolio
 
       def upright_item(char, orientation, char_pitch)
         text = vertical_form(char, orientation)
-        { text: text, source: char, orientation: orientation, advance: char_pitch }
+        advance = char_pitch * punctuation_multiplier(char)
+        { text: text, source: char, orientation: orientation, advance: advance }
+      end
+
+      def punctuation_multiplier(char)
+        Typography::Punctuation.advance_multiplier(
+          char, compression: @style.punctuation_compression,
+                hanging: @style.hanging_punctuation
+        )
       end
 
       def vertical_form(char, orientation)
         return char if orientation == :rotated || @style.text_orientation == :sideways
 
-        VERTICAL_PUNCTUATION.fetch(char, char)
+        Typography::VerticalForms.substitute(char, language: @style.language)
       end
 
       def upright_char?(char)
-        codepoint = char.ord
-        ranges = [
-          0x2E80..0x9FFF, 0xAC00..0xD7AF, 0xF900..0xFAFF,
-          0xFE10..0xFE1F, 0xFE30..0xFE4F, 0xFF00..0xFFEF
-        ]
-        ranges.any? { |range| range.cover?(codepoint) } || char == ' '
+        Typography::VerticalForms.upright_char?(char)
       end
 
       def append_rotated_run(chars, index, items)
@@ -209,7 +240,24 @@ module Arrolio
           used += item[:advance]
         end
         columns << current unless current.empty?
+        apply_line_end_compression(columns)
         columns
+      end
+
+      def apply_line_end_compression(columns)
+        columns.each do |column|
+          last = column.last
+          next unless last
+
+          char = edge_char(last, :last)
+          if @style.hanging_punctuation && Typography::Punctuation.hanging?(char)
+            last[:advance] = 0.0
+          elsif Typography::Punctuation.line_end_compress?(
+            char, compression: @style.punctuation_compression
+          )
+            last[:advance] = last[:advance].to_f * 0.5
+          end
+        end
       end
 
       def closing_start?(item)
