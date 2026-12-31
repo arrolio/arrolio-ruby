@@ -10,6 +10,7 @@ module ParityCheck
   FLAVOR_DIR = File.expand_path('../flavors/oiml', __dir__)
   OUTPUT = File.expand_path('../tmp/parity_check.pdf', __dir__)
 
+  # rubocop:disable-next Metrics/AbcSize
   def self.run
     unless File.exist?(REFERENCE) && File.exist?(FIXTURE)
       warn 'OIML fixture or reference PDF not found. Skipping parity check.'

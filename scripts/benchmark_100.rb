@@ -22,7 +22,7 @@ while (arg = args.shift)
   end
 end
 
-baseline_path = ENV['BASELINE']
+baseline_path = ENV.fetch('BASELINE', nil)
 baseline = baseline_path && File.exist?(baseline_path) ? JSON.parse(File.read(baseline_path)) : nil
 budgets = baseline && baseline['budgets'] ? baseline['budgets'].transform_keys(&:to_sym) : {}
 result = Arrolio::Harness::Benchmark100.new(page_count: page_count,

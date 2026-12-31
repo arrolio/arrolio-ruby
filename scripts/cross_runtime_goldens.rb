@@ -29,13 +29,11 @@ if ARGV.include?('--json')
   puts JSON.generate(
     passed: result.passed?, cases: result.cases, failures: result.failures
   )
-else
-  if result.passed?
-    puts "cross-runtime goldens OK — #{result.cases.length} cases " \
-         "(#{result.cases.join(', ')})"
+elsif result.passed?
+  puts "cross-runtime goldens OK — #{result.cases.length} cases " \
+       "(#{result.cases.join(', ')})"
   else
     warn 'cross-runtime golden FAILURES:'
     result.failures.each { |failure| warn "  #{failure}" }
-  end
 end
 exit(result.passed? ? 0 : 1)

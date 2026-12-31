@@ -5,7 +5,6 @@ require 'json'
 require 'tmpdir'
 require_relative '../../../scripts/schema_validator'
 
-# rubocop:disable Layout/LineLength, Metrics/MethodLength, Metrics/AbcSize, RSpec/ExampleLength, RSpec/MultipleExpectations
 RSpec.describe Arrolio::Harness::CrossRuntime do
   let(:root) { File.expand_path('../../..', __dir__) }
   let(:corpus) { described_class.corpus(root: root) }
@@ -13,7 +12,7 @@ RSpec.describe Arrolio::Harness::CrossRuntime do
   let(:store) { described_class.golden_store(root: root) }
 
   it 'defines the normal, vertical/RTL, cover image, CHAM and IDML corpus cases' do
-    expect(corpus.names).to eq(%w[normal vertical_rtl cover_image annotation_cham idml])
+    expect(corpus.names).to eq(['normal', 'vertical_rtl', 'cover_image', 'annotation_cham', 'idml'])
     expect(corpus['normal'].flavor_xml?).to be(true)
     expect(corpus['vertical_rtl'].flavor_xml?).to be(true)
     expect(corpus['cover_image'].logo_path).to end_with('sample-logo.png')
@@ -22,7 +21,7 @@ RSpec.describe Arrolio::Harness::CrossRuntime do
     expect(corpus.metadata[:title]).to eq('Cross-runtime corpus')
   end
 
-  it 'renders canonical PSM/PPS/PDF artifacts for every corpus case' do
+  it 'renders canonical PSM/PPS/PDF artifacts for every corpus case' do # rubocop:disable RSpec/MultipleExpectations
     artifacts = renderer.render_all(corpus)
     expect(artifacts.keys).to eq(corpus.names)
     artifacts.each_value do |artifact|
@@ -103,8 +102,7 @@ RSpec.describe Arrolio::Harness::CrossRuntime do
   it 'lists available runtimes with pure Ruby always present' do
     runtimes = Arrolio::Harness::CrossRuntime::Comparison.available_runtimes
     expect(runtimes).to include(:ruby_pure)
-    expect([true, false]).to include(
-      Arrolio::Harness::CrossRuntime::Comparison.native_available?
-    )
+    native = Arrolio::Harness::CrossRuntime::Comparison.native_available?
+    expect(native == true || native == false).to be(true)
   end
 end

@@ -20,10 +20,12 @@ module Arrolio
         def check(diff_result, source_text: nil)
           report = evaluate(diff_result, source_text: source_text)
           failures = []
-          failures << "raw overall #{format_percent(report.raw_overall_similarity)} " \
-                      "below baseline #{format_percent(report.baseline)}" unless report.baseline_met?
+          unless report.baseline_met?
+            failures << "raw overall #{format_percent(report.raw_overall_similarity)} " \
+                        "below baseline #{format_percent(report.baseline)}"
+          end
           unless report.target_met?
-            failures << "reference-valid similarity " \
+            failures << 'reference-valid similarity ' \
                         "#{format_percent(report.reference_valid_similarity)} below target " \
                         "#{format_percent(report.target)}"
           end
