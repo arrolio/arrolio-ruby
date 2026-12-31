@@ -204,7 +204,7 @@ RSpec.describe Arrolio::Frontend::Idml do
             <ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/missing">
               <CharacterStyleRange AppliedCharacterStyle="CharacterStyle/emphasis">
                 <Content>Text</Content>
-                <Table/>
+                <UnsupportedElement/>
               </CharacterStyleRange>
             </ParagraphStyleRange>
           </Story>

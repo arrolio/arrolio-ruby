@@ -18,6 +18,23 @@ All notable changes to the arrolio gem will be documented in this file.
 * Floats (`Flowables::FloatFlowable`), multi-column blocks (`Flowables::MultiColumnBlock`), table repeated columns/footer rows and ordered/bullet list classification.
 * Expanded FO properties: relative font sizes, font-variant, padding, text-indent, widows/orphans, hyphenate, borders/backgrounds and writing/orientation properties.
 
+### Added — 2026-12-31 (SOTA: IDML full codec)
+
+* **Full IDML codec** (#259): `Frontend::Idml` now imports master spreads,
+  sections, conditions, layers with conditions, colour swatches and
+  gradients, object/table/cell style catalogs, complete paragraph and
+  character typography (tracking, capitalization, strike-through,
+  stroke colour, font weight/style), page items (Rectangle/Oval/Polygon/
+  GraphicLine/Group/Image/TextFrame) with path geometry, transforms,
+  fills/strokes and text-wrap preferences, tables with spans/cell
+  styles/row heights, footnotes, anchored images, hyperlinks,
+  bookmarks, cross-references, XML backing stories and annotations.
+  Export is deterministic and round-trips Content::Document (sections,
+  paragraphs, character spans, tables, images, footnotes, annotations,
+  layers) and LayoutSpec through a minimal IDML package. Unsupported
+  constructs and malformed packages emit typed ARO-IDML-* diagnostics.
+
+
 
 ### Added — 2026-12-31 (SOTA round: conformance, forms, signatures, index, shrink, columns, pixel diff, composer, presets)
 

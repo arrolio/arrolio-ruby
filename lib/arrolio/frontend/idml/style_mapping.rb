@@ -30,6 +30,7 @@ module Arrolio
           attrs = {}
           warnings = []
           apply_font(attrs, raw)
+          apply_font_style(attrs, raw)
           apply_alignment(attrs, raw, warnings)
           apply_metrics(attrs, raw, warnings)
           apply_flags(attrs, raw)
@@ -79,6 +80,18 @@ module Arrolio
           "#{family} #{style}"
         end
 
+        def apply_font_style(attrs, raw)
+          style = raw['FontStyle'].to_s
+          return if style.empty?
+
+          if style.match?(/Italic|Oblique/i)
+            attrs[:font_style] = 'italic'
+          end
+          return unless style.match?(/Bold|Black|Heavy|Demi|Semibold/i)
+
+          attrs[:font_weight] = 'bold'
+        end
+
         def apply_alignment(attrs, raw, warnings)
           value = raw['Justification']
           return if value.nil? || value.empty?
@@ -100,6 +113,16 @@ module Arrolio
           apply_length_attr(attrs, raw, 'LeftIndent', :margin_left, warnings)
           apply_length_attr(attrs, raw, 'RightIndent', :margin_right, warnings)
           apply_length_attr(attrs, raw, 'FirstLineIndent', :text_indent, warnings)
+          apply_tracking(attrs, raw, point_size, warnings)
+        end
+
+        def apply_tracking(attrs, raw, point_size, warnings)
+          return unless raw.key?('Tracking')
+
+          tracking = numeric(raw['Tracking'], 'Tracking', warnings)
+          return unless tracking
+
+          attrs[:character_spacing] = (tracking / 1000.0 * (point_size || 12.0)).round(4)
         end
 
         def leading_ratio(raw, point_size, warnings)
@@ -140,8 +163,29 @@ module Arrolio
           apply_break_before(attrs, raw)
           attrs[:hyphenate] = raw['Hyphenation'] == 'true' if raw.key?('Hyphenation')
           attrs[:underline] = raw['Underline'] == 'true' if raw.key?('Underline')
-          color = raw['FillColor']
-          attrs[:fill_color] = normalize_color(color) if color
+          apply_text_decoration(attrs, raw)
+          apply_colors(attrs, raw)
+          apply_text_transform(attrs, raw)
+        end
+
+        def apply_text_decoration(attrs, raw)
+          return unless raw['StrikeThru'] == 'true'
+
+          attrs[:text_decoration] = 'line-through'
+        end
+
+        def apply_colors(attrs, raw)
+          attrs[:fill_color] = normalize_color(raw['FillColor']) if raw['FillColor']
+          attrs[:stroke_color] = normalize_color(raw['StrokeColor']) if raw['StrokeColor']
+        end
+
+        def apply_text_transform(attrs, raw)
+          value = raw['Capitalization'].to_s
+          mapped = {
+            'AllCaps' => 'uppercase', 'SmallCaps' => 'uppercase',
+            'Lowercase' => 'lowercase', 'Titlecase' => 'capitalize'
+          }[value]
+          attrs[:text_transform] = mapped if mapped
         end
 
         def apply_keep_with_next(attrs, raw)
@@ -173,17 +217,18 @@ module Arrolio
         def export_style(overrides)
           attrs = {}
           properties = {}
+          point_size = (overrides[:font_size] || overrides['font_size'] || 12.0).to_f
           overrides.each do |key, value|
-            export_style_attr(key.to_sym, value, attrs, properties)
+            export_style_attr(key.to_sym, value, attrs, properties, point_size)
           end
+          attrs['FontStyle'] ||= 'Regular' if overrides.key?(:font_name) || overrides.key?('font_name')
           [attrs, properties]
         end
 
-        def export_style_attr(key, value, attrs, properties)
+        def export_style_attr(key, value, attrs, properties, point_size = 12.0)
           case key
           when :font_name
             properties['AppliedFont'] = ['string', value.to_s]
-            attrs['FontStyle'] = 'Regular'
           when :font_size then attrs['PointSize'] = number(value)
           when :align then attrs['Justification'] = ALIGN_TO_IDML.fetch(value.to_sym, 'LeftAlign')
           when :line_spacing then export_leading(value, attrs, properties)
@@ -198,8 +243,51 @@ module Arrolio
           when :underline then attrs['Underline'] = value ? 'true' : 'false'
           when :hyphenate then attrs['Hyphenation'] = value ? 'true' : 'false'
           when :fill_color then attrs['FillColor'] = value.to_s if value
+          when :stroke_color then attrs['StrokeColor'] = value.to_s if value
           when :parent then attrs['BasedOn'] = value.to_s
+          when :font_weight then export_font_weight(value, attrs)
+          when :font_style then export_font_style(value, attrs)
+          when :text_transform then export_text_transform(value, attrs)
+          when :character_spacing
+            export_tracking(value, attrs, point_size)
+          when :text_decoration
+            attrs['StrikeThru'] = 'true' if value.to_s == 'line-through'
           end
+        end
+
+        def export_font_weight(value, attrs)
+          return if value.to_s.empty? || value.to_s == 'normal'
+
+          append_font_style(attrs, value.to_s.capitalize)
+        end
+
+        def export_font_style(value, attrs)
+          return if value.to_s.empty? || value.to_s == 'normal'
+
+          append_font_style(attrs, value.to_s.capitalize)
+        end
+
+        def append_font_style(attrs, component)
+          parts = attrs['FontStyle'].to_s.split.reject do |part|
+            part == 'Regular' || part.casecmp?(component)
+          end
+          parts << component
+          attrs['FontStyle'] = parts.join(' ')
+        end
+
+        def export_text_transform(value, attrs)
+          mapped = {
+            'uppercase' => 'AllCaps', 'lowercase' => 'Lowercase',
+            'capitalize' => 'Titlecase'
+          }[value.to_s]
+          attrs['Capitalization'] = mapped if mapped
+        end
+
+        def export_tracking(value, attrs, point_size)
+          return if point_size <= 0
+
+          tracking = (value.to_f / point_size * 1000.0).round(4)
+          attrs['Tracking'] = number(tracking)
         end
 
         def export_leading(value, attrs, properties)
