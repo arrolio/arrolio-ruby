@@ -260,7 +260,7 @@ module Arrolio
         def catalog_style_group_xml(tag, group_id, names)
           return '' if names.empty?
 
-          out = +"<Root#{tag}Group Self=\"#{group_id}\">"
+          out = "<Root#{tag}Group Self=\"#{group_id}\">"
           names.each { |name| out << style_element_xml(tag, name, style_kind_for(tag)) }
           out << "</Root#{tag}Group>"
         end
@@ -455,7 +455,7 @@ module Arrolio
         def table_xml(table)
           @table_sequence += 1
           grid = Arrolio::Table::Grid.build(table)
-          rows = grid.row_count.positive? ? grid.row_count : table.rows.length
+          grid.row_count.positive? ? grid.row_count : table.rows.length
           attrs = {
             'ColumnCount' => [grid.column_count, 1].max,
             'HeaderRowCount' => table.header.length,
@@ -513,7 +513,7 @@ module Arrolio
           attrs['VerticalJustification'] = valign if valign
         end
 
-        def cell_block_xml(node, table)
+        def cell_block_xml(node, _table)
           case node
           when Content::Paragraph
             paragraph_xml(node.style_id, node.inline_runs, node.footnote_refs)
@@ -535,7 +535,7 @@ module Arrolio
             bounds = %(<Properties><GraphicBounds Left="0" Top="0" Right="#{image.width}" ) +
                      %(Bottom="#{image.height}" /></Properties>)
           end
-          out = %(<ParagraphStyleRange><CharacterStyleRange ) +
+          %(<ParagraphStyleRange><CharacterStyleRange ) +
                 %(AppliedCharacterStyle="CharacterStyle/$ID/[No character style]">) +
                 %(<AnchoredObject Self="anchored-image-#{@image_sequence}">) +
                 %(<Rectangle Self="image-rect-#{@image_sequence}" ContentType="GraphicType" ) +
@@ -545,7 +545,7 @@ module Arrolio
                 %(<Link Self="image-link-#{@image_sequence}" ) +
                 %(LinkResourceURI="#{escape_attr(image.src)}" />) +
                 %(</Image></Rectangle></AnchoredObject></CharacterStyleRange></ParagraphStyleRange>)
-          out
+
         end
 
         def image_labels(image)

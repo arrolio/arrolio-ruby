@@ -209,7 +209,7 @@ module Arrolio
           return 'black' if ['Color/Black', 'Color/Registration'].include?(text)
           return 'white' if text == 'Color/Paper'
 
-          text = text.start_with?('Color/') ? text.delete_prefix('Color/') : text
+          text = text.delete_prefix('Color/') if text.start_with?('Color/')
           text.start_with?('#') ? text.downcase : text
         end
 
@@ -226,6 +226,7 @@ module Arrolio
           [attrs, properties]
         end
 
+        # rubocop:disable-next Metrics/CyclomaticComplexity
         def export_style_attr(key, value, attrs, properties, point_size = 12.0)
           case key
           when :font_name
