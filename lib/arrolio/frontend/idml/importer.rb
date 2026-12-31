@@ -10,7 +10,7 @@ module Arrolio
       # Imports an IDML package into Content::Document + LayoutSpec.
       # Unsupported constructs, missing parts, malformed XML and
       # unresolved references are recorded as typed ARO-IDML-* diagnostics.
-      # rubocop:disable Metrics/ClassLength
+      # rubocop:disable-next Metrics/ClassLength
       class Importer
         include GraphicsReader
         include PageItemReader
@@ -213,7 +213,7 @@ module Arrolio
             diagnose('ARO-IDML-003', 'IDML annotations label must be a JSON array')
             return
           end
-          @raw_annotations = parsed.select { |item| item.is_a?(Hash) }
+          @raw_annotations = parsed.grep(Hash)
         rescue JSON::ParserError => e
           diagnose('ARO-IDML-003', "Malformed IDML annotations label: #{e.message}")
         end
@@ -695,7 +695,7 @@ module Arrolio
                             footnote_refs: footnote_refs)
         end
 
-        # rubocop:disable-next Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength
+        # rubocop:disable-next Metrics/MethodLength
         def parse_character_range(element, runs, blocks, path, href: nil)
           style_name = resolve_style_ref(element.attributes['AppliedCharacterStyle'],
                                          :character, path)
@@ -893,7 +893,7 @@ module Arrolio
               runs = build_runs(block, layout_spec)
               paragraph = Content::Paragraph.new(
                 runs, style_id: block.style_name,
-                footnote_refs: block.footnote_refs
+                      footnote_refs: block.footnote_refs
               )
               current[:children] << paragraph
               current[:children].concat(build_block_nodes(block.blocks, layout_spec))
@@ -916,7 +916,7 @@ module Arrolio
             when RAW_PARAGRAPH
               nodes = [Content::Paragraph.new(
                 build_runs(block, layout_spec), style_id: block.style_name,
-                footnote_refs: block.footnote_refs
+                                                footnote_refs: block.footnote_refs
               )]
               nodes.concat(build_block_nodes(block.blocks, layout_spec))
               nodes
@@ -955,7 +955,7 @@ module Arrolio
         def build_image(raw)
           Content::Image.new(
             raw.src, width: raw.width, height: raw.height, alt: raw.alt,
-            style_id: raw.style_id, id: raw.id
+                     style_id: raw.style_id, id: raw.id
           )
         end
 
@@ -990,7 +990,6 @@ module Arrolio
                             'elements' => elements }.freeze
         end
       end
-      # rubocop:enable Metrics/ClassLength
     end
   end
 end

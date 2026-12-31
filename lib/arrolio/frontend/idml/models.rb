@@ -64,6 +64,7 @@ module Arrolio
       end
 
       # A document section from designmap.xml.
+      # rubocop:disable-next Lint/StructNewOverride
       SectionInfo = Struct.new(:id, :name, :length, :page_start,
                                :continue_numbering, :alternate_layout,
                                keyword_init: true) do

@@ -3,7 +3,7 @@
 require 'spec_helper'
 require 'json'
 
-# rubocop:disable Layout/LineLength, Metrics/MethodLength, Metrics/AbcSize, RSpec/ExampleLength, RSpec/MultipleExpectations
+# rubocop:disable Metrics/MethodLength, RSpec/MultipleExpectations
 RSpec.describe 'IDML full codec' do
   let(:mimetype) { 'application/vnd.adobe.indesign-idml-package' }
 
@@ -399,8 +399,8 @@ RSpec.describe 'IDML full codec' do
       body = layout_spec.styles.resolve(:body)
       strong = layout_spec.styles.resolve(:strong)
       footnote_style = layout_spec.styles.resolve(:footnote)
-      title_run = Arrolio::InlineRun.new('Intro',
-                                         style: layout_spec.styles.resolve(:heading_1))
+      Arrolio::InlineRun.new('Intro',
+                             style: layout_spec.styles.resolve(:heading_1))
       paragraph = Arrolio::Content::Paragraph.new(
         [Arrolio::InlineRun.new('Hello ', style: body),
          Arrolio::InlineRun.new('world', style: strong)],
@@ -430,7 +430,7 @@ RSpec.describe 'IDML full codec' do
       )
       image = Arrolio::Content::Image.new(
         'images/pic.png', width: 200.0, height: 100.0, alt: 'Figure',
-        style_id: :figure_image, id: 'img1'
+                          style_id: :figure_image, id: 'img1'
       )
       section = Arrolio::Content::Section.new(
         title: 'Intro', level: 1, title_style_id: :heading_1,
@@ -508,3 +508,6 @@ RSpec.describe 'IDML full codec' do
     end
   end
 end
+
+# rubocop:enable Metrics/MethodLength
+# rubocop:enable RSpec/MultipleExpectations

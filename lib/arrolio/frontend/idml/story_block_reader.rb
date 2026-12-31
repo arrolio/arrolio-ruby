@@ -54,12 +54,12 @@ module Arrolio
         end
 
         def table_style_name(ref)
-          name = ref.to_s.sub(%r{\ATableStyle/}, '')
+          name = ref.to_s.delete_prefix('TableStyle/')
           name.start_with?('[') || name.empty? ? :table : name.to_sym
         end
 
         def cell_style_name(ref)
-          name = ref.to_s.sub(%r{\ACellStyle/}, '')
+          name = ref.to_s.delete_prefix('CellStyle/')
           return :table_cell if name.empty? || name.start_with?('[')
 
           name.delete_prefix('$ID/').to_sym
@@ -181,7 +181,7 @@ module Arrolio
 
         # -- hyperlinks, cross-references, bookmarks --------------------
 
-        def parse_hyperlink_source(element, path)
+        def parse_hyperlink_source(element, _path)
           source = element.attributes['Self']
           definition = @link_defs[source.to_s] || {}
           href = definition['destination'] || definition['url'] ||
@@ -199,7 +199,7 @@ module Arrolio
           }.freeze
         end
 
-        def parse_cross_reference(element, path)
+        def parse_cross_reference(element, _path)
           id = element.attributes['Self'].to_s
           @cross_references << {
             'id' => id, 'name' => element.attributes['Name'].to_s,
@@ -216,8 +216,7 @@ module Arrolio
         end
 
         def extract_nested_text(element)
-          parts = []
-          descendants(element, 'Content').each { |node| parts << node.text.to_s }
+          parts = descendants(element, 'Content').map { |node| node.text.to_s }
           descendants(element, 'TextVariableInstance').each do |node|
             parts << node.attributes['ResultText'].to_s
           end
