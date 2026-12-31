@@ -105,14 +105,13 @@ module Arrolio
             scanner.skip(/\s+/)
             break if scanner.eos?
 
-            warn "CSSDBG rule pos=#{scanner.pos} next=#{scanner.peek(40).inspect}"
+            before = scanner.pos
             if scanner.scan(/@([A-Za-z-]+)/)
-              warn "CSSDBG at=#{scanner[1]}"
               parse_at_rule(scanner, scanner[1].downcase)
             else
               parse_qualified_rule(scanner)
             end
-            warn "CSSDBG after pos=#{scanner.pos}"
+            raise "CSS parser made no progress at #{before}: #{scanner.string[before, 60].inspect}" if scanner.pos == before
           end
         end
 
@@ -142,6 +141,7 @@ module Arrolio
           depth = 1
           start = scanner.pos
           until scanner.eos?
+            before = scanner.pos
             if scanner.scan(/[^{}]+/)
               next
             elsif scanner.scan('{')
@@ -151,6 +151,7 @@ module Arrolio
               depth -= 1
               return scanner.string[start...(scanner.pos - 1)] if depth.zero?
             end
+            raise "CSS scan_block made no progress at #{before}" if scanner.pos == before
           end
           diagnostic('ARO-CSS-002', 'Unterminated CSS block')
           scanner.string[start..]
@@ -382,6 +383,7 @@ module Arrolio
             scanner.skip(/\s+/)
             break if scanner.eos?
 
+            before = scanner.pos
             if scanner.scan(/@([A-Za-z-]+)/)
               nested[scanner[1].downcase] = margin_box_block(scanner)
             else
@@ -389,6 +391,7 @@ module Arrolio
               declarations << split_declaration(chunk) unless chunk.empty?
               scanner.scan(';')
             end
+            raise "CSS split_page_body made no progress at #{before}: #{scanner.string[before, 60].inspect}" if scanner.pos == before
           end
           [declarations.compact, nested]
         end
@@ -462,6 +465,7 @@ module Arrolio
           until scanner.eos?
             scanner.skip(/\s+/)
             break if scanner.eos?
+            before = scanner.pos
             if scanner.scan(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/)
               nodes << { 'type' => 'string', 'value' => unescape_css_string(scanner.matched[1..-2]) }
             elsif scanner.scan(/([A-Za-z-]+)\(/)
@@ -476,6 +480,7 @@ module Arrolio
             else
               return nil
             end
+            raise "CSS content expression made no progress at #{before}" if scanner.pos == before
           end
           nodes
         end
@@ -484,7 +489,9 @@ module Arrolio
           depth = 1
           buffer = +''
           until scanner.eos?
+            before = scanner.pos
             char = scanner.getch
+            raise "CSS function arguments made no progress at #{before}" if scanner.pos == before
             if char == '('
               depth += 1
               buffer << char
@@ -656,6 +663,7 @@ module Arrolio
         def skip_braced(scanner)
           depth = 1
           until scanner.eos?
+            before = scanner.pos
             if scanner.scan(/[^{}]+/)
               next
             elsif scanner.scan('{')
@@ -665,6 +673,7 @@ module Arrolio
               depth -= 1
               return if depth.zero?
             end
+            raise "CSS skip_braced made no progress at #{before}" if scanner.pos == before
           end
         end
 
