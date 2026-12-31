@@ -1,0 +1,126 @@
+{
+  "ops": [
+    {
+      "mcid": 0,
+      "op": "begin_marked_content",
+      "struct_id": "struct-pg1-body-b0",
+      "tag": "P"
+    },
+    {
+      "op": "glyph_text",
+      "run": {
+        "advances": [
+          5.5,
+          5.5,
+          5.5,
+          5.5,
+          5.5,
+          5.5,
+          5.5,
+          5.5,
+          5.5,
+          5.5,
+          5.5,
+          5.5,
+          5.5,
+          5.5,
+          5.5,
+          5.5,
+          5.5,
+          5.5,
+          5.5
+        ],
+        "baseline": {
+          "x": 40.0,
+          "y": 45.9
+        },
+        "direction": "ltr",
+        "font": "F1",
+        "id": "pg1-body-b0-l0-r0",
+        "orientation": "upright",
+        "size": 11.0,
+        "style": {
+          "align": "left",
+          "color": "#000000",
+          "font": "Times New Roman",
+          "size": 11.0
+        },
+        "text": "IDML cross-runtime "
+      }
+    },
+    {
+      "op": "glyph_text",
+      "run": {
+        "advances": [
+          6.0,
+          6.0,
+          6.0,
+          6.0,
+          6.0,
+          6.0,
+          6.0,
+          6.0
+        ],
+        "baseline": {
+          "x": 144.5,
+          "y": 45.9
+        },
+        "direction": "ltr",
+        "font": "F2",
+        "id": "pg1-body-b0-l0-r1",
+        "orientation": "upright",
+        "size": 12.0,
+        "style": {
+          "align": "left",
+          "font": "Times New Roman Bold",
+          "size": 12.0
+        },
+        "text": "document"
+      }
+    },
+    {
+      "op": "glyph_text",
+      "run": {
+        "advances": [
+          5.5
+        ],
+        "baseline": {
+          "x": 192.5,
+          "y": 45.9
+        },
+        "direction": "ltr",
+        "font": "F1",
+        "id": "pg1-body-b0-l0-r2",
+        "orientation": "upright",
+        "size": 11.0,
+        "style": {
+          "align": "left",
+          "color": "#000000",
+          "font": "Times New Roman",
+          "size": 11.0
+        },
+        "text": "."
+      }
+    },
+    {
+      "op": "end_marked_content"
+    }
+  ],
+  "page": {
+    "number": 1,
+    "page_master": "body"
+  },
+  "resources": {
+    "fonts": {
+      "F1": {
+        "name": "Times New Roman"
+      },
+      "F2": {
+        "name": "Times New Roman Bold"
+      }
+    },
+    "images": {}
+  },
+  "schema": "arrolio.pps",
+  "schema_version": "0.1.0"
+}

@@ -1,0 +1,196 @@
+{
+  "anchors": [],
+  "annotations": [],
+  "diagnostics": [],
+  "document": {
+    "direction": "ltr",
+    "lang": "en",
+    "title": "IDML Cross Runtime"
+  },
+  "pages": [
+    {
+      "id": "pg1",
+      "media_box": {
+        "height": 841.89,
+        "width": 595.276,
+        "x": 0.0,
+        "y": 0.0
+      },
+      "number": 1,
+      "page_master": "body",
+      "regions": [
+        {
+          "items": [
+            {
+              "id": "pg1-body-b0",
+              "lines": [
+                {
+                  "align": "left",
+                  "baseline": {
+                    "x": 40.0,
+                    "y": 45.9
+                  },
+                  "id": "pg1-body-b0-l0",
+                  "items": [
+                    {
+                      "advances": [
+                        5.5,
+                        5.5,
+                        5.5,
+                        5.5,
+                        5.5,
+                        5.5,
+                        5.5,
+                        5.5,
+                        5.5,
+                        5.5,
+                        5.5,
+                        5.5,
+                        5.5,
+                        5.5,
+                        5.5,
+                        5.5,
+                        5.5,
+                        5.5,
+                        5.5
+                      ],
+                      "direction": "ltr",
+                      "font": "Times New Roman",
+                      "id": "pg1-body-b0-l0-r0",
+                      "orientation": "upright",
+                      "size": 11.0,
+                      "style": {
+                        "align": "left",
+                        "color": "#000000",
+                        "font": "Times New Roman",
+                        "size": 11.0
+                      },
+                      "text": "IDML cross-runtime ",
+                      "type": "text_run"
+                    },
+                    {
+                      "advances": [
+                        6.0,
+                        6.0,
+                        6.0,
+                        6.0,
+                        6.0,
+                        6.0,
+                        6.0,
+                        6.0
+                      ],
+                      "direction": "ltr",
+                      "font": "Times New Roman Bold",
+                      "id": "pg1-body-b0-l0-r1",
+                      "offsets": [
+                        {
+                          "x": 104.5,
+                          "y": 0.0
+                        }
+                      ],
+                      "orientation": "upright",
+                      "size": 12.0,
+                      "style": {
+                        "align": "left",
+                        "font": "Times New Roman Bold",
+                        "size": 12.0
+                      },
+                      "text": "document",
+                      "type": "text_run"
+                    },
+                    {
+                      "advances": [
+                        5.5
+                      ],
+                      "direction": "ltr",
+                      "font": "Times New Roman",
+                      "id": "pg1-body-b0-l0-r2",
+                      "offsets": [
+                        {
+                          "x": 152.5,
+                          "y": 0.0
+                        }
+                      ],
+                      "orientation": "upright",
+                      "size": 11.0,
+                      "style": {
+                        "align": "left",
+                        "color": "#000000",
+                        "font": "Times New Roman",
+                        "size": 11.0
+                      },
+                      "text": ".",
+                      "type": "text_run"
+                    }
+                  ],
+                  "size": {
+                    "height": 13.2,
+                    "width": 158.0
+                  },
+                  "type": "line"
+                }
+              ],
+              "rect": {
+                "height": 13.2,
+                "width": 515.276,
+                "x": 40.0,
+                "y": 36.0
+              },
+              "style": {
+                "align": "left",
+                "color": "#000000",
+                "font": "Times New Roman",
+                "size": 11.0
+              },
+              "type": "text_block"
+            }
+          ],
+          "name": "body",
+          "rect": {
+            "height": 769.89,
+            "width": 515.276,
+            "x": 40.0,
+            "y": 36.0
+          }
+        }
+      ]
+    }
+  ],
+  "schema": "arrolio.psm",
+  "schema_version": "0.1.0",
+  "streams": [
+    {
+      "flow": "body",
+      "fragments": [
+        {
+          "break": "none",
+          "id": "frag-1",
+          "item_range": [
+            0,
+            1
+          ],
+          "page": 1,
+          "region": "body"
+        }
+      ],
+      "id": "stream-body"
+    }
+  ],
+  "structure": {
+    "children": [
+      {
+        "children": [
+          {
+            "box": "pg1-body-b0"
+          }
+        ],
+        "id": "struct-pg1-body-b0",
+        "namespace": "SSN_2_0",
+        "role": "P"
+      }
+    ],
+    "id": "struct-root",
+    "namespace": "SSN_2_0",
+    "role": "Document"
+  }
+}
