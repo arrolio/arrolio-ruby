@@ -14,7 +14,7 @@ module Arrolio
                   :writing_mode, :text_orientation, :text_combine_upright,
                   :text_indent, :font_weight, :font_style, :background_color,
                   :border, :text_decoration, :float, :position,
-                  :ruby_position, :ruby_align, :text_emphasis
+                  :ruby_position, :ruby_align, :text_emphasis, :font_variant
 
       DEFAULTS = {
         font_name: 'Helvetica', font_size: 12.0,
@@ -33,7 +33,7 @@ module Arrolio
         font_weight: 'normal', font_style: 'normal',
         background_color: nil, border: nil, text_decoration: nil,
         float: nil, position: nil, ruby_position: nil, ruby_align: nil,
-        text_emphasis: nil
+        text_emphasis: nil, font_variant: nil
       }.freeze
 
       LOGICAL_MARGINS = Ractor.make_shareable({
@@ -95,7 +95,8 @@ module Arrolio
           background_color: @background_color, border: @border,
           text_decoration: @text_decoration, float: @float,
           position: @position, ruby_position: @ruby_position,
-          ruby_align: @ruby_align, text_emphasis: @text_emphasis
+          ruby_align: @ruby_align, text_emphasis: @text_emphasis,
+          font_variant: @font_variant
         }
       end
 
@@ -156,6 +157,7 @@ module Arrolio
         @ruby_position = resolved.fetch(:ruby_position)
         @ruby_align = resolved.fetch(:ruby_align)
         @text_emphasis = resolved.fetch(:text_emphasis)
+        @font_variant = resolved.fetch(:font_variant)
       end
 
       def resolve_logical_margins(merged, given)
