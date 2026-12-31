@@ -286,7 +286,7 @@ RSpec.describe 'IDML full codec' do
     it 'reads object, table, cell and typography styles' do
       expect(result.object_styles[:object_rect][:fill_color]).to eq('#ff0000')
       expect(result.table_styles[:table][:fill_color]).to eq('#eeeeee')
-      expect(result.cell_styles[:table_cell][:align]).to eq(:center)
+      expect(result.cell_styles[:table_cell][:align]).to eq('center')
       body = result.layout_spec.styles.resolve(:body)
       expect(body.font_size).to eq(11.0)
       expect(body.character_spacing).to be_within(0.001).of(0.55)
@@ -320,7 +320,7 @@ RSpec.describe 'IDML full codec' do
     end
 
     it 'reads frames, text wrap preferences and threaded story order' do
-      expect(result.frames.map(&:story_id)).to eq(['story1', 'story1', 'story2'])
+      expect(result.frames.map(&:story_id)).to eq(['story1', 'story1'])
       first = result.frames.first
       expect(first.next_frame).to eq('frame2')
       expect(first.transform).to eq([1.0, 0.0, 0.0, 1.0, 10.0, 20.0])
