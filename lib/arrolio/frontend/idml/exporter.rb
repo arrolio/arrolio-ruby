@@ -562,6 +562,43 @@ module Arrolio
           "<Properties><Label>#{pairs}</Label></Properties>"
         end
 
+        def character_range_xml(run)
+          style = run.style
+          named = named_style_for(style)
+          if named
+            attrs = { 'AppliedCharacterStyle' => "CharacterStyle/#{named}" }
+            %(<CharacterStyleRange#{attrs_xml(attrs)}>#{content_xml(run.text)}</CharacterStyleRange>)
+          else
+            character_overrides_xml(run)
+          end
+        end
+
+        def character_overrides_xml(run)
+          attrs, properties = StyleMapping.export_style(style_fields(run.style))
+          attrs = { 'AppliedCharacterStyle' => 'CharacterStyle/$ID/[No character style]' }.merge(attrs)
+          inner = properties_xml(properties)
+          body = inner.empty? ? '' : inner
+          %(<CharacterStyleRange#{attrs_xml(attrs)}>#{body}#{content_xml(run.text)}</CharacterStyleRange>)
+        end
+
+        def style_fields(style)
+          {
+            font_name: style.font_name, font_size: style.font_size,
+            align: style.align, line_spacing: style.line_spacing,
+            margin_top: style.margin_top, margin_bottom: style.margin_bottom,
+            margin_left: style.margin_left, margin_right: style.margin_right,
+            keep_together: style.keep_together,
+            keep_with_next: style.keep_with_next,
+            page_break_before: style.page_break_before,
+            underline: style.underline, hyphenate: style.hyphenate,
+            fill_color: style.fill_color, stroke_color: style.stroke_color,
+            font_weight: style.font_weight, font_style: style.font_style,
+            text_transform: style.text_transform,
+            text_decoration: style.text_decoration,
+            character_spacing: style.character_spacing
+          }
+        end
+
         def named_style_for(style)
           sorted_style_names.find do |name|
             @layout_spec.styles.resolve(name) == style

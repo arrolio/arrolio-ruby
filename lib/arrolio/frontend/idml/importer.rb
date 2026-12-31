@@ -252,11 +252,14 @@ module Arrolio
 
           dest = find_descendant(element, 'Destination')
           url = element.attributes['HyperlinkDestinationURL'] || dest&.text&.strip
-          @link_defs[id] = {
+          definition = {
             'id' => id, 'name' => element.attributes['Name'].to_s,
             'source' => element.attributes['Source'].to_s,
             'destination' => url.to_s, 'visible' => element.attributes['Visible'] != 'false'
           }.freeze
+          @link_defs[id] = definition
+          source = definition['source']
+          @link_defs[source] = definition unless source.empty?
         end
 
         def parse_condition(element)
