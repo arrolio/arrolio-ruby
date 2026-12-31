@@ -129,8 +129,7 @@ module Arrolio
         style = spec.resolve_style(:list)
         items = [['■ ', [text_flowable("List item #{index + 1}.a", style)]],
                  ['■ ', [text_flowable("List item #{index + 1}.b", style)]]]
-        Arrolio::Flowables::ListFlowable.new(items, kind: :bullet, style: style,
-                                                  id: "list-#{index + 1}")
+        Arrolio::Flowables::ListFlowable.new(items, kind: :bullet, style: style)
       end
 
       def table_flowable(spec, index)
