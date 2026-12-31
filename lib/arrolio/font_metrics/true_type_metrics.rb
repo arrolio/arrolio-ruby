@@ -61,6 +61,45 @@ module Arrolio
         str.each_char.sum { |c| advance_width(c) * scale }
       end
 
+      def vertical_metrics?
+        !(@fontisan_font.table('vmtx').nil? || @fontisan_font.table('vhea').nil?)
+      rescue StandardError
+        false
+      end
+
+      def variable_font?
+        !@fontisan_font.table('fvar').nil?
+      rescue StandardError
+        false
+      end
+
+      # Vertical advance (vmtx/vhea), falling back to the em square.
+      def vertical_advance_width(char)
+        gid = @unicode_to_gid[char.ord]
+        vmtx = @fontisan_font.table('vmtx')
+        value = gid && vmtx ? vmtx_advance(vmtx, gid) : nil
+        value || units_per_em
+      rescue StandardError
+        units_per_em
+      end
+
+      def vertical_advance_width_of_string(str, font_size:)
+        str.each_char.sum do |char|
+          vertical_advance_width(char) * font_size.to_f / units_per_em
+        end
+      end
+
+      # Vertical baseline origin in points from VORG when present,
+      # otherwise the ascender.
+      def vertical_origin_y(char, font_size: 12)
+        vorg = @fontisan_font.table('VORG')
+        gid = @unicode_to_gid[char.ord]
+        origin = vorg && gid ? vorg_origin(vorg, gid) : nil
+        origin ? origin * font_size.to_f / units_per_em : ascender(font_size: font_size)
+      rescue StandardError
+        ascender(font_size: font_size)
+      end
+
       # Vertical metrics follow the XSL-FO/FOP font loader rule
       # (OpenFont#determineAscDesc): the OS/2 typographic ascender and
       # descender when they are sane (ascender > 0 and the total span
@@ -116,6 +155,21 @@ module Arrolio
       end
 
       private
+
+      def vmtx_advance(vmtx, gid)
+        metric = vmtx.metric_for(gid)
+        return nil unless metric
+
+        metric[:advance_height] || metric[:advance_width] || metric[:advance] || metric[0]
+      rescue StandardError
+        nil
+      end
+
+      def vorg_origin(vorg, gid)
+        vorg.vert_origin_y(gid)
+      rescue StandardError
+        nil
+      end
 
       # [yMin, yMax] of the glyph outline in font units, memoized per
       # character; nil when the glyph has no outline.

@@ -26,6 +26,7 @@ module Arrolio
   autoload :Color, 'arrolio/color'
   autoload :TextDirection, 'arrolio/text_direction'
   autoload :WritingMode, 'arrolio/writing_mode'
+  autoload :Typography, 'arrolio/typography'
   autoload :ColumnSet, 'arrolio/column_set'
   autoload :Content, 'arrolio/content'
   autoload :LayoutSpec, 'arrolio/layout_spec'

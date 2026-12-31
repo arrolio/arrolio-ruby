@@ -14,7 +14,9 @@ module Arrolio
                   :writing_mode, :text_orientation, :text_combine_upright,
                   :text_indent, :font_weight, :font_style, :background_color,
                   :border, :text_decoration, :float, :position,
-                  :ruby_position, :ruby_align, :text_emphasis, :font_variant
+                  :ruby_position, :ruby_align, :text_emphasis, :font_variant,
+                  :language, :han_latin_spacing, :punctuation_compression,
+                  :hanging_punctuation
 
       DEFAULTS = {
         font_name: 'Helvetica', font_size: 12.0,
@@ -33,7 +35,9 @@ module Arrolio
         font_weight: 'normal', font_style: 'normal',
         background_color: nil, border: nil, text_decoration: nil,
         float: nil, position: nil, ruby_position: nil, ruby_align: nil,
-        text_emphasis: nil, font_variant: nil
+        text_emphasis: nil, font_variant: nil, language: nil,
+        han_latin_spacing: nil, punctuation_compression: nil,
+        hanging_punctuation: false
       }.freeze
 
       LOGICAL_MARGINS = Ractor.make_shareable({
@@ -96,7 +100,10 @@ module Arrolio
           text_decoration: @text_decoration, float: @float,
           position: @position, ruby_position: @ruby_position,
           ruby_align: @ruby_align, text_emphasis: @text_emphasis,
-          font_variant: @font_variant
+          font_variant: @font_variant,
+          language: @language, han_latin_spacing: @han_latin_spacing,
+          punctuation_compression: @punctuation_compression,
+          hanging_punctuation: @hanging_punctuation
         }
       end
 
@@ -158,6 +165,17 @@ module Arrolio
         @ruby_align = resolved.fetch(:ruby_align)
         @text_emphasis = resolved.fetch(:text_emphasis)
         @font_variant = resolved.fetch(:font_variant)
+        @language = normalize_language(resolved.fetch(:language))
+        @han_latin_spacing = resolved.fetch(:han_latin_spacing)
+        @punctuation_compression = resolved.fetch(:punctuation_compression)
+        @hanging_punctuation = truthy?(resolved.fetch(:hanging_punctuation))
+      end
+
+      def normalize_language(value)
+        return nil if value.nil?
+
+        text = value.to_s.strip
+        text.empty? ? nil : text
       end
 
       def resolve_logical_margins(merged, given)

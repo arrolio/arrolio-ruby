@@ -18,6 +18,8 @@ module Arrolio
           draw_fish_tail(canvas, body, furniture['fish_tail']) if furniture['fish_tail']
           draw_running_head(canvas, body, template, furniture['running_head']) if furniture['running_head']
           draw_colophon(canvas, body, furniture['colophon']) if furniture['colophon']
+          leaf_center = furniture['leaf_center'] || furniture['page_number']
+          draw_leaf_center(canvas, body, template, leaf_center) if leaf_center
         rescue StandardError => e
           Arrolio::Logger.warn "furniture render failed: #{e.class}: #{e.message[0, 80]}"
         end
@@ -117,6 +119,22 @@ module Arrolio
           when 'right', 'end' then body.x + body.width
           else body.x + (body.width / 2.0)
           end
+        end
+
+        def draw_leaf_center(canvas, body, template, config)
+          options = config.is_a?(Hash) ? config : {}
+          position = Typography::PageNumbers.leaf_center_position(
+            rect: { x: body.x, y: body.y, width: body.width, height: body.height },
+            number: @current_page_number || 1,
+            style: options['style'] || :cjk,
+            language: options['language'],
+            size: options['size'] || 9.0,
+            writing_mode: template.writing_mode
+          )
+          ref = embedded_or_standard(options['font'] || 'Times-Roman')
+          payload = encoded_or_text(options['font'] || 'Times-Roman', position[:text])
+          canvas.text(payload, at: [position[:x], position[:y]], font: ref,
+                               size: position[:size])
         end
 
         def draw_colophon(canvas, body, config)

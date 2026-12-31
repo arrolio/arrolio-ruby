@@ -75,6 +75,28 @@ module Arrolio
       metrics.char_vertical_extent(char, font_size: font_size)
     end
 
+    def vertical_advance_width(char, font_size:, font_name: nil)
+      metrics = metrics_for(font_name)
+      return font_size.to_f unless metrics
+
+      if metrics.is_a?(FontMetrics::TrueTypeMetrics)
+        metrics.vertical_advance_width(char) * font_size.to_f / metrics.units_per_em
+      else
+        font_size.to_f
+      end
+    end
+
+    def vertical_origin_y(char, font_size:, font_name: nil)
+      metrics = metrics_for(font_name)
+      return ascender(font_size: font_size) unless metrics
+
+      if metrics.is_a?(FontMetrics::TrueTypeMetrics)
+        metrics.vertical_origin_y(char, font_size: font_size)
+      else
+        ascender(font_size: font_size)
+      end
+    end
+
     def line_height(font_size:, line_spacing: 1.2)
       return font_size.to_f * line_spacing.to_f unless available?
 
