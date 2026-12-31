@@ -748,3 +748,69 @@ failures; `bundle exec rubocop`: 314 files, no offenses.
 ## Measurement
 
 `bundle exec rake parity:check` — 83.24% (2026-12-30, 28/28 pages).
+
+## Shipped (2026-12-31, #185): forced-break justification, stem cells, FO table widths, split budget — 86.03%
+
+1. **Forced-break lines are not justified.** A paragraph with `<br/>`
+   (5.6.1.2/5.6.1.3's temperature lists; page 4 bullets) was justified
+   on every line before the forced break — the renderer only exempted
+   the paragraph's final line, so lines ending at a forced break
+   stretched their words across the measure (pdftotext then read the
+   scattered words as separate paragraphs). `TextLayout::Line` carries
+   `forced_break`, set by the greedy and Knuth-Plass breakers;
+   `justified?` is false for such lines (XSL-FO left-aligns them like a
+   last line). The greedy breaker also dropped the first word after a
+   forced break — no start opportunity exists at the character after
+   the newline — fixed by inserting one after the forced break. Alone:
+   83.24% → **85.14%** (p21 48.3→82.8, p4 49.9→68.6; no page dropped).
+2. **Plain-formatted numeric stems restored.** 12 `<fmt-stem>` elements
+   with no MathML descendant (Table 1's 7 limit cells, Table 2/3's
+   interval counts, 6.2.4.5's 3 000/1 000) rendered empty: the walker
+   only looked for MathML inside the formatted stem. The adapter now
+   falls back to the formatted plain text (skipping the `<asciimath>`
+   metadata twin) only when there is no MathML descendant; stems whose
+   MathML sits inside `<semx>` still extract through the MathML
+   extractor (`descendant_math`). This is a content correctness fix —
+   without it p17 was 81.5% and the table values were absent from the
+   PDF.
+3. **FO table column widths.** `Table::AutoLayout` now honours explicit
+   `table.column_widths` (normalised to the available width), and
+   `GenericFlowBuilder::Tables#table_flowable` applies the flavor's
+   `table.column_widths_by_id` (XSL-FO `fo:table-column
+   proportional-column-width` weights for tables 1–6, from the golden
+   FO). Table 2/3/5 rows wrap as in the reference.
+4. **Figure composite trailing space.** `GroupFlowable#space_before`/
+   `space_after` delegate to the first/last part, so the figure
+   caption's space-after takes part in `MarginCollapse` with the next
+   heading (previously the caption's 18pt and the heading's 12pt were
+   both charged: 30pt instead of max(18,12) = 18pt, +12pt before 5.1.6).
+5. **Split budget includes the collapsed margin overlap.**
+   `Engine::Paged#place` passes `frame.remaining_height + overlap` to
+   `flowable.split`, matching `emit`'s `consume!(consumed - overlap)`:
+   `ListFlowable#do_split` had been subtracting its space-before from an
+   already-collapsed remainder, losing 8pt at a page bottom (5.1.5's
+   a) fitted but b) did not on p17). `ListFlowable#do_split` also keeps
+   the head a contiguous prefix — the last item's discarded space-after
+   could pull it into the head past an overflowing middle item.
+
+Result: 83.24% → **86.03%**, 28/28 pages. Per page: p1 59.8, p2 100,
+p3 100, p4 68.6, p5 93.0, p6 84.7, p7 100, p8 100, p9 100, p10 94.2,
+p11 81.7, p12 65.4, p13 90.1, p14 100, p15 100, p16 100, p17 93.6,
+p18 93.8, p19 84.7, p20 67.5, p21 82.8, p22 72.8, p23 97.2, p24 65.2,
+p25 99.1, p26 80.5, p27 84.2, p28 50.0. Remaining deficits are the
+out-of-scope math boxes (JEuclid alt text and formula line heights —
+the stacked-math slot heuristic is kept as the approximation), the p1
+cover typeface, the reference's p6 reversed figure-text extraction, and
+the truncated p28 reference bibliography.
+
+Tests: new `spec/arrolio/text_layout/forced_break_justification_spec.rb`,
+`spec/arrolio/formatted_stem_spec.rb`,
+`spec/arrolio/flowables/list_split_spec.rb`,
+`spec/arrolio/table_column_widths_spec.rb`, plus explicit-width cases in
+`spec/arrolio/table/auto_layout_spec.rb`. `bundle exec rspec --tag
+~e2e`: 861 examples, 0 failures; `bundle exec rubocop`: 318 files, no
+offenses.
+
+## Measurement
+
+`bundle exec rake parity:check` — 86.03% (2026-12-31, 28/28 pages).

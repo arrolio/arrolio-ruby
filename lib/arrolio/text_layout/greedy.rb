@@ -27,7 +27,17 @@ module Arrolio
           prev = opps[i - 1]
 
           if opp.forced?
-            emit_line(lines, opps, line_start, i, prev.width_before)
+            emit_line(lines, opps, line_start, i, prev.width_before, forced: true)
+            # The next line starts right after the newline character:
+            # the opportunity list has no entry at that character
+            # offset (the next one is the space after the first word),
+            # so insert the continuation's start marker here.
+            opps.insert(i + 1, BreakOpportunity.new(
+                                 run_index: opp.run_index,
+                                 char_offset: opp.char_offset + 1,
+                                 width_before: opp.width_before,
+                                 type: :start
+                               ))
             line_start = i + 1
             i += 2
             next
@@ -86,11 +96,12 @@ module Arrolio
         nil
       end
 
-      def emit_line(lines, opps, start_idx, end_idx, _line_width)
+      def emit_line(lines, opps, start_idx, end_idx, _line_width, forced: false)
         placed = build_placed_runs(opps, start_idx, end_idx)
         width_used = opps[end_idx].break_width - opps[start_idx].width_before
         lines << Line.new(placed, width: width_used,
-                                  max_width: @width, align: @align)
+                                  max_width: @width, align: @align,
+                                  forced_break: forced)
       end
 
       def emit_final_line(lines, opps, line_start)

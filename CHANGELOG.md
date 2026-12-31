@@ -4,6 +4,39 @@ All notable changes to the arrolio gem will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed — 2026-12-31 (forced-break justification, stem cells, table widths, split budget, #185)
+
+OIML r060/1 parity: 83.24% → 86.03% (28/28 pages).
+
+* Lines ended by a forced break (`<br/>`) are no longer justified:
+  `TextLayout::Line` carries a `forced_break` flag set by the greedy and
+  Knuth-Plass breakers, and `justified?` is false for such lines (XSL-FO
+  left-aligns them like a paragraph's last line). The greedy breaker
+  also no longer drops the first word after a forced break (it now
+  inserts the continuation start opportunity after the newline).
+  p21 48.3% → 82.8%, p4 49.9% → 68.6%.
+* Formatted stems with no MathML copy (simple numeric stems, e.g. the
+  table-1 limits 50 000 / 5 000 / 500 / 100 / 100 000 / 10 000 / 1 000,
+  the table-2/3 interval counts, and the 6.2.4.5 values) rendered empty.
+  `GenericAdapter` now falls back to the formatted plain text, skipping
+  the `<asciimath>` metadata twin; formatted stems with a MathML
+  descendant (wrapped in `<semx>`) still go through the MathML
+  extractor (`descendant_math`).
+* Explicit table column widths are honoured: `Table::AutoLayout`
+  normalises a table's `column_widths` to the available width, and
+  `GenericFlowBuilder` applies the flavor's `table.column_widths_by_id`
+  weights (XSL-FO `fo:table-column proportional-column-width` values)
+  per table id. The OIML flavor sets the weights for tables 1–6.
+* `GroupFlowable` delegates `space_before`/`space_after` to its first and
+  last part, so a figure's caption trailing space participates in the
+  engine's margin collapse with the following heading (previously the
+  caption space-after and the heading space-before were both charged).
+* `Engine::Paged#place` passes the collapsed margin overlap in the split
+  height budget (`remaining + overlap`), matching what `emit` consumes;
+  `ListFlowable#do_split` keeps the head a contiguous prefix (the last
+  item's discarded space-after can no longer pull it into the head past
+  an overflowing item).
+
 ### Changed — 2026-12-30 (XSL-FO line-box layout model, #185)
 
 OIML r060/1 parity: 74.59% → 83.24% (28/28 pages). Geometry is now

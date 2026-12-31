@@ -6,6 +6,36 @@ module Arrolio
     # same pattern as GenericAdapter's decomposition. The class
     # keeps build(), dispatch, and shared helpers.
     module Tables
+      # Builds the table flowable, applying the flavor's explicit
+      # column-width weights for this table id (XSL-FO
+      # fo:table-column proportional-column-width values) when
+      # configured under table.column_widths_by_id.
+      def table_flowable(table)
+        Flowables::TableFlowable.new(with_configured_column_widths(table),
+                                     style: resolve(table.style_id),
+                                     caption_runs: caption_runs_for(table),
+                                     caption_style: resolve(:figure_caption).with(align: :left),
+                                     **table_geometry)
+      end
+
+      def with_configured_column_widths(table)
+        widths = table_column_widths(table)
+        return table unless widths
+
+        Content::Table.new(header: table.header, body: table.body,
+                           column_widths: widths,
+                           style_id: table.style_id, id: table.id,
+                           caption: table.caption, footnotes: table.footnotes)
+      end
+
+      def table_column_widths(table)
+        by_id = (@rules['table'] || {})['column_widths_by_id']
+        return nil unless by_id && table.id
+
+        widths = by_id[table.id] || by_id[table.id.to_s]
+        widths&.map(&:to_f)
+      end
+
       def caption_runs_for(table)
         return nil if table.caption.nil?
 

@@ -114,7 +114,12 @@ module Arrolio
           return page_state
         end
 
-        head, tail = flowable.split(width, frame.remaining_height, context)
+        # The incoming flowable's space-before collapses with the
+        # previous space-after (see #emit): its emitted consumption is
+        # reduced by +overlap+, so the height budget for the split is
+        # the remaining height plus that overlap.
+        overlap = MarginCollapse.overlap(@prev_space_after, flowable.space_before)
+        head, tail = flowable.split(width, frame.remaining_height + overlap, context)
         if head
           emit(page_state, head, context)
           @prev_space_after = head.space_after.to_f

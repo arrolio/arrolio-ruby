@@ -25,15 +25,31 @@ module Arrolio
       end
 
       # Returns an Array of Float widths (one per column), summing
-      # to +available_width+.
+      # to +available_width+. An explicit +column_widths+ on the
+      # table (from the flavor's XSL-FO column widths) wins over the
+      # content-driven distribution: the weights are normalised to
+      # the available width.
       def compute
         return Array.new(column_count, @available_width / column_count) if column_count.zero?
+
+        explicit = @table.column_widths
+        return scale_explicit(explicit) if explicit_valid?(explicit)
 
         natural = natural_widths
         distribute(natural)
       end
 
       private
+
+      def explicit_valid?(widths)
+        widths && widths.length == column_count &&
+          widths.all?(&:positive?) && widths.sum.positive?
+      end
+
+      def scale_explicit(widths)
+        total = widths.sum.to_f
+        widths.map { |w| w * @available_width / total }
+      end
 
       def column_count
         [@table.column_count, @grid.column_count].max
