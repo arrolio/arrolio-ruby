@@ -49,3 +49,7 @@ This depends on the two-pass architecture (TODO 39).
 ## Implementation
 
 `lib/arrolio/content/index_entry.rb` (55 lines) — `IndexEntry` value object with term, page_numbers (deduplicated/sorted), see_also. `first_letter` for alphabetical grouping. `page_numbers_str` formatting. 4 specs. `CrossReferenceRegistry` provides two-pass foundation. Adapter extraction from <index> elements + FlowBuilder rendering are future work.
+
+## Shipped (2026-12-31)
+
+Shipped adapter <index-term> extraction, FlowContext index registry, engine page recording, alphabetical index section with dot leaders + see-also.

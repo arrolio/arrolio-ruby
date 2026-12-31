@@ -149,12 +149,25 @@ module Arrolio
           current = fingerprint
           next if current == @fingerprint
 
+          current = stable_fingerprint(current)
           @fingerprint = current
           render_document
           broadcast
         end
       rescue IOError, Errno::ENOENT
         nil
+      end
+
+      # Wait until a changing file has settled before rendering, so a
+      # read that lands mid-write does not publish a transient error.
+      def stable_fingerprint(current)
+        loop do
+          sleep 0.05
+          settled = fingerprint
+          return settled if settled == current
+
+          current = settled
+        end
       end
 
       def broadcast

@@ -8,7 +8,8 @@ module Arrolio
 
     def self.render(xml, io:, flavor_dir:, input_path: nil,
                     extra_image_dirs: [], logo_path: nil, metadata: {},
-                    strict: false, context: nil)
+                    strict: false, context: nil, conformance: nil,
+                    signature: nil)
       new(
         flavor_dir: flavor_dir,
         input_path: input_path,
@@ -16,7 +17,8 @@ module Arrolio
         logo_path: logo_path,
         strict: strict,
         context: context
-      ).render(xml, io: io, metadata: metadata)
+      ).render(xml, io: io, metadata: metadata, conformance: conformance,
+                    signature: signature)
     end
 
     # Runs the layout pass and returns the typed Paged Stream Model.
@@ -52,7 +54,7 @@ module Arrolio
     # Renders +source+ — XML text, or a Content::Document already parsed by
     # #parse (deep-frozen and shareable, so one main-Ractor parse can feed
     # every worker Ractor of an Arrolio::Parallel fan-out).
-    def render(source, io:, metadata: {})
+    def render(source, io:, metadata: {}, conformance: nil, signature: nil)
       pages, engine, document_metadata = layout_pages(source, metadata: metadata)
 
       Renderer::Pdf.new.render(
@@ -62,7 +64,10 @@ module Arrolio
         metadata: document_metadata,
         font_paths: resolved_font_paths_for_renderer,
         context: engine.context,
-        layout_spec: @layout_spec
+        layout_spec: @layout_spec,
+        conformance: conformance,
+        form_fields: document_form_fields,
+        signature_config: signature_config(signature)
       )
     end
 
@@ -87,6 +92,7 @@ module Arrolio
 
     def layout_pages(source, metadata: {})
       document = source.is_a?(Content::Document) ? source : adapter.convert(source)
+      @document_for_render = document
       document_metadata = document.metadata.merge(metadata.transform_keys(&:to_sym))
       register_fonts
 
@@ -103,6 +109,18 @@ module Arrolio
       pages = engine.layout
       populate_toc(pages, engine.context)
       [pages, engine, document_metadata]
+    end
+
+    def signature_config(signature)
+      return nil if signature.nil?
+      return signature if signature.is_a?(Renderer::SignatureConfig)
+      return Renderer::SignatureConfig.new(**signature.transform_keys(&:to_sym)) if signature.is_a?(Hash)
+
+      raise RenderError, "unsupported signature config #{signature.class}"
+    end
+
+    def document_form_fields
+      @document_for_render ? @document_for_render.form_fields : []
     end
 
     def psm_document_info(metadata)

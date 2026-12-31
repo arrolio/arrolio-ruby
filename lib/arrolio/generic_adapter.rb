@@ -24,6 +24,9 @@ module Arrolio
     autoload :MetadataExtraction, 'arrolio/generic_adapter/metadata_extraction'
     autoload :DocumentExtraction, 'arrolio/generic_adapter/document_extraction'
     autoload :FootnoteExtraction, 'arrolio/generic_adapter/footnote_extraction'
+    autoload :FormFieldExtraction, 'arrolio/generic_adapter/form_field_extraction'
+    autoload :IndexTermExtraction, 'arrolio/generic_adapter/index_term_extraction'
+    autoload :ShrinkToFitExtraction, 'arrolio/generic_adapter/shrink_to_fit_extraction'
 
     include FootnoteExtraction
     include InlineRunCollection
@@ -31,6 +34,9 @@ module Arrolio
     include ListConversion
     include MetadataExtraction
     include DocumentExtraction
+    include FormFieldExtraction
+    include IndexTermExtraction
+    include ShrinkToFitExtraction
 
     autoload :TableConversion, 'arrolio/generic_adapter/table_conversion'
 
@@ -73,7 +79,9 @@ module Arrolio
       'tab_inline' => 'tab',
       'break_inline' => 'br',
       'link_inline' => 'link',
-      'link_target_attribute' => 'target'
+      'link_target_attribute' => 'target',
+      'form_field' => 'form-field',
+      'index_term' => 'index-term'
     }.freeze
 
     # Maps content_type (declared in rules.element_mapping) to a
@@ -89,7 +97,8 @@ module Arrolio
       'term' => :convert_term,
       'note' => :convert_note,
       'example' => :convert_example,
-      'preformatted' => :convert_preformatted
+      'preformatted' => :convert_preformatted,
+      'shrink_to_fit' => :convert_shrink_to_fit
     }.freeze
 
     # Heading text skips the empty source xref twin and its label;
@@ -119,7 +128,8 @@ module Arrolio
         bibliography: extract_bibliography(root),
         cover: extract_cover(root),
         footnotes: extract_footnotes(root),
-        title_block: extract_title_block(root)
+        title_block: extract_title_block(root),
+        form_fields: extract_form_fields(root)
       )
     end
 
@@ -180,6 +190,11 @@ module Arrolio
 
       each_direct_child(parent) do |child|
         next if skip.include?(child.name)
+
+        if child.name == selector('index_term')
+          children << convert_index_term(child)
+          next
+        end
 
         type = mapping[child.name]&.dig('content_type')
         next if type.nil?

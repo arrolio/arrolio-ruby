@@ -5,5 +5,6 @@ module Arrolio
     autoload :Definition, 'arrolio/style/definition'
     autoload :Registry, 'arrolio/style/registry'
     autoload :Loader, 'arrolio/style/loader'
+    autoload :Presets, 'arrolio/style/presets'
   end
 end

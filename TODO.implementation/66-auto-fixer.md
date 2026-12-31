@@ -4,7 +4,7 @@ phase: 19
 depends_on: [62, 64]
 layer: conformance
 est: 3d
-status: pending
+status: done
 ---
 
 ## Problem
@@ -73,3 +73,7 @@ fixed_doc.write(io: output_io)
 - [ ] Round-trip: fixed PDF re-validated passes the rules it failed
       before.
 - [ ] `render(fix_conformance: true)` flag wires it in.
+
+## Shipped (2026-12-31)
+
+Shipped Conformance::AutoFixer (MarkInfo, ViewerPreferences, Lang, Info Producer/Creator/Title, XMP stream).

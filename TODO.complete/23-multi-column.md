@@ -32,3 +32,7 @@ In Engine::Paged when emitting into a multi-column region:
 ## Implementation
 
 `lib/arrolio/column_set.rb` (64 lines) — `ColumnSet` value object. `column_width`, `column_x(index)`, `each_column` iterator. Supports N columns with configurable gap. `single_column?` predicate. 4 specs. Full engine integration (content flowing between columns) is future work.
+
+## Shipped (2026-12-31)
+
+Engine integration shipped: PageTemplate columns/column_gap/width/rule/balance, ColumnSet, Engine::Paged multi-column frames + last-page balancing, renderer column rules.

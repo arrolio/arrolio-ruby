@@ -50,3 +50,7 @@ Priority is P3 — forms are rare in OIML documents.
 ## Implementation
 
 `lib/arrolio/content/form_field.rb` (48 lines) — `FormField` value object with type (:text/:checkbox/:radio/:signature), name, value, page_number, geometry (x, y, width, height). `text?`, `checkbox?`, `radio?` predicates. 2 specs. Renderer AcroForm post-processing is future work.
+
+## Shipped (2026-12-31)
+
+Shipped adapter <form-field> extraction, Content::Document#form_fields, eikogram-pdf AcroForm widgets (text/checkbox/choice/radio/signature).

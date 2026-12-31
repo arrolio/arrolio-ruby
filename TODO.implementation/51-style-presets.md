@@ -4,7 +4,7 @@ phase: 16
 depends_on: [04]
 layer: composer
 est: 1d
-status: pending
+status: done
 ---
 
 ## Problem
@@ -42,3 +42,7 @@ Each preset is a `LayoutSpec.build { ... }` block, returned by
 - [ ] Each preset renders a sample document end-to-end.
 - [ ] Presets can be subclassed/extended.
 - [ ] Specs cover loading + structure of each preset.
+
+## Shipped (2026-12-31)
+
+Shipped Style::Presets for :technical_report, :book, :article with deep-merge overrides.

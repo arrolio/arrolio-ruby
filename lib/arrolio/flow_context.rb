@@ -7,7 +7,7 @@ module Arrolio
   # citation table, and the LayoutSpec for style resolution.
   class FlowContext
     attr_accessor :page_number, :page_count, :renderer
-    attr_reader :layout_spec, :citations, :heading_entries
+    attr_reader :layout_spec, :citations, :heading_entries, :index_terms
 
     def initialize(layout_spec:, page_number: 1, page_count: nil)
       @layout_spec = layout_spec
@@ -15,6 +15,24 @@ module Arrolio
       @page_count = page_count
       @citations = {}
       @heading_entries = []
+      @index_terms = {}
+    end
+
+    def record_index_term(term:, page_number:, see_also: [])
+      key = term.to_s
+      entry = (@index_terms[key] ||= { pages: [], see_also: [] })
+      entry[:pages] << page_number.to_i unless entry[:pages].include?(page_number.to_i)
+      entry[:see_also] |= Array(see_also).map(&:to_s)
+    end
+
+    def index_entries
+      @index_terms.keys.sort_by { |term| term.downcase }.map do |term|
+        entry = @index_terms[term]
+        Content::IndexEntry.new(
+          term: term, page_numbers: entry[:pages].sort,
+          see_also: entry[:see_also]
+        )
+      end
     end
 
     def citation_for(ref_id)

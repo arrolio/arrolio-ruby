@@ -2,12 +2,22 @@
 
 require 'arrolio'
 
-input = ARGV[0]
-output = ARGV[1] || 'out.pdf'
-flavor_dir = ARGV[2] || ENV.fetch('ARROLIO_FLAVOR_DIR', nil)
+args = ARGV.dup
+conformance = nil
+if (idx = args.index('--conformance'))
+  conformance = args[idx + 1]
+  args.slice!(idx, 2)
+elsif (arg = args.find { |a| a.start_with?('--conformance=') })
+  conformance = arg.split('=', 2).last
+  args.delete(arg)
+end
+
+input = args[0]
+output = args[1] || 'out.pdf'
+flavor_dir = args[2] || ENV.fetch('ARROLIO_FLAVOR_DIR', nil)
 
 unless input && File.exist?(input)
-  warn 'usage: arrolio2pdf <input.xml> [output.pdf] [flavor_dir]'
+  warn 'usage: arrolio2pdf <input.xml> [output.pdf] [flavor_dir] [--conformance PROFILE]'
   warn '       (or set ARROLIO_FLAVOR_DIR env var)'
   exit 2
 end
@@ -23,6 +33,7 @@ Arrolio::ConfigDrivenPipeline.render(
   xml,
   io: output,
   flavor_dir: File.expand_path(flavor_dir),
-  input_path: File.expand_path(input)
+  input_path: File.expand_path(input),
+  conformance: conformance
 )
 puts "wrote #{output} (#{File.size(output)} bytes)"

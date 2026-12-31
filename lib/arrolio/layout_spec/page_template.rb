@@ -11,17 +11,53 @@ module Arrolio
       A4 = [595.276, 841.89].freeze
 
       attr_reader :name, :page_size, :margins, :region_extents, :regions,
-                  :character_grid
+                  :character_grid, :columns, :column_gap, :column_width,
+                  :column_rule, :column_balance
 
       def initialize(name:, page_size: LETTER, margins: 72, region_extents: {},
-                     character_grid: nil)
+                     character_grid: nil, columns: 1, column_gap: 0.0,
+                     column_width: nil, column_rule: nil, column_balance: true)
         @name = name.to_sym
         @page_size = resolve_page_size(page_size)
         @margins = normalise_margins(margins)
         @region_extents = default_region_extents.merge(region_extents.to_h)
         @character_grid = character_grid&.freeze
+        @columns = [columns.to_i, 1].max
+        @column_gap = column_gap.to_f
+        @column_width = column_width&.to_f
+        @column_rule = column_rule&.freeze
+        @column_balance = column_balance ? true : false
         @regions = compute_regions.freeze
         freeze
+      end
+
+      def multi_column?
+        @columns > 1
+      end
+
+      def column_set
+        ColumnSet.new(column_count: @columns, gap: @column_gap,
+                      total_width: body_region.width,
+                      total_height: body_region.height)
+      end
+
+      # Width of one column: explicit width when configured, otherwise
+      # (body width - gaps) / count via ColumnSet.
+      def resolved_column_width
+        return @column_width if @column_width&.positive?
+
+        column_set.column_width
+      end
+
+      # X coordinate of a column's left edge on the page.
+      def column_x(index)
+        body_region.x + default_column_x(index)
+      end
+
+      def default_column_x(index)
+        return 0.0 if @columns <= 1
+
+        index * (resolved_column_width + @column_gap)
       end
 
       def body_region
@@ -46,13 +82,19 @@ module Arrolio
           page_size == other.page_size &&
           margins == other.margins &&
           region_extents == other.region_extents &&
-          character_grid == other.character_grid
+          character_grid == other.character_grid &&
+          columns == other.columns &&
+          column_gap == other.column_gap &&
+          column_width == other.column_width &&
+          column_rule == other.column_rule &&
+          column_balance == other.column_balance
       end
 
       alias eql? ==
 
       def hash
-        [self.class, name, page_size, margins, region_extents, character_grid].hash
+        [self.class, name, page_size, margins, region_extents, character_grid,
+         columns, column_gap, column_width, column_rule, column_balance].hash
       end
 
       private

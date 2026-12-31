@@ -134,6 +134,32 @@ module Arrolio
         LayoutSpec::Loader.parse_length(value)
       end
 
+      def append_index(document, flowables)
+        terms = collect_index_terms(document.sections)
+        return if terms.empty?
+
+        config = @rules['index'] || {}
+        heading_style = resolve((config['heading_style'] || :heading_1).to_sym)
+        entry_style = resolve((config['entry_style'] || :index_entry).to_sym)
+        flowables << Flowables::PageBreak.new if config.fetch('page_break_before', false)
+        flowables << Flowables::IndexSectionFlowable.new(
+          terms: terms, heading_text: config['heading'] || 'Index',
+          heading_style: heading_style, entry_style: entry_style
+        )
+      end
+
+      def collect_index_terms(nodes, found = [])
+        Array(nodes).each do |node|
+          case node
+          when Content::IndexEntry
+            found << node.term
+          when Content::Section
+            collect_index_terms(node.children, found)
+          end
+        end
+        found.uniq
+      end
+
       def append_endnotes(document, flowables)
         return if document.footnotes.empty?
         return unless @rules['endnotes']

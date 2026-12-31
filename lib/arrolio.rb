@@ -48,6 +48,7 @@ module Arrolio
   autoload :Frontend, 'arrolio/frontend'
   autoload :Renderer, 'arrolio/renderer'
   autoload :Harness, 'arrolio/harness'
+  autoload :Conformance, 'arrolio/conformance'
   autoload :Flavor, 'arrolio/flavor'
   autoload :AssetResolver, 'arrolio/asset_resolver'
   autoload :GenericAdapter, 'arrolio/generic_adapter'
@@ -64,6 +65,11 @@ module Arrolio
   autoload :Hyphenation, 'arrolio/hyphenation'
   autoload :SvgText, 'arrolio/svg_text'
   autoload :Serve, 'arrolio/serve'
+
+  # High-level compose facade (see Composer).
+  def self.compose(target = nil, io: nil, **options, &block)
+    Composer.new(target, io: io, **options).compose(&block)
+  end
 end
 
 # Resolve the autoload tree and native extension on the Ractor that requires

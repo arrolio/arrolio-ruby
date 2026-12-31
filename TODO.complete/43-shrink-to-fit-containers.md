@@ -50,3 +50,7 @@ is resolved.
 ## Implementation
 
 `lib/arrolio/layout_spec/scale_length.rb` (33 lines) — `ScaleLength` value object wrapping a base_value with scale_factor. `resolved` returns the scaled value. `with_scale(factor)` creates a new scaled instance. Foundation for shrink-to-fit iterative layout. 5 specs. Full ShrinkToFitContainer flowable is future work.
+
+## Shipped (2026-12-31)
+
+Shipped Content::ShrinkToFit + Flowables::ShrinkToFitFlowable + renderer :scaled_group with split-to-remaining-height.
