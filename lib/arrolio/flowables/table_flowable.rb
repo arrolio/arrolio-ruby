@@ -278,6 +278,7 @@ module Arrolio
 
       def render_cell(cell, x, y, w, h, boxes, header: false)
         style = cell_style(header: header)
+        style = inherit_writing_mode(style)
         style = style.with(align: cell.align) if cell.align
         runs = cell_paragraph_runs(cell, style)
         unless runs.empty?
@@ -291,6 +292,13 @@ module Arrolio
         stroke = header ? 0.7 : 0.5
         boxes << Output::PlacedBox.rect(x: x, y: y, width: w, height: h,
                                         stroke_width: stroke, stroke_color: 'black')
+      end
+
+      def inherit_writing_mode(style)
+        mode = @style.writing_mode
+        return style if mode == WritingMode::LR_TB
+
+        style.with(writing_mode: mode, text_orientation: @style.text_orientation)
       end
 
       # Vertical placement of cell content. Default (and :top) hugs

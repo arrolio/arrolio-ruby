@@ -105,7 +105,8 @@ module Arrolio
         rules: @flow_rules,
         asset_resolver: resolver
       ).build(document)
-      engine = Engine::Paged.new(layout_spec: @layout_spec, flowables: flowables)
+      engine = Engine::Paged.new(layout_spec: @layout_spec, flowables: flowables,
+                                 annotations: document.annotations)
       pages = engine.layout
       populate_toc(pages, engine.context)
       [pages, engine, document_metadata]

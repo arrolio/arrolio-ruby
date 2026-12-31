@@ -121,6 +121,8 @@ module Arrolio
 
       def build_template(name, attrs)
         columns = build_columns(attrs['columns'])
+        writing_mode = attrs['writing_mode'] ||
+                       (attrs['furniture'].is_a?(Hash) && attrs['furniture']['writing_mode'])
         PageTemplate.new(
           name: name,
           page_size: attrs['page_size'] || PageTemplate::LETTER,
@@ -129,8 +131,38 @@ module Arrolio
           character_grid: build_character_grid(attrs['character_grid']),
           columns: columns[:count], column_gap: columns[:gap],
           column_width: columns[:width], column_rule: columns[:rule],
-          column_balance: columns[:balance]
+          column_balance: columns[:balance],
+          writing_mode: writing_mode || WritingMode::DEFAULT,
+          furniture: build_furniture(attrs['furniture'])
         )
+      end
+
+      def build_furniture(hash)
+        return nil unless hash.is_a?(Hash)
+
+        hash.each_with_object({}) do |(key, value), out|
+          out[key.to_s] = build_furniture_part(key.to_s, value)
+        end.freeze
+      end
+
+      def build_furniture_part(key, value)
+        return value unless value.is_a?(Hash)
+
+        value.each_with_object({}) do |(item_key, item_value), out|
+          out[item_key.to_s] = build_furniture_value(key, item_key.to_s, item_value)
+        end
+      end
+
+      def build_furniture_value(part, key, value)
+        case [part, key]
+        when ['frame', 'inset'], ['frame', 'gap'],
+             ['column_rules', 'inset']
+          parse_length(value)
+        when ['colophon', 'rect']
+          value.is_a?(Array) ? value.map { |item| parse_length(item) } : value
+        else
+          value
+        end
       end
 
       def build_columns(spec)

@@ -6,9 +6,10 @@ module Arrolio
     class Paged
       attr_reader :layout_spec, :flowables, :pages, :context
 
-      def initialize(layout_spec:, flowables:)
+      def initialize(layout_spec:, flowables:, annotations: [])
         @layout_spec = layout_spec
         @flowables = flowables
+        @annotations = Array(annotations)
         @pages = []
       end
 
@@ -413,6 +414,30 @@ module Arrolio
           )
         end
         @pages.replace(built)
+        apply_annotations
+      end
+
+      def apply_annotations
+        return if @annotations.empty?
+
+        placed = AnnotationPlacer.new(layout_spec: @layout_spec, pages: @pages,
+                                      annotations: @annotations).place
+        return if placed.empty?
+
+        @pages.replace(@pages.map do |page|
+          annotations = placed[page.number]
+          next page if annotations.nil? || annotations.empty?
+
+          Output::Page.new(
+            number: page.number, template_name: page.template_name,
+            template_role: page.template_role, page_size: page.page_size,
+            regions: page.regions, static_regions: page.static_regions,
+            header_text: page.header_text, footer_text: page.footer_text,
+            header_align: page.header_align, footer_align: page.footer_align,
+            footnotes: page.footnotes, title_text: page.title_text,
+            annotations: annotations
+          )
+        end)
       end
 
       def format_text(template_text, current, _total)

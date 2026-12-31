@@ -81,6 +81,8 @@ module Arrolio
           cover_rotated_entry(entry, document)
         when 'rule'
           cover_rule_entry(entry)
+        when 'image'
+          cover_image_entry(entry, document)
         end
       end
 
@@ -109,6 +111,78 @@ module Arrolio
           stroke_width: entry.fetch('stroke_width', 0.5).to_f,
           stroke_color: entry.fetch('stroke_color', 'black')
         )
+      end
+
+      def cover_image_entry(entry, document)
+        source = entry['source'] || entry['src']
+        if source.nil?
+          raise LayoutSpecError.new('cover image entry requires a source path',
+                                    spec_field: :cover_content)
+        end
+
+        resolved = asset_resolver.resolve(interpolate(source.to_s, document))
+        if entry.key?('top') || entry.key?('left')
+          positioned_cover_image(entry, resolved)
+        else
+          flow_cover_image(entry, resolved)
+        end
+      end
+
+      def positioned_cover_image(entry, resolved)
+        Flowables::PositionedImage.new(
+          src: resolved,
+          top: cover_length(entry.fetch('top', 0)),
+          left: cover_length(entry.fetch('left', 0)),
+          width: required_cover_length(entry, 'width'),
+          height: required_cover_length(entry, 'height'),
+          alt: entry['alt']
+        )
+      end
+
+      def flow_cover_image(entry, resolved)
+        natural_width = if entry.key?('natural_width')
+  cover_length(entry['natural_width'])
+else
+  cover_svg_dimension(
+resolved, 'width'
+)
+end
+        natural_height = if entry.key?('natural_height')
+  cover_length(entry['natural_height'])
+else
+  cover_svg_dimension(
+resolved, 'height'
+)
+end
+        natural_width ||= 400.0
+        natural_height ||= 300.0
+        display_width = entry.key?('width') ? cover_length(entry['width']) : natural_width
+        style = entry['style'] ? resolve(entry['style']) : resolve(:body)
+        Flowables::ImageFlowable.new(
+          resolved,
+          natural_width: natural_width,
+          natural_height: natural_height,
+          display_width: display_width,
+          alt: entry['alt'],
+          style: style
+        )
+      end
+
+      def required_cover_length(entry, key)
+        value = entry[key]
+        if value.nil?
+          raise LayoutSpecError.new("cover image entry requires #{key}",
+                                    spec_field: :cover_content)
+        end
+
+        cover_length(value)
+      end
+
+      def cover_svg_dimension(source, name)
+        return nil unless source && File.exist?(source) && source.match?(/\.svg\z/i)
+
+        value = File.read(source)[/(?:#{name})=["']([\d.]+)/, 1]
+        value && (value.to_f * LayoutSpec::Loader::PX_TO_PT)
       end
 
       # An entry with absolute coordinates (+top+/+left+) is wrapped

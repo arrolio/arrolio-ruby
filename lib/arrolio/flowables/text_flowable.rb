@@ -22,13 +22,17 @@ module Arrolio
         @anchor_id = anchor_id
       end
 
-      def height(width, _context = nil)
+      def height(width, context = nil)
+        return vertical_flowable.height(width, context) if vertical_writing?
+
         effective_width = width - @hanging_indent
         laid = laid_out(effective_width)
         line_metrics(laid).last.sum + space_before + space_after
       end
 
-      def emit(x, y, width, _context = nil)
+      def emit(x, y, width, context = nil)
+        return vertical_flowable.emit(x, y, width, context) if vertical_writing?
+
         effective_width = width - @hanging_indent
         lines = laid_out(effective_width)
         ascents, heights = line_metrics(lines)
@@ -40,7 +44,8 @@ module Arrolio
         box = Output::PlacedBox.text(
           x: x, y: text_y - text_height,
           width: width, height: text_height,
-          lines: lines, line_height: line_height, style: @style,
+          lines: display_lines(lines), line_height: line_height,
+          style: layout_style,
           hanging_indent: @hanging_indent, line_heights: heights,
           line_ascents: ascents,
           anchor_id: @anchor_id, role: structure_role
@@ -49,14 +54,16 @@ module Arrolio
       end
 
       def splittable?
-        true
+        !vertical_writing?
       end
 
       # Widows for keep-with-next predecessors: how many lines must
       # follow when the paragraph starts after a kept block — the
       # orphans count (at least 2 under the XSL-FO defaults), capped
       # by the paragraph's own line count.
-      def min_keep_height(width, _context = nil)
+      def min_keep_height(width, context = nil)
+        return vertical_flowable.height(width, context) if vertical_writing?
+
         laid = laid_out(width - @hanging_indent)
         kept = orphans_count.clamp(1, [laid.length, 1].max)
         line_metrics(laid).last.first(kept).sum + space_before
@@ -116,7 +123,7 @@ module Arrolio
       end
 
       def laid_out(width)
-        case @style.line_break
+        case layout_style.line_break
         when :knuth_plass
           layout_knuth_plass(width)
         else
@@ -127,15 +134,66 @@ module Arrolio
       def layout_greedy(width)
         TextLayout::Greedy.new(@runs, measurer: @measurer,
                                       width: width,
-                                      align: @style.align).layout
+                                      align: layout_style.align).layout
       end
 
       def layout_knuth_plass(width)
         items = TextLayout::KnuthPlass::ItemBuilder.new(@runs, measurer: @measurer).build
         TextLayout::KnuthPlass::Breaker.new(
           items: items, line_widths: [width], runs: @runs,
-          measurer: @measurer, align: @style.align
+          measurer: @measurer, align: layout_style.align
         ).layout
+      end
+
+      def vertical_writing?
+        WritingMode::VERTICAL.include?(@style.writing_mode)
+      end
+
+      def rtl_writing?
+        @style.writing_mode == WritingMode::RL_TB
+      end
+
+      def layout_style
+        return @style unless rtl_writing? && @style.align == :left
+
+        @style.with(align: :right)
+      end
+
+      def vertical_flowable
+        VerticalTextFlowable.new(@runs, style: @style, measurer: @measurer,
+                                        anchor_id: @anchor_id)
+      end
+
+      # RTL paragraph text is reversed for display via TextDirection when
+      # its script is RTL; the line geometry (widths, alignment) was
+      # already computed by the breaker on the logical text.
+      def display_lines(lines)
+        return lines unless rtl_writing?
+
+        lines.map { |line| reverse_rtl_line(line) }
+      end
+
+      def reverse_rtl_line(line)
+        placed = line.placed_runs.map do |item|
+          run = item.run
+          next item unless TextDirection.detect(run.text) == TextDirection::RTL
+
+          reversed = InlineRun.new(
+            TextDirection.reverse_for_rtl(run.text), style: run.style,
+                                                     baseline_shift: run.baseline_shift,
+                                                     font_size_scale: run.font_size_scale, href: run.href,
+                                                     fraction_part: run.fraction_part, overline: run.overline,
+                                                     radical: run.radical, math: run.math?
+          )
+          TextLayout::Line::PlacedRun.new(
+            run: reversed, x_offset: item.x_offset,
+            chunk_widths: [item.chunk_widths.to_a.sum]
+          )
+        end
+        TextLayout::Line.new(placed, width: line.width,
+                                     max_width: line.max_width,
+                                     align: line.align,
+                                     forced_break: line.forced_break?)
       end
 
       def line_height

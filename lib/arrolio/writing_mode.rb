@@ -13,9 +13,11 @@ module Arrolio
     LR_TB = :lr_tb
     RL_TB = :rl_tb
     TB_RL = :tb_rl
+    TB_LR = :tb_lr
     DEFAULT = LR_TB
 
-    ALL = [LR_TB, RL_TB, TB_RL].freeze
+    ALL = [LR_TB, RL_TB, TB_RL, TB_LR].freeze
+    VERTICAL = [TB_RL, TB_LR].freeze
 
     attr_reader :mode
 
@@ -25,7 +27,7 @@ module Arrolio
     end
 
     def vertical?
-      @mode == TB_RL
+      VERTICAL.include?(@mode)
     end
 
     def rtl?
@@ -33,7 +35,7 @@ module Arrolio
     end
 
     def ltr?
-      @mode == LR_TB
+      @mode == LR_TB || @mode == TB_LR
     end
 
     # Returns the inline progression direction as a 2D vector.
@@ -42,7 +44,7 @@ module Arrolio
       case @mode
       when LR_TB then [1, 0]
       when RL_TB then [-1, 0]
-      when TB_RL then [0, 1]
+      when TB_RL, TB_LR then [0, 1]
       end
     end
 
@@ -51,6 +53,7 @@ module Arrolio
       case @mode
       when LR_TB, RL_TB then [0, -1]
       when TB_RL then [-1, 0]
+      when TB_LR then [1, 0]
       end
     end
 
@@ -65,9 +68,10 @@ module Arrolio
 
     def self.parse(value)
       case value.to_s.downcase.tr('-', '_')
-      when 'lr_tb', 'lrtb' then new(LR_TB)
-      when 'rl_tb', 'rltb' then new(RL_TB)
-      when 'tb_rl', 'tbrl' then new(TB_RL)
+      when 'lr_tb', 'lrtb', 'horizontal_tb', 'horizontal-tb' then new(LR_TB)
+      when 'rl_tb', 'rltb', 'rl', 'rtl' then new(RL_TB)
+      when 'tb_rl', 'tbrl', 'vertical_rl', 'vertical-rl', 'tb' then new(TB_RL)
+      when 'tb_lr', 'tblr', 'vertical_lr', 'vertical-lr' then new(TB_LR)
       else new(DEFAULT)
       end
     end

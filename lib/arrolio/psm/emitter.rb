@@ -53,6 +53,7 @@ module Arrolio
         footnote_region = build_footnote_region(page, height, diagnostics, anchors,
                                                 annotations, layout_spec)
         regions << footnote_region if footnote_region
+        record_page_annotations(page, height, anchors, annotations, regions)
         Page.new(
           id: "pg#{page.number}",
           number: page.number.to_i,
@@ -152,6 +153,7 @@ module Arrolio
         when :line then build_line_path(box, id, page_height)
         when :image then build_image(box, id, page_height)
         when :rotated_text then build_rotated_text(box, id, page_height)
+        when :vertical_text then build_vertical_text(box, id, page_number, page_height, anchors)
         else
           diagnostics << Diagnostic.new(
             code: 'ARO-PSM-003',
@@ -242,9 +244,18 @@ module Arrolio
                   end
         TextRun.new(
           id: id, font: font, font_size: size, text: text, advances: advances,
-          offsets: offsets, direction: 'ltr', orientation: 'upright',
+          offsets: offsets, direction: run_direction(style),
+          orientation: 'upright',
           style: style_from_definition(style), decorations: decorations
         )
+      end
+
+      def run_direction(style)
+        mode = style.writing_mode
+        return 'rtl' if mode == WritingMode::RL_TB
+        return 'ttb' if WritingMode::VERTICAL.include?(mode)
+
+        'ltr'
       end
 
       def build_rect_path(box, id, page_height)
@@ -313,6 +324,93 @@ module Arrolio
           rect: rect_from_bottom(box.x, box.y, box.width, box.height, page_height),
           lines: [line],
           style: style_hash
+        )
+      end
+
+      def record_page_annotations(page, page_height, anchors, annotations, regions)
+        page.annotations.each do |annotation|
+          anchor_id = annotation_anchor_id(annotation)
+          box_id = anchor_box_id(anchors, page.number, annotation.anchor_id, regions)
+          range = annotation.base_range || [0, 0]
+          anchors << Anchor.new(
+            id: anchor_id,
+            source: AnchorSource.new(node: annotation.anchor_id.to_s,
+                                     offset_range: range),
+            page: page.number, box_id: box_id, glyph_range: range,
+            kind: 'annotation'
+          )
+          annotations << PlacedAnnotation.new(
+            annotation: annotation.annotation_id, kind: annotation.kind,
+            layer: annotation.layer, anchor: anchor_id,
+            base_range: annotation.base_range, lane: annotation.lane.to_s,
+            rect: rect_from_bottom(annotation.x, annotation.y,
+                                   annotation.width, annotation.height, page_height),
+            orientation: annotation.orientation.to_s, continuation: false
+          )
+        end
+      end
+
+      def annotation_anchor_id(annotation)
+        safe = annotation.annotation_id.to_s.gsub(/[^A-Za-z0-9_-]/, '-')
+        "anchor-ann-#{safe}"
+      end
+
+      def anchor_box_id(anchors, page_number, node, regions)
+        existing = anchors.find do |anchor|
+          anchor.page == page_number && anchor.source.node == node.to_s
+        end
+        return existing.box_id if existing
+
+        regions.each do |region|
+          return region.items.first.id unless region.items.empty?
+        end
+        "pg#{page_number}-body-b0"
+      end
+
+      def build_vertical_text(box, id, page_number, page_height, anchors)
+        data = box.data
+        style = data[:style]
+        columns = Array(data[:columns])
+        column_width = data[:column_width].to_f
+        measurer = GlyphMeasurer.new(font_name: style.font_name)
+        psm_lines = columns.each_with_index.map do |column, column_index|
+          build_vertical_line(column, id, column_index, page_number, page_height,
+                              style, measurer, column_width)
+        end
+        record_text_anchor(anchors, data[:anchor_id], id, page_number, psm_lines)
+        TextBlock.new(
+          id: id,
+          rect: rect_from_bottom(box.x, box.y, box.width, box.height, page_height),
+          lines: psm_lines,
+          style: style_from_definition(style)
+        )
+      end
+
+      def build_vertical_line(column, id, column_index, _page_number, page_height,
+                              style, measurer, column_width)
+        runs = Array(column[:items]).each_with_index.map do |item, run_index|
+          build_vertical_run(item, "#{id}-c#{column_index}-r#{run_index}",
+                             style, measurer)
+        end
+        top_y = page_height - column[:top].to_f
+        Line.new(
+          id: "#{id}-l#{column_index}",
+          baseline: Point.new(x: column[:x].to_f, y: top_y),
+          extent: Size.new(width: column_width, height: column[:height].to_f),
+          items: runs, align: 'left'
+        )
+      end
+
+      def build_vertical_run(item, id, style, measurer)
+        size = item[:size].to_f
+        text = item[:text].to_s
+        orientation = item[:orientation] == :rotated ? 'rotated' : 'upright'
+        advances = text.each_char.map { |char| measurer.advance_width(char, font_size: size) }
+        TextRun.new(
+          id: id, font: style.font_name.to_s, font_size: size, text: text,
+          advances: advances, offsets: nil, direction: 'ttb',
+          orientation: orientation,
+          style: style_from_definition(style), decorations: nil
         )
       end
 

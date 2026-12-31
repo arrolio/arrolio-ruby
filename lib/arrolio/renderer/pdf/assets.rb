@@ -9,7 +9,7 @@ module Arrolio
         def register_logo(path)
           return nil unless path
 
-          @document.images.add(path)
+          add_image_file(path)
         rescue StandardError => e
           Arrolio::Logger.warn "logo load failed: #{e.class}: #{e.message[0, 80]}"
           nil
@@ -21,10 +21,16 @@ module Arrolio
           resolved = resolve_image_path(path)
           return nil unless resolved
 
-          @images[path] = @document.images.add(resolved)
+          @images[path] = add_image_file(resolved)
         rescue StandardError => e
           Arrolio::Logger.warn "register_image failed for #{path}: #{e.class}: #{e.message[0, 80]}"
           nil
+        end
+
+        def add_image_file(path)
+          name = @document.images.add(path)
+          PngStream.populate(@document.images[name], path)
+          name
         end
 
         # Eikogram::Pdf supports JPEG, PNG, and PDF — not SVG. If +path+ is

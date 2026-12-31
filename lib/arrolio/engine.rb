@@ -6,5 +6,6 @@ module Arrolio
     autoload :Paged, 'arrolio/engine/paged'
     autoload :MarginCollapse, 'arrolio/engine/margin_collapse'
     autoload :CrossReferenceRegistry, 'arrolio/engine/cross_reference_registry'
+    autoload :AnnotationPlacer, 'arrolio/engine/annotation_placer'
   end
 end
