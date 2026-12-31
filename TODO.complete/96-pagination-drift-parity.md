@@ -856,6 +856,97 @@ not `2 × cell_padding`); new
 --tag ~e2e`: 863 examples, 0 failures; `bundle exec rubocop`: 319
 files, no offenses.
 
+## Shipped (2026-12-31): FO cover layout, styled font descriptors, mailto autolinks — 91.29%
+
+Four root-cause fixes, one generic cover-layout capability set.
+
+1. **Cover page transcribed from the golden cover FO.** The OIML
+   cover page's text was previously a generic centered stack (3
+   extracted paragraphs, 59.8%). The golden XSL-FO cover-page sequence
+   lays out header, titles, French titles, organisation block and the
+   rotated left-margin label at absolute page coordinates. The generic
+   builder now supports `rotated_text` and `rule` cover entries,
+   per-entry `align`, and absolute positioning (`top`/`left`/`width`/
+   `height` as numbers or unit strings) via `Flowables::PositionedBlock`
+   (fixed to anchor children to the current page template's top/left
+   edges through `FlowContext`); new `Flowables::Rule` draws the
+   title-box rules. The flavor cover content, styles and generator
+   profile mirror the FO. `HeadingExtraction`-style metadata paths now
+   accept multiple predicates
+   (`title[@type='title-main'][@language='fr']`) so the French titles
+   are read, and `*_present` cover conditions are generic over
+   metadata/cover fields. p1 59.8→**100.0**.
+2. **Rotated text rendering + subsetting.** `render_rotated_text`
+   called the canvas text API with a nonexistent `tm:` option (warning
+   on every render); it now applies the rotation through the
+   graphics-state CTM. Font subsetting collected codepoints only from
+   `:text` boxes, so glyphs unique to rotated boxes were missing from
+   the subset (extracted as replacement characters); it now collects
+   rotated-box codepoints too.
+3. **Empty mailto links display their address.** The presentation XML
+   represents the Foreword's autolink as an empty `<link
+   target="mailto:biml@oiml.org"/>`; the reference basic-link shows
+   `biml@oiml.org`. `GenericAdapter` now falls back to the address
+   (minus `mailto:`) for an empty mailto link. p4 68.6→**100.0**.
+4. **Styled font descriptor extents.** The PDF FontDescriptor for
+   bold/italic faces now declares the FontBBox vertical extents FOP
+   writes for styled spans (regular faces keep the typographic OS/2
+   metrics used by the layout engine). This fixes the extracted line
+   heights of bold list lead-ins and notes; together with the mailto
+   fix it aligns p4's paragraph grouping with the reference.
+
+Result: 88.73% → **91.29%**, 28/28 pages. Per page: p1 100, p2 100,
+p3 100, p4 100, p5 93.0, p6 84.7, p7 100, p8 100, p9 100, p10 94.2,
+p11 81.7, p12 65.4, p13 90.1, p14 100, p15 100, p16 100, p17 93.6,
+p18 93.8, p19 84.7, p20 67.6, p21 82.8, p22 95.5, p23 97.2, p24 95.1,
+p25 99.1, p26 88.5, p27 99.0, p28 50.0. Remaining deficits are the
+out-of-scope math boxes (JEuclid alt text and formula line heights),
+the p6 reversed figure-text extraction artifact, and the truncated p28
+reference bibliography.
+
+Tests: new `spec/arrolio/cover_entries_spec.rb`,
+`spec/arrolio/flowables/rule_spec.rb`; extended
+`spec/arrolio/flowables/positioned_block_spec.rb` (page-anchored
+coordinates), `spec/arrolio/flowables/rotated_text_spec.rb` (renders
+extractable rotated text), `spec/arrolio/generic_adapter_spec.rb`
+(multi-predicate metadata paths, empty mailto link). `bundle exec
+rspec --tag ~e2e`: 874 examples, 0 failures; `bundle exec rubocop`: 322
+files, no offenses.
+
+## Shipped (2026-12-31): block note geometry and heading xref display — 91.91%
+
+Two XSL-FO adapter/layout fixes.
+
+1. **Block note list-block geometry.** Regular `<note>` elements render
+   in the golden FO as a `list-block` with
+   `provisional-distance-between-starts="14.5mm"` (41.1pt): the italic
+   label sits at the body margin and the body column starts at
+   x=113.4 (width 409.6). The note builder now reads
+   `note.marker_width`/`note.body_indent` from the flavor
+   (OIML: 41.1 / 0.0); term notes (`in_term`, FO inline `Note 1 to
+   entry:` runs) keep their inline geometry. p5 93.0→**100.0**.
+2. **Heading xref display text.** `HeadingExtraction` skipped every
+   xref subtree, dropping the formatted xref twin's text from headings
+   ("(see )" instead of "(see 3.5.12)"). It now skips only the empty
+   source `<xref .../>` and `fmt-xref-label`, recursing into the
+   `fmt-xref` display (inside `semx element="xref"`) and adding its text
+   to the title parts without touching the heading number. p19
+   84.7→87.6, p21 82.8→**93.0**.
+
+Result: 91.29% → **91.91%**, 28/28 pages. Per page: p1 100, p2 100,
+p3 100, p4 100, p5 100, p6 84.7, p7 100, p8 100, p9 100, p10 94.2,
+p11 81.7, p12 65.4, p13 90.1, p14 100, p15 100, p16 100, p17 93.6,
+p18 93.8, p19 87.6, p20 67.6, p21 93.0, p22 95.5, p23 94.6, p24 95.1,
+p25 99.1, p26 88.5, p27 99.0, p28 50.0. (p23 dropped 97.2→94.6: the
+re-wrapped note body's math subscript line no longer overlaps the next
+heading title in the extracted geometry — the reference's math alt
+boxes are out of scope.)
+
+Tests: new `spec/arrolio/heading_xref_title_spec.rb`; note geometry
+case in `spec/arrolio/flowables/note_flowable_emission_spec.rb`.
+`bundle exec rspec --tag ~e2e`: 876 examples, 0 failures;
+`bundle exec rubocop`: 323 files, no offenses.
+
 ## Measurement
 
-`bundle exec rake parity:check` — 88.73% (2026-12-31, 28/28 pages).
+`bundle exec rake parity:check` — 91.91% (2026-12-31, 28/28 pages).

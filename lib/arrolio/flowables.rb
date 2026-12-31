@@ -19,5 +19,6 @@ module Arrolio
     autoload :FootnoteMarkerFlowable, 'arrolio/flowables/footnote_marker_flowable'
     autoload :PositionedBlock, 'arrolio/flowables/positioned_block'
     autoload :RotatedText, 'arrolio/flowables/rotated_text'
+    autoload :Rule, 'arrolio/flowables/rule'
   end
 end

@@ -188,25 +188,42 @@ module Arrolio
         [0, 0, 1000, 1000]
       end
 
-      # Descriptor metrics in 1/1000 em — the same vertical-metric
-      # choice the layout uses (OS/2 typographic ascender/descender
-      # when sane, else hhea).
+      # Descriptor metrics in 1/1000 em. Styled faces (bold/italic)
+      # declare the full FontBBox vertical extents (FOP writes these
+      # for styled spans in the reference PDF, giving bold runs their
+      # taller extracted line boxes). Regular faces keep the font's
+      # typographic OS/2 metrics — the same source the layout engine
+      # measures with. Fall back to whichever source is usable.
       def ascent
-        asc, = vertical_metrics
-        return 800 unless asc
+        bbox = font_bbox
+        return bbox[3] if stylized_face? && bbox[3].positive?
 
-        (asc * 1000.0 / head_units_per_em).to_i
+        asc = typographic_metrics.first
+        asc ? (asc * 1000.0 / head_units_per_em).to_i : 800
       rescue StandardError
         800
       end
 
       def descent
-        _, desc = vertical_metrics
-        return -200 unless desc
+        bbox = font_bbox
+        return bbox[1] if stylized_face? && bbox[1].negative?
 
-        (desc * 1000.0 / head_units_per_em).to_i
+        desc = typographic_metrics.last
+        desc ? (desc * 1000.0 / head_units_per_em).to_i : -200
       rescue StandardError
         -200
+      end
+
+      # True when the OS/2 selection bits mark a bold or italic face
+      # (or the weight class is bold or heavier).
+      def stylized_face?
+        os2 = @fontisan_font.table('OS/2')
+        return false unless os2
+
+        selection = os2.fs_selection.to_i
+        selection.anybits?(0x21) || os2.us_weight_class.to_i >= 600
+      rescue StandardError
+        false
       end
 
       def cap_height
@@ -219,7 +236,7 @@ module Arrolio
         700
       end
 
-      def vertical_metrics
+      def typographic_metrics
         upem = head_units_per_em
         os2 = @fontisan_font.table('OS/2')
         hhea = @fontisan_font.table('hhea')

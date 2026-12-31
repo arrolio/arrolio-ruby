@@ -4,6 +4,53 @@ All notable changes to the arrolio gem will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed — 2026-12-31 (block note geometry, heading xref display)
+
+OIML r060/1 parity: 91.29% → 91.91% (28/28 pages). p5 93.0% → 100.0%,
+p19 84.7% → 87.6%, p21 82.8% → 93.0%.
+
+* Block notes (`<note>`, not the inline `termnote` form) use the
+  golden XSL-FO list-block geometry: `provisional-distance-between-starts
+  14.5mm` (41.1pt) places the note body in its own column at x=113.4
+  while the italic label sits at the body margin
+  (`note.marker_width: 41.1`, `note.body_indent: 0`). Term notes keep
+  their inline geometry.
+* Heading titles include the formatted xref display text (`fmt-xref`
+  inside the `semx element="xref"` twin) — e.g. "... (see 3.5.12)" —
+  while the empty source `<xref .../>` twin and `fmt-xref-label`
+  remain skipped, so the xref number is neither omitted nor duplicated.
+
+### Fixed — 2026-12-31 (FO cover layout, styled font descriptors, mailto autolinks)
+
+OIML r060/1 parity: 88.73% → 91.29% (28/28 pages). p1 59.8% → 100.0%,
+p4 68.6% → 100.0%.
+
+* The cover page is now laid out from the golden XSL-FO cover-page
+  sequence with page-relative absolute entries. `cover_content` gains
+  `rotated_text` and `rule` entry types, per-entry `align`, and
+  absolute placement (`top`/`left`/`width`/`height`, numbers or
+  `mm`/`cm`/`in`/`pt`/`px` strings) for entries carrying `top`/`left`;
+  flowing entries keep working. Absolute entries render through
+  `Flowables::PositionedBlock`, now anchored to the current page
+  template's top-left edges via `FlowContext` (previously its placement
+  used the flow cursor). New `Flowables::Rule` draws horizontal rules.
+* `RotatedText` now renders correctly: `render_rotated_text` puts the
+  rotation in the graphics-state CTM (the canvas text API has no `tm:`
+  option), and font subsetting collects codepoints from rotated-text
+  boxes as well as text boxes, so rotated glyphs extract intact. The
+  OIML cover renders the vertical left-margin label with this.
+* Generic metadata paths accept multiple attribute predicates
+  (`title[@type='title-main'][@language='fr']`), `*_present` cover
+  conditions test any metadata or cover field, and the OIML flavor
+  exposes the French titles (`title_main_fr`, `title_part_fr`) for the
+  bilingual cover.
+* Empty mailto links (`<link target="mailto:..."/>`) display their
+  address, matching the reference's basic-link text (p4 E-mail line).
+* Embedded font descriptors declare the FontBBox vertical extents for
+  styled faces (bold/italic), matching the taller line boxes FOP
+  writes for bold/italic spans; regular faces keep the typographic
+  OS/2 metrics the layout engine measures with.
+
 ### Fixed — 2026-12-31 (FO table cell padding, heading Unicode spaces)
 
 OIML r060/1 parity: 86.03% → 88.73% (28/28 pages).

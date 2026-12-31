@@ -46,23 +46,50 @@ module Arrolio
         def collect_codepoints(page, by_font)
           (page.static_regions.values + page.regions.values).each do |region|
             region.placed_boxes.each do |box|
-              next unless box.kind == :text
-              next unless box.data.is_a?(Hash) && box.data[:lines]
-
-              box.data[:lines].each do |line|
-                next unless line.is_a?(TextLayout::Line)
-                line.placed_runs.each do |pr|
-                  next unless pr.run.is_a?(InlineRun)
-                  # Collect under the RUN'S font name, not the
-                  # paragraph's. Italic/bold runs have different
-                  # font_names and need their own subsets.
-                  run_font = pr.run.style.font_name
-                  next unless @font_paths.key?(run_font)
-                  pr.run.text.each_codepoint { |cp| by_font[run_font] << cp }
-                end
-              end
+              collect_box_codepoints(box, by_font)
             end
           end
+        end
+
+        def collect_box_codepoints(box, by_font)
+          return unless box.data.is_a?(Hash)
+
+          case box.kind
+          when :text then collect_text_box_codepoints(box, by_font)
+          when :rotated_text then collect_rotated_box_codepoints(box, by_font)
+          end
+        end
+
+        def collect_text_box_codepoints(box, by_font)
+          return unless box.data[:lines]
+
+          box.data[:lines].each do |line|
+            next unless line.is_a?(TextLayout::Line)
+
+            line.placed_runs.each do |pr|
+              next unless pr.run.is_a?(InlineRun)
+
+              # Collect under the RUN'S font name, not the
+              # paragraph's. Italic/bold runs have different
+              # font_names and need their own subsets.
+              collect_run_codepoints(pr.run, by_font)
+            end
+          end
+        end
+
+        def collect_run_codepoints(run, by_font)
+          run_font = run.style.font_name
+          return unless @font_paths.key?(run_font)
+
+          run.text.each_codepoint { |cp| by_font[run_font] << cp }
+        end
+
+        def collect_rotated_box_codepoints(box, by_font)
+          style = box.data[:style]
+          font = style.is_a?(Style::Definition) ? style.font_name : nil
+          return unless @font_paths.key?(font)
+
+          box.data[:text].to_s.each_codepoint { |cp| by_font[font] << cp }
         end
       end
     end

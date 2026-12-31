@@ -15,6 +15,7 @@ module Arrolio
       math_name = selector('math')
       tab_name = selector('tab_inline')
       br_name = selector('break_inline')
+      link_name = selector('link_inline')
       xref_name = selector('biblio_formattedref') ? 'fmt-xref' : nil
       skip_metadata = @rules['skip_metadata_elements'].to_a
       block_level = @rules['block_level_elements'].to_a
@@ -36,15 +37,7 @@ module Arrolio
           next if exclude && node.name == exclude
 
           if fn_name && node.name == fn_name
-            marker = node.attribute('reference')&.value ||
-                     node.attribute('id')&.value
-            unless marker.nil? || marker.empty?
-              runs << Content::InlineRun.new(
-                marker, style_id: style,
-                        baseline_shift: Content::InlineRun::BASELINE_SUP,
-                        font_size_scale: 0.7
-              )
-            end
+            append_footnote_marker(runs, node, style)
             next
           end
 
@@ -68,15 +61,70 @@ module Arrolio
             next
           when *block_level
             next
+          when link_name
+            walk_link(node, runs, walker, style, new_style,
+                      baseline: baseline, scale: scale,
+                      sub_baseline: sub_baseline, sub_scale: sub_scale,
+                      child_in_xref: child_in_xref,
+                      href: href, child_href: child_href)
           else
-            node.children.each do |c|
- walker.call(c, new_style, baseline: sub_baseline, scale: sub_scale, in_xref: child_in_xref, href: child_href)
-            end
+            walk_children(node, walker, new_style, baseline: sub_baseline, scale: sub_scale,
+                                                   in_xref: child_in_xref, href: child_href)
           end
         end
       end
       elem.children.each { |c| walker.call(c, default_style) }
       runs
+    end
+
+    def walk_children(node, walker, style, baseline:, scale:, in_xref:, href:)
+      node.children.each do |child|
+        walker.call(child, style, baseline: baseline, scale: scale,
+                                  in_xref: in_xref, href: href)
+      end
+    end
+
+    def append_footnote_marker(runs, node, style)
+      marker = node.attribute('reference')&.value ||
+               node.attribute('id')&.value
+      return if marker.nil? || marker.empty?
+
+      runs << Content::InlineRun.new(
+        marker, style_id: style,
+                baseline_shift: Content::InlineRun::BASELINE_SUP,
+                font_size_scale: 0.7
+      )
+    end
+
+    def walk_link(node, runs, walker, style, new_style, baseline:, scale:,
+                  sub_baseline:, sub_scale:, child_in_xref:,
+                  href:, child_href:)
+      address = mailto_link_address(node)
+      if address
+        runs << Content::InlineRun.new(address, style_id: style,
+                                                baseline_shift: baseline,
+                                                font_size_scale: scale,
+                                                href: href)
+      else
+        walk_children(node, walker, new_style, baseline: sub_baseline, scale: sub_scale,
+                                               in_xref: child_in_xref, href: child_href)
+      end
+    end
+
+    # A mailto link whose element carries no visible text (the
+    # Metanorma presentation XML represents autolinks as an empty
+    # <link target="mailto:..."/>) displays its address, as the
+    # XSL-FO reference's basic-link does.
+    def mailto_link_address(node)
+      return nil unless node.children.all? do |child|
+        child.is_a?(REXML::Text) && child.value.strip.empty?
+      end
+
+      target = node.attribute(selector('link_target_attribute'))&.value
+      return nil unless target.to_s.start_with?('mailto:')
+
+      address = target.delete_prefix('mailto:')
+      address.empty? ? nil : address
     end
 
     # An xref element's +target+ names an anchor id in the document;

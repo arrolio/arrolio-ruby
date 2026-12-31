@@ -157,6 +157,8 @@ metadata_fields:
   title_part: "title[@type='title-part']"
   title_complementary: "title[@type='title-complementary']"
   title_part_prefix: "title[@type='title-part-prefix']"
+  title_main_fr: "title[@type='title-main'][@language='fr']"
+  title_part_fr: "title[@type='title-part'][@language='fr']"
   doctype: doctype
   language: language
 
@@ -165,8 +167,10 @@ cover_fields:
   - edition
   - title_intro
   - title_main
+  - title_main_fr
   - title_complementary
   - title_part
+  - title_part_fr
   - title_part_prefix
 
 style_overrides:
@@ -185,40 +189,110 @@ style_overrides:
   list_marker_font_name: "Times New Roman Bold"
 
 cover_content:
-  - type: spacer
-    size: 30
+  - type: rule
+    top: 92mm
+    left: 75mm
+    width: 119mm
+    stroke_width: 1
+    stroke_color: black
+  - type: rule
+    top: 172mm
+    left: 75mm
+    width: 119mm
+    stroke_width: 1
+    stroke_color: black
   - type: text
     source: "{{docidentifier}}"
     style: cover_docidentifier
-  - type: spacer
-    size: 20
+    top: 72.94
+    left: 75mm
+    width: 119.3mm
+    align: right
   - type: text
-    source: "{{title_intro}}"
-    style: cover_title_other
-    when: title_intro_present
+    source: INTERNATIONAL
+    style: cover_heading
+    top: 73.64
+    left: 75mm
+    width: 119mm
+    align: left
+  - type: text
+    source: RECOMMENDATION
+    style: cover_heading
+    top: 103.64
+    left: 75mm
+    width: 119mm
+    align: left
+  - type: text
+    source: "Edition (E)"
+    style: cover_edition
+    top: 112.06
+    left: 75mm
+    width: 119.3mm
+    align: right
   - type: text
     source: "{{title_main}}"
     style: cover_title
+    top: 292.92
+    left: 75mm
+    width: 119mm
+    align: left
   - type: text
-    source: "{{title_part}}"
+    source: "{{title_part_prefix}}: {{title_part}}"
     style: cover_title_part
     when: title_part_present
+    top: 326.29
+    left: 75mm
+    width: 119mm
+    align: left
   - type: text
-    source: "{{title_complementary}}"
+    source: "{{title_main_fr}}"
     style: cover_title_other
-    when: title_complementary_present
-  - type: spacer
-    size: 30
+    when: title_main_fr_present
+    top: 417.63
+    left: 75mm
+    width: 119mm
+    align: left
   - type: text
-    source: "Organisation Internationale de Métrologie Légale"
+    source: "{{title_part_fr}}"
+    style: cover_title_other
+    when: title_part_fr_present
+    top: 439.34
+    left: 75mm
+    width: 119mm
+    align: left
+  - type: text
+    source: "ORGANISATION INTERNATIONALE"
     style: cover_org
+    top: 682.07
+    left: 75mm
+    width: 119mm
+    align: right
   - type: text
-    source: "International Organization of Legal Metrology"
+    source: "DE MÉTROLOGIE LÉGALE"
     style: cover_org
-  - type: spacer
-    size: 20
+    top: 702.32
+    left: 75mm
+    width: 119mm
+    align: right
   - type: text
-    source: "{{docidentifier}} {{edition}}"
-    style: cover_label
+    source: "INTERNATIONAL ORGANIZATION"
+    style: cover_org
+    top: 736.11
+    left: 75mm
+    width: 119mm
+    align: right
+  - type: text
+    source: "OF LEGAL METROLOGY"
+    style: cover_org
+    top: 756.36
+    left: 75mm
+    width: 119mm
+    align: right
+  - type: rotated_text
+    source: "{{docidentifier}} Edition {{edition_label}}"
+    style: cover_rotated
+    angle: 90
+    top: 761
+    left: 44
 
 header_template: "{{docidentifier}}: {{revision_date}}"

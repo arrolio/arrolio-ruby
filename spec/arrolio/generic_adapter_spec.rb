@@ -70,6 +70,39 @@ RSpec.describe Arrolio::GenericAdapter do
       expect(para.text).to include('after')
       expect(para.text).not_to include('hidden')
     end
+
+    it 'matches multiple attribute predicates in a metadata path' do
+      multi_rules = rules.merge(
+        'metadata' => {
+          'root' => 'bibdata',
+          'fields' => {
+            'title_main' => "title[@type='title-main']",
+            'title_main_fr' => "title[@type='title-main'][@language='fr']"
+          }
+        }
+      )
+      xml = <<~XML
+        <metanorma><bibdata>
+          <title language="en" type="title-main">Load cells</title>
+          <title language="fr" type="title-main">Cellules de pesée</title>
+        </bibdata><sections/></metanorma>
+      XML
+      doc = described_class.new(rules: multi_rules).convert(xml)
+      expect(doc.metadata[:title_main]).to eq('Load cells')
+      expect(doc.metadata[:title_main_fr]).to eq('Cellules de pesée')
+    end
+
+    it 'displays the address of an empty mailto link' do
+      xml = '<metanorma><bibdata><docidentifier>X</docidentifier></bibdata>' \
+            '<sections><clause><p>E-mail: <link target="mailto:biml@oiml.org"/> ' \
+            'or <link target="mailto:a@b.example">write us</link></p>' \
+            '</clause></sections></metanorma>'
+      doc = adapter.convert(xml)
+      text = doc.sections.first.children.first.text
+      expect(text).to include('E-mail: biml@oiml.org')
+      expect(text).to include('write us')
+      expect(text).not_to include('a@b.example')
+    end
   end
 
   describe 'with a flavor adapter_rules.yml' do

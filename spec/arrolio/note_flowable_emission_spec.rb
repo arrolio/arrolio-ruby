@@ -32,6 +32,31 @@ RSpec.describe 'NoteFlowable emission from Content::Note' do
     expect(note_flowables.first.items.length).to eq(1)
   end
 
+  it 'uses configured note marker geometry' do
+    rules = YAML.safe_load_file(rules_path)
+    rules['note'] = { 'marker_width' => 41.1, 'body_indent' => 0.0 }
+    custom_builder = Arrolio::GenericFlowBuilder.new(layout_spec: layout_spec, rules: rules)
+    note = Arrolio::Content::Note.new(
+      label: 'NOTE',
+      body: [Arrolio::Content::Paragraph.new(
+        [Arrolio::Content::InlineRun.new('Body of the note.')],
+        style_id: :note
+      )]
+    )
+    section = Arrolio::Content::Section.new(
+      title: 'Section', level: 1,
+      children: [note],
+      style_id: :section_body_1, title_style_id: :heading_1
+    )
+    document = Arrolio::Content::Document.new(
+      metadata: { docidentifier: 'X' },
+      sections: [section]
+    )
+    flowable = custom_builder.build(document).grep(Arrolio::Flowables::NoteFlowable).first
+    expect(flowable.marker_width).to eq(41.1)
+    expect(flowable.body_indent).to eq(0.0)
+  end
+
   it 'preserves multi-paragraph note body as a single grouped NoteFlowable' do
     note = Arrolio::Content::Note.new(
       label: 'WARNING',

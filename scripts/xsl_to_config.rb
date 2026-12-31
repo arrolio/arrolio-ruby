@@ -167,18 +167,30 @@ module XslConfigGenerator
       o = @profile['style_overrides'] || {}
       {
         'cover_docidentifier' => {
-          'parent' => 'body', 'font_name' => o['cover_docidentifier_font_name'], 'font_size' => 28,
-          'align' => 'center', 'fill_color' => '#221E1F'
+          'parent' => 'body', 'font_name' => o['cover_docidentifier_font_name'], 'font_size' => 23,
+          'align' => 'right', 'fill_color' => '#000000'
         },
         'cover_title' => {
-          'parent' => 'body', 'font_name' => o['cover_title_font_name'], 'font_size' => 16, 'align' => 'center'
+          'parent' => 'body', 'font_name' => o['cover_title_font_name'], 'font_size' => 13.5,
+          'align' => 'left', 'fill_color' => '#221E1F'
         },
-        'cover_title_part' => { 'parent' => 'cover_title', 'font_size' => 14 },
+        'cover_title_part' => { 'parent' => 'cover_title' },
+        'cover_heading' => {
+          'parent' => 'body', 'font_name' => o['cover_title_font_name'], 'font_size' => 15,
+          'align' => 'left', 'fill_color' => '#000000'
+        },
+        'cover_edition' => {
+          'parent' => 'body', 'font_name' => o['cover_title_font_name'], 'font_size' => 13,
+          'align' => 'right', 'fill_color' => '#000000'
+        },
         'cover_title_other' => {
-          'parent' => 'body', 'font_name' => o['cover_title_other_font_name'], 'font_size' => 11, 'align' => 'center'
+          'parent' => 'body', 'font_name' => o['cover_title_other_font_name'], 'font_size' => 10,
+          'align' => 'left', 'fill_color' => '#221E1F'
         },
-        'cover_org' => { 'parent' => 'body', 'font_name' => o['cover_org_font_name'], 'font_size' => 13,
-                         'align' => 'right' },
+        'cover_org' => { 'parent' => 'body', 'font_name' => o['cover_org_font_name'], 'font_size' => 12,
+                         'align' => 'right', 'fill_color' => '#000000' },
+        'cover_rotated' => { 'parent' => 'body', 'font_name' => o['cover_org_font_name'], 'font_size' => 10,
+                             'align' => 'left', 'fill_color' => '#000000' },
         'cover_label' => {
           'parent' => 'body', 'font_name' => o['cover_label_font_name'], 'font_size' => 13,
           'align' => 'right', 'fill_color' => '#221E1F'

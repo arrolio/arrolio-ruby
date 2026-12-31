@@ -242,10 +242,15 @@ module Arrolio
                                         .baseline_offset(font_size: style.font_size,
                                                          line_height: line_height)
         baseline_y = box.y + line_height - baseline_offset
-        # PDF text matrix is [a b c d e f] where (a,d) scale, (b,c) rotate,
-        # (e,f) translate. We rotate around the baseline starting point.
-        canvas.text(payload, at: [box.x, baseline_y], font: ref, size: style.font_size,
-                             tm: [cos, sin, -sin, cos, box.x, baseline_y])
+        # Rotate the graphics state around the baseline origin, then draw
+        # the text at the local origin: the CTM maps the text advance axis
+        # (cos, sin) and the ascent axis (-sin, cos). The standard text
+        # matrix operator writes an unrotated matrix, so the rotation must
+        # travel in the CTM.
+        canvas.save_graphics_state do
+          canvas.concat(cos, sin, -sin, cos, box.x, baseline_y)
+          canvas.text(payload, at: [0.0, 0.0], font: ref, size: style.font_size)
+        end
       rescue StandardError => e
         Arrolio::Logger.warn "render_rotated_text failed: #{e.message[0, 80]}"
       end

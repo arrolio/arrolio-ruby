@@ -10,6 +10,7 @@ module Arrolio
         body = note.body.map { |node| note_body_flowable(node) }
         body = with_note_body_spacing(body)
         style = resolve(note.style_id)
+        geometry = in_term ? {} : (@rules['note'] || {})
         if in_term
           style = style.with(margin_top: term_config.fetch('note_space_before', 0.0).to_f)
         end
@@ -17,6 +18,8 @@ module Arrolio
           formatted_note_label(note.label),
           body,
           style: style,
+          marker_width: geometry.fetch('marker_width', 22.0).to_f,
+          body_indent: geometry.fetch('body_indent', 6.0).to_f,
           label_style: resolve(:note_label)
         )
       end
