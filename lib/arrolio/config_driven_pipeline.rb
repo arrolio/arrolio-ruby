@@ -9,7 +9,7 @@ module Arrolio
     def self.render(xml, io:, flavor_dir:, input_path: nil,
                     extra_image_dirs: [], logo_path: nil, metadata: {},
                     strict: false, context: nil, conformance: nil,
-                    signature: nil)
+                    signature: nil, provenance: nil)
       new(
         flavor_dir: flavor_dir,
         input_path: input_path,
@@ -18,7 +18,7 @@ module Arrolio
         strict: strict,
         context: context
       ).render(xml, io: io, metadata: metadata, conformance: conformance,
-                    signature: signature)
+                    signature: signature, provenance: provenance)
     end
 
     # Runs the layout pass and returns the typed Paged Stream Model.
@@ -54,8 +54,13 @@ module Arrolio
     # Renders +source+ — XML text, or a Content::Document already parsed by
     # #parse (deep-frozen and shareable, so one main-Ractor parse can feed
     # every worker Ractor of an Arrolio::Parallel fan-out).
-    def render(source, io:, metadata: {}, conformance: nil, signature: nil)
+    def render(source, io:, metadata: {}, conformance: nil, signature: nil,
+               provenance: nil)
       pages, engine, document_metadata = layout_pages(source, metadata: metadata)
+      provenance_config = Provenance.normalize_config(provenance)
+      provenance_config = attach_provenance_ingredients(
+        provenance_config, source, engine, document_metadata
+      ) if provenance_config
 
       Renderer::Pdf.new.render(
         pages,
@@ -67,8 +72,24 @@ module Arrolio
         layout_spec: @layout_spec,
         conformance: conformance,
         form_fields: document_form_fields,
-        signature_config: signature_config(signature)
+        signature_config: signature_config(signature),
+        provenance: provenance_config
       )
+    end
+
+    def attach_provenance_ingredients(config, source, engine, metadata)
+      content = if source.is_a?(String)
+                  Provenance::Hasher.content_digest(source)
+                elsif @document_for_render
+                  Provenance::Hasher.content_digest(@document_for_render)
+                end
+      psm = engine.to_psm(document: psm_document_info(metadata))
+      ingredients = {
+        content: content,
+        layout_spec: Provenance::Hasher.layout_spec_digest(@layout_spec),
+        psm: Provenance::Hasher.psm_digest(psm)
+      }
+      config.with(ingredients: config.ingredients.merge(ingredients))
     end
 
     # Runs the layout pass and returns the typed Paged Stream Model.

@@ -4,6 +4,21 @@ All notable changes to the arrolio gem will be documented in this file.
 
 ## [Unreleased]
 
+### Added — 2026-12-31 (SOTA: C2PA-style provenance and content credentials)
+
+* **Provenance manifests** (#263): opt-in `provenance:` pipeline/renderer/CLI
+  option embeds a deterministic signed JSON content-credentials manifest
+  (`arrolio-provenance.json`, `/AF` relationship `/Data`) carrying
+  issuer, explicit timestamp, actions, assertions (`c2pa.actions`,
+  `c2pa.hash.data`, `arrolio.ingredients` with Content/LayoutSpec/PSM
+  SHA-256 hashes), claims, manifest id and an OpenSSL RSA/EC/EdDSA
+  signature with certificate.
+* **Verification API/CLI**: `Arrolio::Provenance.verify`/`verify!`/
+  `extract_manifest` and `exe/arrolio-provenance` (verify/extract) verify
+  signatures and the PDF asset hash; missing/malformed manifests raise
+  typed `ProvenanceError`, tampering returns an invalid result. Works
+  with PDF/UA-2, WTPDF and PDF/A-4f claims without breaking conformance.
+
 ### Added — 2026-12-31 (SOTA 2027: full CSS Paged Media evaluator, #257)
 
 * CSS cascade/computed values: custom properties + `var()` fallbacks, `calc()`, `!important`, global keywords, named/rgb/hsl colors and logical margin/padding mapping.

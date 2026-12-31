@@ -35,6 +35,26 @@ module Arrolio
           Arrolio::Logger.warn "XMP attach failed: #{e.class}: #{e.message[0, 80]}"
         end
 
+        def attach_provenance(metadata)
+          return unless @provenance
+
+          ingredients = @provenance.ingredients.dup
+          unless ingredients.key?(:layout_spec) || ingredients.key?('layout_spec') ||
+                 @layout_spec.nil?
+            ingredients[:layout_spec] = Provenance::Hasher.layout_spec_digest(@layout_spec)
+          end
+          asset_hash = Provenance::Hasher.pdf_asset_digest(@document)
+          manifest = Provenance::Manifest.build(
+            config: @provenance, metadata: metadata,
+            asset_hash: asset_hash, ingredients: ingredients
+          )
+          Provenance::Embedder.embed(@document, manifest)
+        rescue ProvenanceError
+          raise
+        rescue StandardError => e
+          raise ProvenanceError, "provenance manifest generation failed: #{e.message}"
+        end
+
         def build_outline(context, _pages)
           entries = context.heading_entries
           return unless entries&.any?
