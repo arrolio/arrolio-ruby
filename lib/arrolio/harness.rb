@@ -9,5 +9,6 @@ module Arrolio
     autoload :LayoutJsonDiff, 'arrolio/harness/layout_json_diff'
     autoload :Parity, 'arrolio/harness/parity'
     autoload :Benchmark100, 'arrolio/harness/benchmark_100'
+    autoload :CrossRuntime, 'arrolio/harness/cross_runtime'
   end
 end
