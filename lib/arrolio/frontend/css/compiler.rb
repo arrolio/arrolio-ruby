@@ -199,13 +199,13 @@ module Arrolio
 
             unless SUPPORTED_PROPERTIES.include?(property.downcase)
               diagnostic('ARO-CSS-002',
-                         "Unsupported CSS @supports condition #{condition}; block ignored")
+                         "Unsupported CSS @supports #{condition}; block ignored")
               return false
             end
             valid = supported_value?(property.downcase, value)
             unless valid
               diagnostic('ARO-CSS-002',
-                         "Unsupported CSS @supports condition #{condition}; block ignored")
+                         "Unsupported CSS @supports #{condition}; block ignored")
             end
             return valid
           end
@@ -282,6 +282,7 @@ module Arrolio
           template_name, name, pseudo = page_template_name(prelude)
           return unless template_name
 
+          @templates[name.to_sym] ||= {} if name && template_name != name.to_sym
           attrs = @templates[template_name] ||= {}
           declarations, nested = split_page_body(body.to_s)
           apply_nested_margin_boxes(nested, template_name)
@@ -790,7 +791,7 @@ module Arrolio
             selector = raw_selector.strip
             next if selector.empty?
 
-            unless selector.match?(SELECTOR)
+            unless selector == ':root' || selector.match?(SELECTOR)
               diagnostic('ARO-CSS-003', "Unsupported CSS selector #{selector}")
               next
             end
