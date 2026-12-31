@@ -1,0 +1,62 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Verify or extract the embedded Arrolio content-credentials manifest.
+# Usage:
+#   arrolio-provenance verify  FILE.pdf [--json]
+#   arrolio-provenance extract FILE.pdf
+$LOAD_PATH.unshift(File.expand_path('../lib', __dir__))
+require 'json'
+require 'arrolio'
+
+usage = <<~TEXT
+  usage: arrolio-provenance verify FILE.pdf [--json]
+         arrolio-provenance extract FILE.pdf
+TEXT
+
+command = ARGV.shift
+path = ARGV.shift
+unless command && path && File.file?(path)
+  warn usage
+  exit 2
+end
+bytes = File.binread(path)
+
+case command
+when 'verify'
+  begin
+    result = Arrolio::Provenance.verify(bytes)
+    output = {
+      valid: result.valid?, signed: result.signed?,
+      issuer: result.issuer, timestamp: result.timestamp,
+      signature_valid: result.signature_valid,
+      hash_valid: result.hash_valid,
+      expected_hash: result.expected_hash, actual_hash: result.actual_hash,
+      errors: result.errors
+    }
+    if ARGV.include?('--json')
+      puts JSON.generate(output)
+    else
+      puts "valid=#{output[:valid]} signed=#{output[:signed]} " \
+           "issuer=#{output[:issuer]} timestamp=#{output[:timestamp]} " \
+           "signature_valid=#{output[:signature_valid]} " \
+           "hash_valid=#{output[:hash_valid]}"
+      output[:errors].each { |error| warn "error: #{error}" }
+    end
+    exit(output[:valid] ? 0 : 1)
+  rescue Arrolio::Provenance::ProvenanceError => e
+    warn "provenance error: #{e.message}"
+    exit 2
+  end
+when 'extract'
+  begin
+    manifest = Arrolio::Provenance.extract_manifest(bytes)
+    puts JSON.pretty_generate(manifest)
+  rescue Arrolio::Provenance::ProvenanceError => e
+    warn "provenance error: #{e.message}"
+    exit 2
+  end
+else
+  warn usage
+  exit 2
+end

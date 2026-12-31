@@ -52,10 +52,12 @@ module Arrolio
 
       def render(pages, io:, logo_path: nil, metadata: {},
                  font_paths: {}, context: nil, layout_spec: nil,
-                 conformance: nil, form_fields: [], signature_config: nil)
+                 conformance: nil, form_fields: [], signature_config: nil,
+                 provenance: nil)
         @font_paths = font_paths.transform_keys(&:to_s)
         @layout_spec = layout_spec
         @conformance = Conformance.normalize(conformance)
+        @provenance = Provenance.normalize_config(provenance)
         prepare_tagging(pages, context, metadata)
         apply_metadata(metadata)
         attach_xmp_metadata(metadata)
@@ -73,6 +75,7 @@ module Arrolio
         finish_tagging
         build_outline(context, pages) if context
         Conformance.apply_post_claims(@document, @conformance, metadata)
+        attach_provenance(metadata)
         write_output(io, signature_config)
       end
 
