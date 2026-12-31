@@ -11,6 +11,7 @@ module Arrolio
       # links, static content (running headers/footers) and generated
       # page-number/leader text. Unsupported elements, properties and
       # vendor extensions become typed diagnostics (ARO-FO-001/002/003).
+      # rubocop:disable Metrics/ClassLength
       class Compiler
         include StyleMapper
 
@@ -22,13 +23,15 @@ module Arrolio
 
         ALIGNMENTS = {
           'start' => :left, 'left' => :left, 'center' => :center,
-          'right' => :right, 'end' => :right, 'justify' => :justify }.freeze
+          'right' => :right, 'end' => :right, 'justify' => :justify
+        }.freeze
 
         WRITING_MODES = {
           'lr-tb' => 'lr_tb', 'rl-tb' => 'rl_tb',
           'tb-rl' => 'tb_rl', 'tb-lr' => 'tb_lr',
           'lr_tb' => 'lr_tb', 'rl_tb' => 'rl_tb',
-          'tb_rl' => 'tb_rl', 'tb_lr' => 'tb_lr' }.freeze
+          'tb_rl' => 'tb_rl', 'tb_lr' => 'tb_lr'
+        }.freeze
 
         FONT_WEIGHTS = ['normal', 'bold', 'bolder', 'lighter', '100', '200', '300', '400', '500', '600', '700', '800',
                         '900'].freeze
@@ -932,6 +935,7 @@ module Arrolio
           hash['default_page_template'] = hash['odd_page_template']
         end
       end
+      # rubocop:enable Metrics/ClassLength
     end
   end
 end
