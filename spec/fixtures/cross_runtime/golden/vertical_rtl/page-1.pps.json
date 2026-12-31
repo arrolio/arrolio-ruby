@@ -1,0 +1,285 @@
+{
+  "ops": [
+    {
+      "mcid": 0,
+      "op": "begin_marked_content",
+      "struct_id": "struct-pg1-body-b0",
+      "tag": "P"
+    },
+    {
+      "op": "glyph_text",
+      "run": {
+        "advances": [
+          18.676,
+          20.216,
+          17.108
+        ],
+        "baseline": {
+          "x": 489.3925354149999,
+          "y": 105.11811025500003
+        },
+        "direction": "ttb",
+        "font": "F1",
+        "id": "pg1-body-b0-c0-r0",
+        "orientation": "rotated",
+        "size": 28.0,
+        "style": {
+          "align": "center",
+          "font": "Helvetica-Bold",
+          "size": 28.0
+        },
+        "text": "VRT"
+      }
+    },
+    {
+      "op": "glyph_text",
+      "run": {
+        "advances": [
+          7.784
+        ],
+        "baseline": {
+          "x": 489.3925354149999,
+          "y": 105.11811025500003
+        },
+        "direction": "ttb",
+        "font": "F1",
+        "id": "pg1-body-b0-c0-r1",
+        "orientation": "upright",
+        "size": 28.0,
+        "style": {
+          "align": "center",
+          "font": "Helvetica-Bold",
+          "size": 28.0
+        },
+        "text": " "
+      }
+    },
+    {
+      "op": "glyph_text",
+      "run": {
+        "advances": [
+          15.568
+        ],
+        "baseline": {
+          "x": 489.3925354149999,
+          "y": 105.11811025500003
+        },
+        "direction": "ttb",
+        "font": "F1",
+        "id": "pg1-body-b0-c0-r2",
+        "orientation": "rotated",
+        "size": 28.0,
+        "style": {
+          "align": "center",
+          "font": "Helvetica-Bold",
+          "size": 28.0
+        },
+        "text": "1"
+      }
+    },
+    {
+      "op": "end_marked_content"
+    },
+    {
+      "mcid": 1,
+      "op": "begin_marked_content",
+      "struct_id": "struct-pg1-body-b1",
+      "tag": "P"
+    },
+    {
+      "op": "glyph_text",
+      "run": {
+        "advances": [
+          8.671,
+          7.228,
+          10.829,
+          7.228,
+          2.886,
+          7.228
+        ],
+        "baseline": {
+          "x": 507.3925354149999,
+          "y": 232.68611025500002
+        },
+        "direction": "ttb",
+        "font": "F2",
+        "id": "pg1-body-b1-c0-r0",
+        "orientation": "rotated",
+        "size": 13.0,
+        "style": {
+          "align": "center",
+          "font": "Helvetica",
+          "size": 13.0
+        },
+        "text": "Sample"
+      }
+    },
+    {
+      "op": "glyph_text",
+      "run": {
+        "advances": [
+          3.614
+        ],
+        "baseline": {
+          "x": 507.3925354149999,
+          "y": 232.68611025500002
+        },
+        "direction": "ttb",
+        "font": "F2",
+        "id": "pg1-body-b1-c0-r1",
+        "orientation": "upright",
+        "size": 13.0,
+        "style": {
+          "align": "center",
+          "font": "Helvetica",
+          "size": 13.0
+        },
+        "text": " "
+      }
+    },
+    {
+      "op": "glyph_text",
+      "run": {
+        "advances": [
+          7.228,
+          7.228,
+          6.5,
+          7.228,
+          10.829,
+          7.228,
+          7.228,
+          3.614
+        ],
+        "baseline": {
+          "x": 507.3925354149999,
+          "y": 232.68611025500002
+        },
+        "direction": "ttb",
+        "font": "F2",
+        "id": "pg1-body-b1-c0-r2",
+        "orientation": "rotated",
+        "size": 13.0,
+        "style": {
+          "align": "center",
+          "font": "Helvetica",
+          "size": 13.0
+        },
+        "text": "document"
+      }
+    },
+    {
+      "op": "end_marked_content"
+    },
+    {
+      "mcid": 2,
+      "op": "begin_marked_content",
+      "struct_id": "struct-pg1-body-b2",
+      "tag": "P"
+    },
+    {
+      "op": "glyph_text",
+      "run": {
+        "advances": [
+          7.337,
+          6.116,
+          9.779,
+          6.721,
+          3.058,
+          6.116
+        ],
+        "baseline": {
+          "x": 509.7925354149999,
+          "y": 414.83911025500004
+        },
+        "direction": "ttb",
+        "font": "F1",
+        "id": "pg1-body-b2-c0-r0",
+        "orientation": "rotated",
+        "size": 11.0,
+        "style": {
+          "align": "center",
+          "font": "Helvetica-Bold",
+          "size": 11.0
+        },
+        "text": "Sample"
+      }
+    },
+    {
+      "op": "glyph_text",
+      "run": {
+        "advances": [
+          3.058
+        ],
+        "baseline": {
+          "x": 509.7925354149999,
+          "y": 414.83911025500004
+        },
+        "direction": "ttb",
+        "font": "F1",
+        "id": "pg1-body-b2-c0-r1",
+        "orientation": "upright",
+        "size": 11.0,
+        "style": {
+          "align": "center",
+          "font": "Helvetica-Bold",
+          "size": 11.0
+        },
+        "text": " "
+      }
+    },
+    {
+      "op": "glyph_text",
+      "run": {
+        "advances": [
+          8.558,
+          4.279,
+          6.721,
+          6.116,
+          6.721,
+          3.058,
+          5.5,
+          6.116,
+          3.663,
+          3.058,
+          6.721,
+          6.721
+        ],
+        "baseline": {
+          "x": 509.7925354149999,
+          "y": 414.83911025500004
+        },
+        "direction": "ttb",
+        "font": "F1",
+        "id": "pg1-body-b2-c0-r2",
+        "orientation": "rotated",
+        "size": 11.0,
+        "style": {
+          "align": "center",
+          "font": "Helvetica-Bold",
+          "size": 11.0
+        },
+        "text": "Organization"
+      }
+    },
+    {
+      "op": "end_marked_content"
+    }
+  ],
+  "page": {
+    "number": 1,
+    "page_master": "body"
+  },
+  "resources": {
+    "fonts": {
+      "F1": {
+        "name": "Helvetica-Bold"
+      },
+      "F2": {
+        "name": "Helvetica"
+      }
+    },
+    "images": {}
+  },
+  "schema": "arrolio.pps",
+  "schema_version": "0.1.0"
+}

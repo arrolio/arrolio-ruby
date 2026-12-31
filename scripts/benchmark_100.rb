@@ -8,6 +8,7 @@ $LOAD_PATH.unshift(File.expand_path('../lib', __dir__))
 require 'arrolio'
 require 'arrolio/harness'
 require 'json'
+require 'fileutils'
 
 json_path = nil
 page_count = 100
@@ -47,5 +48,8 @@ if baseline
 end
 output = JSON.pretty_generate(payload)
 puts output
-File.write(json_path, output + "\n") if json_path
+if json_path
+  FileUtils.mkdir_p(File.dirname(json_path))
+  File.write(json_path, output + "\n")
+end
 exit(payload['passed'] ? 0 : 1)
