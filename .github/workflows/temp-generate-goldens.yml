@@ -17,8 +17,10 @@ jobs:
       - name: Generate 100-page baseline
         run: bundle exec ruby scripts/benchmark_100.rb --json spec/fixtures/benchmarks/100p_baseline.json
       - name: Archive artifacts
+        if: always()
         run: tar -czf /tmp/goldens.tgz spec/fixtures/cross_runtime/golden spec/fixtures/benchmarks/100p_baseline.json
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: goldens
           path: /tmp/goldens.tgz
