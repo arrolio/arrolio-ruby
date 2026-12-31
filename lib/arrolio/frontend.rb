@@ -7,5 +7,6 @@ module Arrolio
     autoload :Cham, 'arrolio/frontend/cham'
     autoload :Css, 'arrolio/frontend/css'
     autoload :Fo, 'arrolio/frontend/fo'
+    autoload :Idml, 'arrolio/frontend/idml'
   end
 end

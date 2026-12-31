@@ -26,6 +26,15 @@ module Arrolio
         end
       end
 
+      Compiled = Struct.new(:document, :annotations, :diagnostics, keyword_init: true) do
+        def initialize(*)
+          super
+          self.annotations = Array(annotations).freeze
+          self.diagnostics = Array(diagnostics).freeze
+          freeze
+        end
+      end
+
       TARGET_MARKER = /
         \A(?:
           \{\d+\}
@@ -175,6 +184,109 @@ module Arrolio
           code: 'ARO-CONTENT-001', severity: 'warning',
           message: "Malformed CHAM annotation entry on line #{line_number}: #{reason}",
           source: { 'stage' => 'content', 'path' => line_number.to_s }
+        )
+      end
+
+      # Compiles CHAM annotation text and inline `{N}...{/N}` markers into
+      # a copy of +document+: paragraphs lose their markers and receive
+      # anchor ids, annotation targets become
+      # `{ node:, offset_range: }` paragraph anchors, and the parsed
+      # annotations are attached to the document.
+      def compile(document, annotation_text, layers: [])
+        parsed = parse_annotations(annotation_text)
+        diagnostics = parsed.diagnostics.dup
+        anchors = {}
+        sections = rewrite_sections(document.sections, anchors, diagnostics)
+        preface = rewrite_sections(document.preface, anchors, diagnostics)
+        bibliography = rewrite_sections(document.bibliography, anchors, diagnostics)
+        annotations = document.annotations + parsed.annotations.map do |annotation|
+          resolve_compiled_annotation(annotation, anchors, diagnostics)
+        end
+        compiled_document = Content::Document.new(
+          metadata: document.metadata, sections: sections, preface: preface,
+          bibliography: bibliography, cover: document.cover,
+          style_id: document.style_id, footnotes: document.footnotes,
+          title_block: document.title_block, annotations: annotations,
+          annotation_layers: (document.annotation_layers + Array(layers)).uniq,
+          form_fields: document.form_fields
+        )
+        Compiled.new(document: compiled_document, annotations: annotations,
+                     diagnostics: diagnostics)
+      end
+
+      def rewrite_sections(sections, anchors, diagnostics)
+        Array(sections).map do |section|
+          children = section.children.map do |child|
+            rewrite_section_child(child, anchors, diagnostics)
+          end
+          Content::Section.new(
+            title: section.title, level: section.level, number: section.number,
+            id: section.id, children: children, style_id: section.style_id,
+            title_style_id: section.title_style_id
+          )
+        end
+      end
+
+      def rewrite_section_child(child, anchors, diagnostics)
+        case child
+        when Content::Paragraph
+          rewrite_paragraph(child, anchors, diagnostics)
+        when Content::Section
+          rewrite_sections([child], anchors, diagnostics).first
+        else
+          child
+        end
+      end
+
+      def rewrite_paragraph(paragraph, anchors, diagnostics)
+        text = paragraph.inline_runs.map(&:text).join
+        return paragraph unless text.match?(%r{\{/?\d+\}})
+
+        parsed = parse_inline_markers(text)
+        diagnostics.concat(parsed.diagnostics)
+        anchor_id = paragraph.id || "cham-p#{anchors.length + 1}"
+        parsed.ranges.each do |marker_id, range|
+          anchors[marker_id.to_s] = { node: anchor_id, offset_range: range }
+        end
+        runs = strip_marker_runs(paragraph.inline_runs)
+        Content::Paragraph.new(runs, style_id: paragraph.style_id,
+                                     id: anchor_id,
+                                     footnote_refs: paragraph.footnote_refs)
+      end
+
+      def strip_marker_runs(runs)
+        runs.filter_map do |run|
+          stripped = run.text.gsub(%r{\{/?\d+\}}, '')
+          next if stripped.empty?
+
+          Content::InlineRun.new(
+            stripped, style_id: run.style_id, baseline_shift: run.baseline_shift,
+                      font_size_scale: run.font_size_scale, href: run.href,
+                      fraction_part: run.fraction_part, overline: run.overline,
+                      radical: run.radical, math: run.math
+          )
+        end
+      end
+
+      def resolve_compiled_annotation(annotation, anchors, diagnostics)
+        match = annotation.target.to_s.match(/\A\{(\d+)\}\z/)
+        return annotation unless match
+
+        anchor = anchors[match[1]]
+        unless anchor
+          diagnostics << marker_diagnostic(
+            'ARO-CONTENT-001',
+            "No inline marker range found for annotation target #{annotation.target}"
+          )
+          return annotation
+        end
+        Content::Annotation.new(
+          id: annotation.id, target: anchor, kind: annotation.kind,
+          params: annotation.params, headword: annotation.headword,
+          payload: annotation.payload, value: annotation.value,
+          layer: annotation.layer, order: annotation.order,
+          display_order: annotation.display_order,
+          contributor: annotation.contributor
         )
       end
     end

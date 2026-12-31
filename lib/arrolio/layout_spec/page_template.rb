@@ -12,13 +12,15 @@ module Arrolio
 
       attr_reader :name, :page_size, :margins, :region_extents, :regions,
                   :character_grid, :columns, :column_gap, :column_width,
-                  :column_rule, :column_balance
+                  :column_rule, :column_balance, :writing_mode, :furniture
 
       def initialize(name:, page_size: LETTER, margins: 72, region_extents: {},
                      character_grid: nil, columns: 1, column_gap: 0.0,
-                     column_width: nil, column_rule: nil, column_balance: true)
+                     column_width: nil, column_rule: nil, column_balance: true,
+                     writing_mode: :lr_tb, furniture: nil)
         @name = name.to_sym
         @page_size = resolve_page_size(page_size)
+        @writing_mode = WritingMode.parse(writing_mode).mode
         @margins = normalise_margins(margins)
         @region_extents = default_region_extents.merge(region_extents.to_h)
         @character_grid = character_grid&.freeze
@@ -27,8 +29,17 @@ module Arrolio
         @column_width = column_width&.to_f
         @column_rule = column_rule&.freeze
         @column_balance = column_balance ? true : false
+        @furniture = furniture&.freeze
         @regions = compute_regions.freeze
         freeze
+      end
+
+      def vertical?
+        WritingMode::VERTICAL.include?(@writing_mode)
+      end
+
+      def rtl?
+        @writing_mode == WritingMode::RL_TB
       end
 
       def multi_column?
@@ -87,14 +98,17 @@ module Arrolio
           column_gap == other.column_gap &&
           column_width == other.column_width &&
           column_rule == other.column_rule &&
-          column_balance == other.column_balance
+          column_balance == other.column_balance &&
+          writing_mode == other.writing_mode &&
+          furniture == other.furniture
       end
 
       alias eql? ==
 
       def hash
         [self.class, name, page_size, margins, region_extents, character_grid,
-         columns, column_gap, column_width, column_rule, column_balance].hash
+         columns, column_gap, column_width, column_rule, column_balance,
+         writing_mode, furniture].hash
       end
 
       private
@@ -116,17 +130,39 @@ module Arrolio
         when Numeric
           { top: m.to_f, right: m.to_f, bottom: m.to_f, left: m.to_f }
         when Hash
-          base = m.transform_keys(&:to_sym)
+          base = m.transform_keys { |key| key.to_s.tr('-', '_').to_sym }
           all = base[:all]
+          logical = logical_margin_values(base)
           {
-            top: base[:top] || all || 72.0,
-            right: base[:right] || all || 72.0,
-            bottom: base[:bottom] || all || 72.0,
-            left: base[:left] || all || 72.0
+            top: logical[:top] || all || 72.0,
+            right: logical[:right] || all || 72.0,
+            bottom: logical[:bottom] || all || 72.0,
+            left: logical[:left] || all || 72.0
           }
         else
           { top: 72.0, right: 72.0, bottom: 72.0, left: 72.0 }
         end
+      end
+
+      def logical_margin_values(base)
+        mapping = {
+          'lr_tb' => { block_start: :top, block_end: :bottom,
+                       inline_start: :left, inline_end: :right },
+          'rl_tb' => { block_start: :top, block_end: :bottom,
+                       inline_start: :right, inline_end: :left },
+          'tb_rl' => { block_start: :right, block_end: :left,
+                       inline_start: :top, inline_end: :bottom },
+          'tb_lr' => { block_start: :left, block_end: :right,
+                       inline_start: :top, inline_end: :bottom }
+        }.fetch(@writing_mode.to_s)
+        physical = {
+          top: base[:top], right: base[:right],
+          bottom: base[:bottom], left: base[:left]
+        }
+        mapping.each do |logical, side|
+          physical[side] = base[logical] if base.key?(logical)
+        end
+        physical
       end
 
       def default_region_extents

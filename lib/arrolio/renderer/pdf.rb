@@ -15,6 +15,9 @@ module Arrolio
 
       autoload :FontEmbedding, 'arrolio/renderer/pdf/font_embedding'
       autoload :Assets, 'arrolio/renderer/pdf/assets'
+      autoload :Annotations, 'arrolio/renderer/pdf/annotations'
+      autoload :Furniture, 'arrolio/renderer/pdf/furniture'
+      autoload :PngStream, 'arrolio/renderer/pdf/png_stream'
       autoload :Metadata, 'arrolio/renderer/pdf/metadata'
       autoload :SvgTextLayer, 'arrolio/renderer/pdf/svg_text_layer'
       autoload :Tagging, 'arrolio/renderer/pdf/tagging'
@@ -28,6 +31,8 @@ module Arrolio
       include SvgTextLayer
       include Tagging
       include Forms
+      include Annotations
+      include Furniture
 
       MM_TO_PT = 2.83464567
 
@@ -56,6 +61,7 @@ module Arrolio
         Conformance.apply_document_claims(@document, @conformance, metadata)
         @logo_ref = register_logo(logo_path)
         prepare_embedded_fonts(pages)
+        setup_annotation_layers(pages)
         @pdf_pages = pages.map { |output_page| add_pdf_page(output_page) }
         pages.each_with_index do |output_page, index|
           render_page(@pdf_pages[index], output_page)
@@ -123,9 +129,11 @@ module Arrolio
           render_page_footnotes(canvas, output_page)
         end
         draw_column_rules(canvas, output_page) if @layout_spec
+        render_furniture(canvas, output_page) if @layout_spec
         (output_page.static_regions.values + output_page.regions.values).each do |region|
           region.placed_boxes.each { |box| render_box(canvas, box) }
         end
+        marked_artifact(canvas, :Layout) { render_page_annotations(canvas, output_page) }
         @link_annotator.flush(page,
                               structure_tree: @structure_tree,
                               anchor_pages: @anchor_pages)
@@ -213,13 +221,21 @@ module Arrolio
         after_y = margin_bottom - footer_offset
 
         if page.header_text
+          align = header_align_for_page(page)
           emit_header_or_footer(canvas, page.header_text, before_y,
-                                page.header_align, page_w, margin_lr, true, hf_style)
+                                align, page_w, margin_lr, true, hf_style)
         end
         return unless page.footer_text
 
         emit_header_or_footer(canvas, page.footer_text, after_y,
                               page.footer_align, page_w, margin_lr, false, hf_style)
+      end
+
+      def header_align_for_page(page)
+        template = @layout_spec&.page_templates&.[](page.template_name.to_sym)
+        return :right if template&.rtl?
+
+        page.header_align
       end
 
       def emit_header_or_footer(canvas, text, y, align, page_w, margin_lr, top, hf_style)
@@ -249,6 +265,10 @@ module Arrolio
                 when :rotated_text
                   tagged_text(canvas, box, role: role || :paragraph) do
                     render_rotated_text(canvas, box)
+                  end
+                when :vertical_text
+                  tagged_text(canvas, box, role: role || :paragraph) do
+                    render_vertical_text(canvas, box)
                   end
                 when :image
                   tagged_image(canvas, box) { render_image(canvas, box) }
@@ -313,6 +333,60 @@ module Arrolio
         end
       rescue StandardError => e
         Arrolio::Logger.warn "render_rotated_text failed: #{e.message[0, 80]}"
+      end
+
+      def render_vertical_text(canvas, box)
+        data = box.data
+        style = data[:style]
+        column_width = data[:column_width].to_f
+        Array(data[:columns]).each do |column|
+          Array(column[:items]).each do |item|
+            render_vertical_item(canvas, item, style, column_width)
+          end
+        end
+      rescue StandardError => e
+        Arrolio::Logger.warn "render_vertical_text failed: #{e.message[0, 80]}"
+      end
+
+      def render_vertical_item(canvas, item, style, column_width)
+        font_name = style.font_name
+        ref = embedded_or_standard(font_name)
+        payload = encoded_or_text(font_name, item[:text].to_s)
+        size = item[:size].to_f
+        measurer = GlyphMeasurer.new(font_name: font_name)
+        case item[:orientation]
+        when :rotated then draw_rotated_vertical_item(canvas, item, payload, ref, size,
+                                                      column_width)
+        when :tate_chu_yoko
+          draw_tate_chu_yoko_item(canvas, item, payload, ref, size, column_width, measurer)
+        else
+          draw_upright_vertical_item(canvas, item, payload, ref, size, column_width, measurer)
+        end
+      end
+
+      def draw_upright_vertical_item(canvas, item, payload, ref, size, column_width, measurer)
+        text_width = measurer.width_of_string(item[:text].to_s, font_size: size)
+        x = item[:x] + ((column_width - text_width) / 2.0)
+        ascender = measurer.ascender(font_size: size)
+        baseline = item[:y] - ([item[:advance].to_f - size, 0.0].max / 2.0) - ascender
+        canvas.text(payload, at: [x, baseline], font: ref, size: size)
+      end
+
+      def draw_tate_chu_yoko_item(canvas, item, payload, ref, size, column_width, measurer)
+        text_width = measurer.width_of_string(item[:text].to_s, font_size: size)
+        x = item[:x] + ((column_width - text_width) / 2.0)
+        ascender = measurer.ascender(font_size: size)
+        baseline = item[:y] - ([item[:advance].to_f - size, 0.0].max / 2.0) - ascender
+        canvas.text(payload, at: [x, baseline], font: ref, size: size)
+      end
+
+      def draw_rotated_vertical_item(canvas, item, payload, ref, size, column_width)
+        x = item[:x] + ((column_width + size) / 2.0)
+        y = item[:y]
+        canvas.save_graphics_state do
+          canvas.concat(0, -1, 1, 0, x, y)
+          canvas.text(payload, at: [0.0, 0.0], font: ref, size: size)
+        end
       end
 
       def render_text(canvas, box)

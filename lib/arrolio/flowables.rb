@@ -18,11 +18,13 @@ module Arrolio
     autoload :TableFlowable, 'arrolio/flowables/table_flowable'
     autoload :FootnoteMarkerFlowable, 'arrolio/flowables/footnote_marker_flowable'
     autoload :PositionedBlock, 'arrolio/flowables/positioned_block'
+    autoload :PositionedImage, 'arrolio/flowables/positioned_image'
     autoload :RotatedText, 'arrolio/flowables/rotated_text'
     autoload :Rule, 'arrolio/flowables/rule'
     autoload :IndexTermFlowable, 'arrolio/flowables/index_term_flowable'
     autoload :IndexEntryFlowable, 'arrolio/flowables/index_entry_flowable'
     autoload :IndexSectionFlowable, 'arrolio/flowables/index_section_flowable'
     autoload :ShrinkToFitFlowable, 'arrolio/flowables/shrink_to_fit_flowable'
+    autoload :VerticalTextFlowable, 'arrolio/flowables/vertical_text_flowable'
   end
 end

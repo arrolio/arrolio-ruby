@@ -6,5 +6,6 @@ module Arrolio
     autoload :Page, 'arrolio/output/page'
     autoload :Region, 'arrolio/output/region'
     autoload :PlacedBox, 'arrolio/output/placed_box'
+    autoload :PlacedAnnotation, 'arrolio/output/placed_annotation'
   end
 end

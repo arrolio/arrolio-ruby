@@ -234,16 +234,22 @@ page_sequences:
 # left edge; text sizes and alignments come from the cover_* styles.
 cover_content:
 - type: rule
-  top: 92mm
+  top: 260.286
   left: 75mm
   width: 119mm
   stroke_width: 1
   stroke_color: black
 - type: rule
-  top: 172mm
+  top: 488.057
   left: 75mm
   width: 119mm
   stroke_width: 1
+  stroke_color: black
+- type: rule
+  top: 728.441
+  left: 132mm
+  width: 62mm
+  stroke_width: 0.5
   stroke_color: black
 - type: text
   source: "{{docidentifier}}"
@@ -304,6 +310,13 @@ cover_content:
   left: 75mm
   width: 119mm
   align: left
+- type: image
+  source: assets/oiml-logo.svg
+  top: 684.837
+  left: 73mm
+  width: 59mm
+  height: 51.625mm
+  alt: OIML logo
 - type: text
   source: ORGANISATION INTERNATIONALE
   style: cover_org

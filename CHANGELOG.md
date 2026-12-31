@@ -42,6 +42,42 @@ All notable changes to the arrolio gem will be documented in this file.
 * **Multi-column regions** (#247): `columns` (`count`/`gap`/`width`/
   `rule`/`balance`) on page templates, `ColumnSet` integration, engine
   column flow + last-page balancing, and column-rule rendering.
+* **Cover visual parity** (#252): `cover_content` accepts `image` entries
+  (absolute `top`/`left`/`width`/`height` or flow) resolved through the
+  asset resolver and emitted as `Flowables::PositionedImage` /
+  `PlacedBox.image`; the OIML flavor ships `assets/oiml-logo.svg` at the
+  reference FO geometry with title rules and the organisation separator
+  at the measured positions. PNG image streams are now populated with
+  decoded pixels (alpha flattened over white) instead of an empty stream,
+  so rasterized SVG figures and logos render visibly.
+* **Vertical writing and RTL** (#250): `writing_mode` (lr_tb/rl_tb/tb_rl/tb_lr)
+  and text orientation parse on styles and page templates with logical
+  margin edges; `rl_tb` right-aligns/reverses RTL runs, propagates to table
+  cells and headers and emits rtl PSM runs; `tb_rl`/`tb_lr` vertical text
+  flowables stack upright CJK, rotate Latin per `text_orientation`, map
+  vertical punctuation, combine tate-chu-yoko digit pairs, snap to the
+  character grid, enforce kinsoku column breaks and emit ttb PSM runs;
+  classical CJK furniture (frame, column rules, fish-tail, running head,
+  colophon) renders from page-template config.
+* **Annotation lanes, CHAM and OCG layers** (#251): CHAM annotation text and
+  inline markers compile into anchored document annotations;
+  `Engine::AnnotationPlacer` places over, inline_after/annotation, margin
+  (collision stacking), marks, side-line (straight/wavy), interlinear and
+  marker lanes; PSM emits anchors and placed annotations; the renderer draws
+  all lanes and maps annotation layers to PDF OCGs with default-off state.
+* **CSS Paged Media and XSL-FO coverage** (#253): CSS compiles
+  `@page` :first/:left/:right/named selectors, margin boxes to
+  header/footer templates, `@font-face` to the font manifest, `@media print`
+  unwrapping, and font-weight/style, box shorthands, text-indent,
+  keep/page-break aliases, hyphenate, writing-mode, text orientation,
+  text-combine-upright and normalized colors; FO compiles tables, lists,
+  footnotes, external graphics, inline SVG, basic links, static content,
+  page numbers/leaders and expanded style properties with typed diagnostics.
+* **IDML codec** (#254): `Arrolio::Frontend::Idml` imports and exports
+  pure-Ruby ZIP/deflate packages — designmap layers, styles, fonts, stories
+  and spreads — with deterministic output, round-trip equivalence and
+  ARO-IDML-* diagnostics for missing parts, unsupported constructs,
+  unresolved refs and malformed XML.
 
 
 ### Fixed — 2026-12-31 (block note geometry, heading xref display)
