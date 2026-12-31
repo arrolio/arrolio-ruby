@@ -10,6 +10,7 @@ module Arrolio
     # diagnostic (ARO-FO-001 element, ARO-FO-002 property, ARO-FO-003
     # vendor extension) — never a silent drop.
     module Fo
+      autoload :StyleMapper, 'arrolio/frontend/fo/style_mapper'
       autoload :Compiler, 'arrolio/frontend/fo/compiler'
       autoload :Result, 'arrolio/frontend/fo/result'
 
