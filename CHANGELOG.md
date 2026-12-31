@@ -4,6 +4,46 @@ All notable changes to the arrolio gem will be documented in this file.
 
 ## [Unreleased]
 
+### Added — 2026-12-31 (SOTA round: conformance, forms, signatures, index, shrink, columns, pixel diff, composer, presets)
+
+* **Pure-Ruby conformance profiles** (#239): `ConfigDrivenPipeline.render`,
+  `Renderer::Pdf#render` and `exe/arrolio2pdf --conformance` accept
+  `pdfa4`, `pdfa4f`, `pdfa4e`, `pdfua2`, `wtpdf1r`, `wtpdf1a`: XMP
+  identification (`pdfaid`, `pdfuaid`, `pdfd:conformsTo`), PDF 2.0
+  version, sRGB OutputIntent, PDF/A-4f embedded file, `/Lang`,
+  `/MarkInfo`, `/ViewerPreferences`, `/Tabs /S` and PDF/A print flags.
+* **Real pixel diff** (#240): `Harness::PixelDiff` decodes PNGs in pure
+  Ruby, compares pixels (with dimension mismatch penalty), reports
+  per-page/overall similarity, writes diff PNGs, and ships
+  `exe/arrolio-pixeldiff`.
+* **Conformance validation framework** (#241): `Arrolio::Conformance`
+  with frozen `Rule`/`Profile`/`TestAssertion`/`ValidationResult`/
+  `Location`/`View`, named checks (no eval/send), built-in
+  `layout_baseline`, `pdfa4`, `pdfua2` profiles, YAML `ProfileLoader`,
+  `FeatureExtractor`, `AutoFixer`, and `exe/arrolio-conformance`.
+* **Composer facade and style presets** (#242): working
+  `Arrolio.compose(path_or_io) { |doc| ... }` with headings, rich
+  paragraphs, tables, lists, images and page breaks; presets
+  `:technical_report`, `:book`, `:article` via `Style::Presets.load`
+  with deep-merge overrides.
+* **Interactive AcroForm fields** (#243): `<form-field>` extraction into
+  `Content::FormField` (text/checkbox/choice/radio/signature, options,
+  checked state), `Content::Document#form_fields`, and renderer widgets
+  with grouped radio fields.
+* **Digital signatures** (#244): `signature:` / `signature_config:`
+  PKCS#12 signing with detached PKCS#7, DocMDP certification levels,
+  reason/location/name, and verifiable output via eikogram-pdf.
+* **Back-of-book index** (#245): `<index-term>` markers, engine page
+  recording (`FlowContext#index_entries`), alphabetical index section
+  with see-also notes and dot leaders.
+* **Shrink-to-fit containers** (#246): `Content::ShrinkToFit` /
+  `Flowables::ShrinkToFitFlowable` scale overflowing content uniformly
+  via `:scaled_group` renderer support, including split-to-remaining-height.
+* **Multi-column regions** (#247): `columns` (`count`/`gap`/`width`/
+  `rule`/`balance`) on page templates, `ColumnSet` integration, engine
+  column flow + last-page balancing, and column-rule rendering.
+
+
 ### Fixed — 2026-12-31 (block note geometry, heading xref display)
 
 OIML r060/1 parity: 91.29% → 91.91% (28/28 pages). p5 93.0% → 100.0%,

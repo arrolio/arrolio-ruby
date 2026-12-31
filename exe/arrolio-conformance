@@ -1,0 +1,30 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require 'arrolio'
+require 'json'
+require 'stringio'
+
+profile_name = nil
+nil
+args = ARGV.dup
+if (idx = args.index('--profile'))
+  profile_name = args[idx + 1]
+  args.slice!(idx, 2)
+end
+target_path = args[0]
+profile_name ||= args[1] || 'layout_baseline'
+
+unless target_path && File.exist?(target_path)
+  warn 'usage: arrolio-conformance <layout.json|document.pdf> [profile]'
+  exit 2
+end
+
+target = if target_path.downcase.end_with?('.pdf')
+           Eikogram::Pdf::Document.open(target_path)
+         else
+           JSON.parse(File.read(target_path))
+         end
+result = Arrolio::Conformance::Validator.new(profile_name).validate(target)
+puts JSON.pretty_generate(result.to_h)
+exit(result.compliant? ? 0 : 1)

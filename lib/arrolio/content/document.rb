@@ -9,7 +9,7 @@ module Arrolio
     class Document
       attr_reader :metadata, :sections, :preface, :bibliography, :cover,
                   :style_id, :footnotes, :title_block, :annotations,
-                  :annotation_layers
+                  :annotation_layers, :form_fields
 
       def self.build(metadata: {}, **opts, &block)
         Builder.build(metadata: metadata, **opts, &block)
@@ -17,7 +17,8 @@ module Arrolio
 
       def initialize(metadata: {}, sections: [], preface: [], bibliography: [],
                      cover: nil, style_id: :document, footnotes: [],
-                     title_block: nil, annotations: [], annotation_layers: [])
+                     title_block: nil, annotations: [], annotation_layers: [],
+                     form_fields: [])
         @metadata = metadata.to_h.freeze
         @sections = validate_sections(Array(sections), field: :sections).freeze
         @preface = validate_sections(Array(preface), field: :preface).freeze
@@ -28,6 +29,7 @@ module Arrolio
         @title_block = title_block
         @annotations = validate_annotations(Array(annotations)).freeze
         @annotation_layers = Array(annotation_layers).freeze
+        @form_fields = validate_form_fields(Array(form_fields)).freeze
         Ractor.make_shareable(self)
       end
 
@@ -41,16 +43,30 @@ module Arrolio
           preface == other.preface && bibliography == other.bibliography &&
           cover == other.cover && style_id == other.style_id &&
           footnotes == other.footnotes && annotations == other.annotations &&
-          annotation_layers == other.annotation_layers
+          annotation_layers == other.annotation_layers &&
+          form_fields == other.form_fields
       end
       alias eql? ==
 
       def hash
         [self.class, metadata, sections, preface, bibliography, cover,
-         style_id, footnotes, annotations, annotation_layers].hash
+         style_id, footnotes, annotations, annotation_layers,
+         form_fields].hash
       end
 
       private
+
+      def validate_form_fields(array)
+        array.each do |item|
+          next if item.is_a?(FormField)
+
+          raise ::Arrolio::ContentError.new(
+            "form_fields must contain only Content::FormField instances; got #{item.class}",
+            node: item
+          )
+        end
+        array
+      end
 
       def validate_annotations(array)
         array.each do |item|

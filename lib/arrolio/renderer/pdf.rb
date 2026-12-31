@@ -18,12 +18,16 @@ module Arrolio
       autoload :Metadata, 'arrolio/renderer/pdf/metadata'
       autoload :SvgTextLayer, 'arrolio/renderer/pdf/svg_text_layer'
       autoload :Tagging, 'arrolio/renderer/pdf/tagging'
+      autoload :Conformance, 'arrolio/renderer/pdf/conformance'
+      autoload :Forms, 'arrolio/renderer/pdf/forms'
+      autoload :SignaturePostProcessor, 'arrolio/renderer/pdf/signature_post_processor'
 
       include FontEmbedding
       include Assets
       include Metadata
       include SvgTextLayer
       include Tagging
+      include Forms
 
       MM_TO_PT = 2.83464567
 
@@ -41,22 +45,40 @@ module Arrolio
       end
 
       def render(pages, io:, logo_path: nil, metadata: {},
-                 font_paths: {}, context: nil, layout_spec: nil)
+                 font_paths: {}, context: nil, layout_spec: nil,
+                 conformance: nil, form_fields: [], signature_config: nil)
         @font_paths = font_paths.transform_keys(&:to_s)
         @layout_spec = layout_spec
+        @conformance = Conformance.normalize(conformance)
         prepare_tagging(pages, context, metadata)
         apply_metadata(metadata)
         attach_xmp_metadata(metadata)
+        Conformance.apply_document_claims(@document, @conformance, metadata)
         @logo_ref = register_logo(logo_path)
         prepare_embedded_fonts(pages)
         @pdf_pages = pages.map { |output_page| add_pdf_page(output_page) }
         pages.each_with_index do |output_page, index|
           render_page(@pdf_pages[index], output_page)
         end
+        add_form_fields(Array(form_fields))
         finish_tagging
         build_outline(context, pages) if context
-        @document.write(io.is_a?(String) ? io : nil,
-                        io: io.is_a?(String) ? nil : io)
+        Conformance.apply_post_claims(@document, @conformance, metadata)
+        write_output(io, signature_config)
+      end
+
+      def write_output(io, signature_config)
+        if signature_config
+          bytes = SignaturePostProcessor.new(signature_config).sign_document(@document)
+          if io.is_a?(String)
+            File.binwrite(io, bytes)
+          else
+            io.write(bytes)
+          end
+        else
+          @document.write(io.is_a?(String) ? io : nil,
+                          io: io.is_a?(String) ? nil : io)
+        end
       end
 
       def header_footer_style
@@ -100,6 +122,7 @@ module Arrolio
           marked_artifact(canvas, :Pagination) { render_header_footer(canvas, output_page) }
           render_page_footnotes(canvas, output_page)
         end
+        draw_column_rules(canvas, output_page) if @layout_spec
         (output_page.static_regions.values + output_page.regions.values).each do |region|
           region.placed_boxes.each { |box| render_box(canvas, box) }
         end
@@ -107,6 +130,30 @@ module Arrolio
                               structure_tree: @structure_tree,
                               anchor_pages: @anchor_pages)
         @current_page_number = nil
+      end
+
+      def draw_column_rules(canvas, output_page)
+        template = @layout_spec.page_template_for(output_page.number)
+        return unless template.multi_column? && template.column_rule
+
+        rule = template.column_rule
+        stroke = rule[:width].to_f
+        return unless stroke.positive?
+
+        body = template.body_region
+        col_w = template.resolved_column_width
+        gap = template.column_gap
+        marked_artifact(canvas, :Layout) do
+          (0...(template.columns - 1)).each do |index|
+            x = template.column_x(index) + col_w + (gap / 2.0)
+            canvas.line(x, body.y, x, body.y + body.height)
+            canvas.line_width = stroke
+            canvas.stroke_color(parse_color(rule[:color]))
+            canvas.stroke
+          end
+        end
+      rescue StandardError => e
+        Arrolio::Logger.warn "column rules failed: #{e.class}: #{e.message[0, 80]}"
       end
 
       # Footnote bodies occupy the zone the engine reserved at the
@@ -205,6 +252,8 @@ module Arrolio
                   end
                 when :image
                   tagged_image(canvas, box) { render_image(canvas, box) }
+                when :scaled_group
+                  render_scaled_group(canvas, box)
                 when :rect
                   marked_artifact(canvas, :Layout) { render_rect(canvas, box) }
                   nil
@@ -225,6 +274,17 @@ module Arrolio
           x: box.x, y: box.y, width: box.width, height: box.height,
           dest: dest.to_s.delete_prefix('#'), struct_entry: entry
         )
+      end
+
+      def render_scaled_group(canvas, box)
+        scale = box.data[:scale].to_f
+        canvas.save_graphics_state do
+          canvas.translate(box.x, box.y)
+          canvas.concat(scale, 0, 0, scale, 0, 0)
+          Array(box.data[:children]).each do |child|
+            render_box(canvas, child)
+          end
+        end
       end
 
       def render_rotated_text(canvas, box)

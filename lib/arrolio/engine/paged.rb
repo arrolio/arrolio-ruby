@@ -63,10 +63,14 @@ module Arrolio
             next
           end
 
+          if flowable.is_a?(Flowables::IndexTermFlowable)
+            page_state = place_index_term(page_state, flowable, context)
+            next
+          end
+
           page_state = open_page(context) if flowable.page_break_before? && @pages.any? && !page_state.fresh
           if page_state.frame.full?
-            page_state = open_page(context, discard_space_before: true)
-            @prev_space_after = 0.0
+            page_state = advance_column_or_open_page(page_state, context)
           end
 
           page_state.frame.width
@@ -88,7 +92,7 @@ module Arrolio
 
         @context = context
         context.page_count = @pages.length
-        finalize_pages
+        finalize_pages(context)
         @pages
       end
 
@@ -136,9 +140,10 @@ module Arrolio
         end
 
         # The flowable's first chunk does not fit the remainder;
-        # retry on a fresh page where it can split properly.
+        # retry in the next column / fresh page where it can split properly.
         @prev_space_after = 0.0
-        place(open_page(context, discard_space_before: true), flowable, context, pending, moved_page: true)
+        place(advance_column_or_open_page(page_state, context),
+              flowable, context, pending, moved_page: true)
       end
 
       # FOP lays footnote bodies in a page-bottom area: the page's
@@ -157,7 +162,8 @@ module Arrolio
                      0.0
                    end
         page_state.footnotes << marker.footnote
-        page_state.frame.reserve!(zone_gap + marker.height(width))
+        amount = zone_gap + marker.height(width)
+        page_state.frames.each { |frame| frame.reserve!(amount) }
       end
 
       def emit(page_state, flowable, context)
@@ -178,22 +184,25 @@ module Arrolio
         boxes, consumed = flowable.emit(x, adjusted_y, frame.width, context)
         page_state.body_boxes.concat(boxes)
         frame.consume!(consumed - overlap)
+        page_state.placed_flowables << flowable unless @rebalancing
       end
 
       def open_page(context, discard_space_before: false)
         @page_count_opened = (@page_count_opened || 0) + 1
         page_number = @page_count_opened
         template = @layout_spec.page_template_for(page_number)
-        body = template.body_region
+        template.body_region
 
-        frame = Frame.new(x: body.x, y: body.y,
-                          width: body.width, height: body.height)
+        frames = build_page_frames(template)
         context.page_number = page_number
 
         state = OpenPage.new(
           template: template,
           page_number: page_number,
-          frame: frame,
+          frame: frames.first,
+          frames: frames,
+          frame_index: 0,
+          placed_flowables: [],
           body_boxes: [],
           fresh: true,
           role: @current_role || :body,
@@ -233,7 +242,7 @@ module Arrolio
                              natural > page_state.frame.height
 
         @prev_space_after = 0.0
-        open_page(context, discard_space_before: true)
+        advance_column_or_open_page(page_state, context)
       end
 
       # XSL-FO keep-with-next: the keep CHAIN — consecutive
@@ -256,7 +265,7 @@ module Arrolio
                      end
           if chain_h > page_state.frame.remaining_height
             @prev_space_after = 0.0
-            return open_page(context, discard_space_before: true)
+            return advance_column_or_open_page(page_state, context)
           end
           break unless next_flowable.keep_with_next?
         end
@@ -275,8 +284,112 @@ module Arrolio
         :right
       end
 
-      def finalize_pages
+      def build_page_frames(template)
+        body = template.body_region
+        if template.multi_column?
+          width = template.resolved_column_width
+          (0...template.columns).map do |index|
+            Frame.new(x: template.column_x(index), y: body.y,
+                      width: width, height: body.height)
+          end
+        else
+          [Frame.new(x: body.x, y: body.y, width: body.width, height: body.height)]
+        end
+      end
+
+      def advance_column?(page_state)
+        return false if page_state.frames.nil?
+        return false if page_state.frame_index >= page_state.frames.length - 1
+
+        page_state.frame_index += 1
+        page_state.frame = page_state.frames[page_state.frame_index]
+        @prev_space_after = 0.0
+        true
+      end
+
+      def advance_column_or_open_page(page_state, context)
+        return page_state if advance_column?(page_state)
+
+        open_page(context, discard_space_before: true)
+      end
+
+      def place_index_term(page_state, flowable, context)
+        if page_state.frame.full?
+          page_state = advance_column_or_open_page(page_state, context)
+          @prev_space_after = 0.0
+        end
+        context.record_index_term(term: flowable.term,
+                                  page_number: page_state.page_number,
+                                  see_also: flowable.see_also)
+        page_state
+      end
+
+      def rebalance_last_page(state, context)
+        template = state.template
+        return unless template.multi_column? && template.column_balance
+        return if state.placed_flowables.empty? || !state.footnotes.empty?
+
+        frames = build_page_frames(template)
+        width = template.resolved_column_width
+        queue = state.placed_flowables.dup
+        heights = queue.map { |f| [f.height(width, context), 0.0].max }
+        total = heights.sum
+        target = [total / frames.length.to_f, 1.0].max
+        state.body_boxes = []
+        @rebalancing = true
+        context.page_number = state.page_number
+        frames.each_with_index do |frame, frame_index|
+          last_column = frame_index == frames.length - 1
+          prev_after = 0.0
+          until queue.empty?
+            flowable = queue.first
+            height = flowable.height(width, context)
+            used = frame.consumed
+            break if !last_column && used.positive? && used + height > target + 0.5
+
+            if height <= frame.remaining_height + 0.001
+              queue.shift
+              prev_after = emit_balanced(frame, state, flowable, context, prev_after)
+            else
+              overlap = MarginCollapse.overlap(prev_after, flowable.space_before)
+              head, tail = flowable.split(width, frame.remaining_height + overlap, context)
+              if head
+                queue.shift
+                prev_after = emit_balanced(frame, state, head, context, prev_after)
+                queue.unshift(tail) if tail
+                break if tail
+              else
+                break unless last_column
+
+                queue.shift
+                prev_after = emit_balanced(frame, state, flowable, context, prev_after)
+              end
+            end
+            break if frame.full?
+          end
+        end
+        until queue.empty?
+          flowable = queue.shift
+          state.body_boxes.concat(flowable.emit(frames.last.x, frames.last.y + frames.last.height,
+                                                width, context).first)
+        end
+      ensure
+        @rebalancing = false
+      end
+
+      def emit_balanced(frame, state, flowable, context, prev_after)
+        overlap = MarginCollapse.overlap(prev_after, flowable.space_before)
+        adjusted_y = frame.cursor_y + overlap
+        boxes, consumed = flowable.emit(frame.x, adjusted_y, frame.width, context)
+        state.body_boxes.concat(boxes)
+        frame.consume!(consumed - overlap)
+        flowable.space_after.to_f
+      end
+
+      def finalize_pages(context = nil)
         total = @pages.length
+        last_state = @pages.last
+        rebalance_last_page(last_state, context) if context && last_state
         built = @pages.map do |state|
           template = state.template
           body = template.body_region
@@ -309,7 +422,8 @@ module Arrolio
       end
     end
 
-    OpenPage = Struct.new(:template, :page_number, :frame, :body_boxes,
+    OpenPage = Struct.new(:template, :page_number, :frame, :frames,
+                          :frame_index, :placed_flowables, :body_boxes,
                           :fresh, :role, :header, :footer,
                           :header_align, :footer_align, :footnotes,
                           :title_template, :discard_space_before,

@@ -34,3 +34,7 @@ Files under `lib/arrolio/harness/`:
 ## Implementation
 
 `lib/arrolio/harness/pixel_diff.rb` (120 lines) — `PixelDiff` rasterizes both PDFs via pdftoppm to PNG, compares per-page dimensions + file sizes. Returns Result struct with per_page_similarity and overall_similarity. Uses sips for image dimensions on macOS. Foundation for pixel-level visual diffing.
+
+## Shipped (2026-12-31)
+
+Shipped real pixel diff: pure-Ruby PNG decoder/filtering, per-pixel similarity with dimension penalty, diff PNG writing, exe/arrolio-pixeldiff.

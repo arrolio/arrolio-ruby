@@ -45,3 +45,7 @@ require a keystore (out of scope for a layout engine).
 ## Implementation
 
 `lib/arrolio/renderer/signature_config.rb` (62 lines) — `SignatureConfig` value object with keystore_path, keystore_password, cert_level (:no_changes/:form_fill/:annotate), reason, location, name. `cert_level_code` maps to PDF MDP permission. `valid?` predicate. 2 specs. Actual signing is a post-processing step requiring PKCS7.
+
+## Shipped (2026-12-31)
+
+Shipped SignaturePostProcessor: PKCS#12 loading, adbe.pkcs7.detached, DocMDP certification levels, render/pipeline signature options.

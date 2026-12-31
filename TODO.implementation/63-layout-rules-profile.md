@@ -4,7 +4,7 @@ phase: 19
 depends_on: [62]
 layer: conformance
 est: 2d
-status: pending
+status: done
 ---
 
 ## Problem
@@ -108,3 +108,7 @@ Failed `:error` rules raise `LayoutError`; `:warning` rules log.
 - [ ] A document with broken citations fails `citations-resolved`.
 - [ ] Engine integration: rules run automatically unless disabled.
 - [ ] OIML extension profile applies on top of baseline.
+
+## Shipped (2026-12-31)
+
+Shipped built-in layout_baseline profile (page count, numbering, media box, empty page warning).

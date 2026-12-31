@@ -7,13 +7,14 @@ module Arrolio
     # these from <index>/<primary> elements; the FlowBuilder renders
     # them alphabetically with page numbers.
     class IndexEntry
-      attr_reader :term, :page_numbers, :see_also, :style_id
+      attr_reader :term, :page_numbers, :see_also, :style_id, :anchor_id
 
-      def initialize(term:, page_numbers:, see_also: [], style_id: :index_entry)
+      def initialize(term:, page_numbers:, see_also: [], style_id: :index_entry, anchor_id: nil)
         @term = term.to_s
         @page_numbers = Array(page_numbers).map(&:to_i).sort.uniq.freeze
         @see_also = Array(see_also).map(&:to_s).freeze
         @style_id = style_id.to_sym
+        @anchor_id = anchor_id&.to_s
         freeze
       end
 
@@ -24,7 +25,8 @@ module Arrolio
           term: @term,
           page_numbers: @page_numbers + [number.to_i],
           see_also: @see_also,
-          style_id: @style_id
+          style_id: @style_id,
+          anchor_id: @anchor_id
         )
       end
 
@@ -40,12 +42,13 @@ module Arrolio
         other.is_a?(self.class) &&
           term == other.term &&
           page_numbers == other.page_numbers &&
-          see_also == other.see_also
+          see_also == other.see_also &&
+          anchor_id == other.anchor_id
       end
       alias eql? ==
 
       def hash
-        [self.class, term, page_numbers, see_also].hash
+        [self.class, term, page_numbers, see_also, anchor_id].hash
       end
     end
   end

@@ -4,7 +4,7 @@ phase: 17
 depends_on: [55, 57]
 layer: harness
 est: 2d
-status: pending
+status: done
 ---
 
 ## Problem
@@ -91,3 +91,7 @@ arrolio-harness diff ours.pdf ref.pdf --profile=visual_strict
 - [ ] If `pdftoppm`/ImageMagick isn't installed, the dimension
       skips cleanly with a warning (no crash).
 - [ ] Profile `:visual_strict` includes pixel diff; `:strict` doesn't.
+
+## Shipped (2026-12-31)
+
+Shipped as part of Harness::PixelDiff (real pixel comparison + diff PNGs).

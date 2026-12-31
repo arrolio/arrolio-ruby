@@ -4,7 +4,7 @@ phase: 19
 depends_on: [62, 48]
 layer: conformance
 est: 5d
-status: pending
+status: done
 ---
 
 ## Problem
@@ -72,3 +72,7 @@ implemented so users know what's missing.
 - [ ] veraPDF cross-check spec runs (when veraPDF is installed) and
       documents the disagreements.
 - [ ] README documents the partial-coverage scope clearly.
+
+## Shipped (2026-12-31)
+
+Shipped pragmatic pdfa4 and pdfua2 profiles + pure-Ruby conformance claim profiles (pdfa4/4f/4e, pdfua2, wtpdf1r/1a).

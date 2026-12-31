@@ -4,7 +4,7 @@ phase: 19
 depends_on: [22, 21]
 layer: conformance
 est: 3d
-status: pending
+status: done
 ---
 
 ## Problem
@@ -105,3 +105,7 @@ boolean, and method-call operators only.
 - [ ] Each failed TestAssertion carries a Location pointing at the
       offending page/box.
 - [ ] Spec coverage for happy path + every severity + YAML loading.
+
+## Shipped (2026-12-31)
+
+Shipped Arrolio::Conformance Rule/Profile/TestAssertion/ValidationResult/Validator/ProfileRegistry/ProfileLoader.

@@ -48,6 +48,7 @@ module Arrolio
         flowables << Flowables::PageBreak.new if sequence['page_break_after']
       end
       append_endnotes(document, flowables)
+      append_index(document, flowables)
       flowables
     end
 
@@ -196,6 +197,12 @@ module Arrolio
         out << preformatted_flowable(child)
       when Content::PageBreak
         out << Flowables::PageBreak.new
+      when Content::IndexEntry
+        out << Flowables::IndexTermFlowable.new(
+          term: child.term, see_also: child.see_also, anchor_id: child.anchor_id
+        )
+      when Content::ShrinkToFit
+        out << shrink_to_fit_flowable(child)
       end
     end
 
@@ -232,6 +239,15 @@ module Arrolio
         line_runs
       end
       Flowables::TextFlowable.new(runs, style: style)
+    end
+
+    def shrink_to_fit_flowable(container)
+      style = resolve(container.style_id)
+      parts = []
+      container.children.each { |child| append_child(child, parts) }
+      group = Flowables::GroupFlowable.new(parts, style: style)
+      Flowables::ShrinkToFitFlowable.new(group, max_height: container.max_height,
+                                                style: style)
     end
 
     def resolve(style_id)

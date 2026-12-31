@@ -4,7 +4,7 @@ phase: 16
 depends_on: [02, 03, 20, 22]
 layer: composer
 est: 3d
-status: in_progress
+status: done
 ---
 
 ## Problem
@@ -57,3 +57,7 @@ Top-level convenience: `Arrolio.compose("out.pdf") { |c| ... }`.
 - [ ] Tables and lists integrate.
 - [ ] Image integration.
 - [ ] Specs cover the public API surface.
+
+## Shipped (2026-12-31)
+
+Shipped Arrolio.compose facade (IO/path) with headings, rich paragraphs, tables, lists, images, page breaks through the full pipeline.

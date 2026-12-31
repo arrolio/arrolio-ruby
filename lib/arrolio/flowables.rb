@@ -20,5 +20,9 @@ module Arrolio
     autoload :PositionedBlock, 'arrolio/flowables/positioned_block'
     autoload :RotatedText, 'arrolio/flowables/rotated_text'
     autoload :Rule, 'arrolio/flowables/rule'
+    autoload :IndexTermFlowable, 'arrolio/flowables/index_term_flowable'
+    autoload :IndexEntryFlowable, 'arrolio/flowables/index_entry_flowable'
+    autoload :IndexSectionFlowable, 'arrolio/flowables/index_section_flowable'
+    autoload :ShrinkToFitFlowable, 'arrolio/flowables/shrink_to_fit_flowable'
   end
 end

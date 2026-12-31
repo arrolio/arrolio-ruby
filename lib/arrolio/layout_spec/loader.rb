@@ -120,13 +120,49 @@ module Arrolio
       end
 
       def build_template(name, attrs)
+        columns = build_columns(attrs['columns'])
         PageTemplate.new(
           name: name,
           page_size: attrs['page_size'] || PageTemplate::LETTER,
           margins: build_margins(attrs),
           region_extents: build_region_extents(attrs.fetch('region_extents', {})),
-          character_grid: build_character_grid(attrs['character_grid'])
+          character_grid: build_character_grid(attrs['character_grid']),
+          columns: columns[:count], column_gap: columns[:gap],
+          column_width: columns[:width], column_rule: columns[:rule],
+          column_balance: columns[:balance]
         )
+      end
+
+      def build_columns(spec)
+        return { count: 1, gap: 0.0, width: nil, rule: nil, balance: true } if spec.nil?
+        return { count: spec, gap: 12.0, width: nil, rule: nil, balance: true } if spec.is_a?(Numeric)
+
+        raise LayoutSpecError.new('columns must be a number or mapping', spec_field: :columns) unless spec.is_a?(Hash)
+
+        count = spec.fetch('count', 1).to_i
+        raise LayoutSpecError.new('columns count must be >= 1', spec_field: :columns) if count < 1
+
+        gap = spec['gap'].nil? ? 12.0 : parse_length(spec['gap'])
+        raise LayoutSpecError.new('column gap must be >= 0', spec_field: :columns) if gap.negative?
+
+        {
+          count: count,
+          gap: gap,
+          width: spec['width'] && parse_length(spec['width']),
+          rule: build_column_rule(spec['rule']),
+          balance: spec.fetch('balance', true) ? true : false
+        }
+      end
+
+      def build_column_rule(rule)
+        return nil if rule.nil?
+        raise LayoutSpecError.new('column rule must be a mapping', spec_field: :columns) unless rule.is_a?(Hash)
+
+        {
+          width: rule['width'].nil? ? 0.5 : parse_length(rule['width']),
+          color: rule['color'] || 'black',
+          style: rule['style'] || 'solid'
+        }.freeze
       end
 
       def build_character_grid(hash)

@@ -7,6 +7,8 @@ module Arrolio
       # emission path.
       module Metadata
         def apply_metadata(metadata)
+          return if Conformance.pdfa?(@conformance)
+
           info = @document.add({}, type: Eikogram::Pdf::Model::Cos::Dictionary)
           info.value[:Title] = metadata[:title] if metadata[:title]
           info.value[:Author] = metadata[:author] if metadata[:author]
@@ -21,7 +23,7 @@ module Arrolio
         # catalog's /Metadata entry. PDF readers use this for Dublin
         # Core properties alongside the legacy /Info dict.
         def attach_xmp_metadata(metadata)
-          xmp = XmpBuilder.new(metadata).build
+          xmp = XmpBuilder.new(metadata, conformance: @conformance).build
           stream = @document.add(
             { Type: :Metadata, Subtype: :XML, Length: xmp.bytesize },
             type: Eikogram::Pdf::Model::Cos::Stream

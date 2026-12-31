@@ -14,6 +14,7 @@ module Arrolio
     autoload :Footnote, 'arrolio/content/footnote'
     autoload :IndexEntry, 'arrolio/content/index_entry'
     autoload :FormField, 'arrolio/content/form_field'
+    autoload :ShrinkToFit, 'arrolio/content/shrink_to_fit'
     autoload :Table, 'arrolio/content/table'
     autoload :List, 'arrolio/content/list'
     autoload :Image, 'arrolio/content/image'

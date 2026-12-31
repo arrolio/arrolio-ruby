@@ -1,0 +1,31 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require 'arrolio'
+require 'arrolio/harness'
+
+args = ARGV.dup
+dpi = 72
+if (idx = args.index('--dpi'))
+  dpi = args[idx + 1].to_i
+  args.slice!(idx, 2)
+end
+ours = args[0]
+theirs = args[1]
+outdir = args[2]
+
+unless ours && theirs && File.exist?(ours) && File.exist?(theirs)
+  warn 'usage: arrolio-pixeldiff <ours.pdf> <theirs.pdf> [diff_dir] [--dpi N]'
+  exit 2
+end
+
+diff = Arrolio::Harness::PixelDiff.new(ours, theirs, dpi: dpi)
+result = diff.call
+result.per_page_similarity.each_with_index do |sim, index|
+  puts format('Page %d: %.2f%%', index + 1, sim * 100)
+end
+puts format('Overall visual similarity: %.2f%%', result.overall_similarity * 100)
+if outdir
+  paths = diff.write_diff_pngs(outdir)
+  puts "Wrote #{paths.length} diff image(s) to #{outdir}"
+end

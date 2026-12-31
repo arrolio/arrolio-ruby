@@ -4,7 +4,7 @@ phase: 19
 depends_on: [22]
 layer: conformance
 est: 2d
-status: pending
+status: done
 ---
 
 ## Problem
@@ -62,3 +62,7 @@ is a fast pre-check before the full semantic comparator (TODO 55).
 - [ ] Round-trip: extract from rendered PDF shows expected font
       list, image count, page count.
 - [ ] Spec coverage for each category extractor.
+
+## Shipped (2026-12-31)
+
+Shipped Conformance::FeatureExtractor (fonts/images/colours/annotations/structure/XMP/output intents/embedded files).
