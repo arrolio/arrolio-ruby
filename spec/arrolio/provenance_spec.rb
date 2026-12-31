@@ -323,7 +323,7 @@ RSpec.describe Arrolio::Provenance do
     end
 
     it 'exposes verify and extract commands through the CLI' do
-      exe = File.expand_path('../../../exe/arrolio-provenance', __dir__)
+      exe = File.expand_path('../../exe/arrolio-provenance', __dir__)
       Dir.mktmpdir('arrolio-prov-cli') do |dir|
         path = File.join(dir, 'signed.pdf')
         File.binwrite(path, render_pdf)
