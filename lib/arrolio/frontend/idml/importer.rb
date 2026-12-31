@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'json'
 require 'rexml/document'
 require 'stringio'
 
@@ -9,16 +10,23 @@ module Arrolio
       # Imports an IDML package into Content::Document + LayoutSpec.
       # Unsupported constructs, missing parts, malformed XML and
       # unresolved references are recorded as typed ARO-IDML-* diagnostics.
+      # rubocop:disable Metrics/ClassLength
       class Importer
+        include GraphicsReader
+        include PageItemReader
+        include StoryBlockReader
+
         EXPECTED_MIMETYPE = 'application/vnd.adobe.indesign-idml-package'
         KNOWN_SPREAD_CHILDREN = [
           'FlattenerPreference', 'Properties', 'Page', 'TextFrame'
         ].freeze
         KNOWN_STORY_CHILDREN = [
-          'StoryPreference', 'InCopyExportOption', 'Properties', 'ParagraphStyleRange'
+          'StoryPreference', 'InCopyExportOption', 'Properties',
+          'ParagraphStyleRange', 'GridDataInformation', 'Table'
         ].freeze
-        RAW_PARAGRAPH = Struct.new(:style_name, :runs, keyword_init: true)
-        RAW_STORY = Struct.new(:id, :paragraphs, keyword_init: true)
+        RAW_PARAGRAPH = Struct.new(:style_name, :runs, :blocks, :footnote_refs,
+                                   keyword_init: true)
+        RAW_STORY = Struct.new(:id, :blocks, keyword_init: true)
 
         def import(source)
           @entries = Zip.read(read_source(source))
@@ -34,11 +42,30 @@ module Arrolio
           @story_order = []
           @paragraph_styles = {}
           @character_styles = {}
+          @object_styles = {}
+          @table_styles = {}
+          @cell_styles = {}
           @styles_path = nil
           @fonts_path = nil
+          @graphic_path = nil
           @default_template = nil
           @preferred_size = nil
           @preferred_pages = nil
+          @master_spreads = []
+          @master_spread_refs = []
+          @page_items = []
+          @swatches = []
+          @gradients = []
+          @conditions = []
+          @section_infos = []
+          @link_defs = {}
+          @links = []
+          @bookmarks = []
+          @cross_references = []
+          @raw_footnotes = []
+          @footnote_seq = 0
+          @raw_annotations = []
+          @xml_backing = []
           import_package
         end
 
@@ -47,15 +74,25 @@ module Arrolio
         def import_package
           designmap_root = parse_part(container_designmap_path)
           parse_designmap(designmap_root) if designmap_root
+          parse_graphic_resources
           fonts = parse_fonts
           parse_styles
+          parse_master_spreads
           parse_spreads
           raw_stories = parse_stories
+          parse_xml_backing
           layout_spec = build_layout_spec
           document = build_document(raw_stories, layout_spec)
           Result.new(
             document: document, layout_spec: layout_spec, fonts: fonts,
-            pages: @pages, frames: @frames, diagnostics: @diagnostics
+            pages: @pages, frames: @frames, diagnostics: @diagnostics,
+            object_styles: @object_styles, table_styles: @table_styles,
+            cell_styles: @cell_styles, swatches: @swatches,
+            gradients: @gradients, page_items: @page_items,
+            master_spreads: @master_spreads, sections: @section_infos,
+            links: @links, bookmarks: @bookmarks,
+            cross_references: @cross_references, conditions: @conditions,
+            xml_backing: @xml_backing
           )
         end
 
@@ -161,9 +198,24 @@ module Arrolio
           @metadata[:title] = root.attributes['Title'] || root.attributes['Name']
           @metadata.delete(:title) if @metadata[:title].to_s.empty?
           @default_template = label_value(root, 'arrolio.default_template')
+          parse_annotations_label(root)
           root.elements.each do |child|
             parse_designmap_child(child)
           end
+        end
+
+        def parse_annotations_label(root)
+          raw = label_value(root, 'arrolio.annotations')
+          return if raw.to_s.empty?
+
+          parsed = JSON.parse(raw)
+          unless parsed.is_a?(Array)
+            diagnose('ARO-IDML-003', 'IDML annotations label must be a JSON array')
+            return
+          end
+          @raw_annotations = parsed.select { |item| item.is_a?(Hash) }
+        rescue JSON::ParserError => e
+          diagnose('ARO-IDML-003', "Malformed IDML annotations label: #{e.message}")
         end
 
         def parse_designmap_child(child)
@@ -173,9 +225,47 @@ module Arrolio
           when 'DocumentPreference' then parse_document_preference(child)
           when 'Spread' then @spread_refs << child.attributes['src'].to_s unless child.attributes['src'].to_s.empty?
           when 'Story' then @story_refs << child.attributes['src'].to_s unless child.attributes['src'].to_s.empty?
+          when 'MasterSpread'
+            @master_spread_refs << child.attributes['src'].to_s unless child.attributes['src'].to_s.empty?
           when 'Styles' then @styles_path ||= child.attributes['src'] unless child.attributes['src'].to_s.empty?
           when 'Fonts' then @fonts_path ||= child.attributes['src'] unless child.attributes['src'].to_s.empty?
+          when 'Graphic' then @graphic_path ||= child.attributes['src'] unless child.attributes['src'].to_s.empty?
+          when 'Section' then parse_section_info(child)
+          when 'Hyperlink' then parse_hyperlink_def(child)
+          when 'Condition' then parse_condition(child)
           end
+        end
+
+        def parse_section_info(element)
+          @section_infos << SectionInfo.new(
+            id: element.attributes['Self'], name: element.attributes['Name'],
+            length: element.attributes['Length'],
+            page_start: element.attributes['PageStart'],
+            continue_numbering: element.attributes['ContinueNumbering'] == 'true',
+            alternate_layout: element.attributes['AlternateLayout']
+          )
+        end
+
+        def parse_hyperlink_def(element)
+          id = element.attributes['Self'].to_s
+          return if id.empty?
+
+          dest = find_descendant(element, 'Destination')
+          url = element.attributes['HyperlinkDestinationURL'] || dest&.text&.strip
+          @link_defs[id] = {
+            'id' => id, 'name' => element.attributes['Name'].to_s,
+            'source' => element.attributes['Source'].to_s,
+            'destination' => url.to_s, 'visible' => element.attributes['Visible'] != 'false'
+          }.freeze
+        end
+
+        def parse_condition(element)
+          @conditions << {
+            'id' => element.attributes['Self'].to_s,
+            'name' => element.attributes['Name'].to_s,
+            'indicator' => element.attributes['Indicator'].to_s,
+            'visible' => element.attributes['Visible'] != 'false'
+          }.freeze
         end
 
         def parse_layer(element)
@@ -185,8 +275,19 @@ module Arrolio
 
           @layers << {
             'id' => id, 'name' => name,
-            'default' => element.attributes['Visible'] != 'false'
+            'default' => element.attributes['Visible'] != 'false',
+            'conditions' => layer_conditions(element)
           }
+        end
+
+        def layer_conditions(element)
+          raw = label_value(element, 'arrolio.conditions')
+          return [] if raw.to_s.empty?
+
+          parsed = JSON.parse(raw)
+          parsed.is_a?(Array) ? parsed : []
+        rescue JSON::ParserError
+          []
         end
 
         def parse_language(element)
@@ -281,6 +382,12 @@ module Arrolio
               parse_style_element(child, :paragraph, path)
             when 'CharacterStyle'
               parse_style_element(child, :character, path)
+            when 'ObjectStyle'
+              parse_style_element(child, :object, path)
+            when 'TableStyle'
+              parse_style_element(child, :table, path)
+            when 'CellStyle'
+              parse_style_element(child, :cell, path)
             else
               walk_style_elements(child, path)
             end
@@ -302,10 +409,12 @@ module Arrolio
           warnings.each do |warning|
             diagnose('ARO-IDML-003', "#{warning} in style #{name}", part: path)
           end
-          if kind == :paragraph
-            @paragraph_styles[key.to_sym] = attrs
-          else
-            @character_styles[key.to_sym] = attrs
+          case kind
+          when :paragraph then @paragraph_styles[key.to_sym] = attrs
+          when :character then @character_styles[key.to_sym] = attrs
+          when :object then @object_styles[key.to_sym] = attrs
+          when :table then @table_styles[key.to_sym] = attrs
+          when :cell then @cell_styles[key.to_sym] = attrs
           end
         end
 
@@ -366,12 +475,19 @@ module Arrolio
         end
 
         def parse_spread(spread, path)
+          current_page = nil
           spread.elements.each do |child|
             case child.name
-            when 'Page' then parse_page(child, path)
-            when 'TextFrame' then parse_frame(child, path)
+            when 'Page'
+              parse_page(child, path)
+              current_page = @pages.last&.name
+            when 'TextFrame'
+              parse_frame(child, path)
+              parse_page_item(child, path, current_page)
             when *KNOWN_SPREAD_CHILDREN then nil
             when 'Properties' then nil
+            when *PageItemReader::PAGE_ITEM_KINDS
+              parse_page_item(child, path, current_page)
             else
               diagnose('ARO-IDML-002',
                        "Unsupported IDML element <#{child.name}> in #{path}",
@@ -483,7 +599,7 @@ module Arrolio
           end
           @frames << FrameInfo.new(
             id: element.attributes['Self'], story_id: story_id,
-            page: @pages.last&.name
+            page: @pages.last&.name, **frame_extras(element)
           )
           @story_order << story_id unless @story_order.include?(story_id)
         end
@@ -533,53 +649,38 @@ module Arrolio
 
         def parse_story_record(record)
           story = real_element(record[:root], 'Story')
-          paragraphs = []
+          blocks = []
           story.elements.each do |child|
-            if child.name == 'ParagraphStyleRange'
-              paragraphs << parse_paragraph_range(child, record[:path])
-            elsif !KNOWN_STORY_CHILDREN.include?(child.name)
+            case child.name
+            when 'ParagraphStyleRange'
+              blocks << parse_paragraph_range(child, record[:path])
+            when 'Table'
+              blocks << parse_table_element(child, record[:path])
+            when 'AnchoredObject', 'Rectangle', 'Image'
+              image = parse_embedded_image(child, record[:path])
+              blocks << image if image
+            when *KNOWN_STORY_CHILDREN then nil
+            else
               diagnose('ARO-IDML-002',
                        "Unsupported IDML element <#{child.name}> in #{record[:path]}",
                        part: record[:path])
             end
           end
-          RAW_STORY.new(id: record[:id], paragraphs: paragraphs)
+          RAW_STORY.new(id: record[:id], blocks: blocks)
         end
 
         def parse_paragraph_range(element, path)
           style_name = resolve_style_ref(element.attributes['AppliedParagraphStyle'],
                                          :paragraph, path) || :body
           runs = []
-          element.elements.each do |child|
-            if child.name == 'CharacterStyleRange'
-              parse_character_range(child, runs, path)
-            elsif child.name != 'Properties'
-              diagnose('ARO-IDML-002',
-                       "Unsupported IDML element <#{child.name}> in #{path}",
-                       part: path)
-            end
-          end
-          RAW_PARAGRAPH.new(style_name: style_name, runs: runs)
-        end
-
-        def parse_character_range(element, runs, path)
-          style_name = resolve_style_ref(element.attributes['AppliedCharacterStyle'],
-                                         :character, path)
-          overrides, warnings = StyleMapping.parse_style(element)
-          overrides.delete(:parent)
-          warnings.each do |warning|
-            diagnose('ARO-IDML-003', warning, part: path)
-          end
-          text = +''
-          content_seen = false
+          blocks = []
+          footnote_refs = []
           element.elements.each do |child|
             case child.name
-            when 'Content'
-              text << child.text.to_s
-              content_seen = true
-            when 'Br'
-              text << "\n"
-              content_seen = true
+            when 'CharacterStyleRange'
+              footnote_refs.concat(parse_character_range(child, runs, blocks, path))
+            when 'Table'
+              blocks << parse_table_element(child, path)
             when 'Properties' then nil
             else
               diagnose('ARO-IDML-002',
@@ -587,9 +688,106 @@ module Arrolio
                        part: path)
             end
           end
-          return unless content_seen
+          RAW_PARAGRAPH.new(style_name: style_name, runs: runs, blocks: blocks,
+                            footnote_refs: footnote_refs)
+        end
 
-          runs << { text: text, style_name: style_name, overrides: overrides }
+        # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength
+        def parse_character_range(element, runs, blocks, path, href: nil)
+          style_name = resolve_style_ref(element.attributes['AppliedCharacterStyle'],
+                                         :character, path)
+          overrides = parse_style_overrides(element, path)
+          buffer = +''
+          content_seen = false
+          footnote_refs = []
+          flush = lambda do
+            next unless content_seen
+
+            runs << { text: buffer, style_name: style_name,
+                      overrides: overrides, href: href }
+            buffer = +''
+            content_seen = false
+          end
+          element.elements.each do |child|
+            case child.name
+            when 'Content'
+              buffer << child.text.to_s
+              content_seen = true
+            when 'Br'
+              buffer << "\n"
+              content_seen = true
+            when 'Properties' then nil
+            when 'Table'
+              flush.call
+              blocks << parse_table_element(child, path)
+            when 'Footnote'
+              flush.call
+              raw = parse_footnote_element(child, path)
+              footnote_refs << raw.id
+            when 'AnchoredObject', 'Rectangle', 'Image'
+              flush.call
+              image = parse_embedded_image(child, path)
+              if image
+                blocks << image
+              else
+                diagnose('ARO-IDML-002',
+                         "Unsupported IDML anchored object in #{path}", part: path)
+              end
+            when 'HyperlinkTextSource'
+              flush.call
+              link_href = parse_hyperlink_source(child, path)
+              parse_inline_source(child, runs, blocks, path, link_href)
+            when 'CrossReferenceSource'
+              flush.call
+              parse_cross_reference(child, path)
+              parse_inline_source(child, runs, blocks, path, nil)
+            when 'Bookmark'
+              parse_bookmark(child, path)
+            when 'TextVariableInstance'
+              buffer << child.attributes['ResultText'].to_s
+              content_seen = true
+            when 'EndnoteRange'
+              inner = extract_nested_text(child)
+              unless inner.empty?
+                buffer << inner
+                content_seen = true
+              end
+            when 'Endnote', 'Note' then nil
+            else
+              diagnose('ARO-IDML-002',
+                       "Unsupported IDML element <#{child.name}> in #{path}",
+                       part: path)
+            end
+          end
+          flush.call
+          footnote_refs
+        end
+        # rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength
+
+        def parse_inline_source(element, runs, blocks, path, href)
+          style_name = resolve_style_ref(element.attributes['AppliedCharacterStyle'],
+                                         :character, path)
+          overrides = parse_style_overrides(element, path)
+          element.elements.each do |child|
+            case child.name
+            when 'CharacterStyleRange'
+              parse_character_range(child, runs, blocks, path, href: href)
+            when 'Content'
+              runs << { text: child.text.to_s, style_name: style_name,
+                        overrides: overrides, href: href }
+            when 'Br'
+              runs << { text: "\n", style_name: style_name,
+                        overrides: overrides, href: href }
+            when 'TextVariableInstance'
+              runs << { text: child.attributes['ResultText'].to_s,
+                        style_name: style_name, overrides: overrides, href: href }
+            when 'Properties' then nil
+            else
+              diagnose('ARO-IDML-002',
+                       "Unsupported IDML element <#{child.name}> in #{path}",
+                       part: path)
+            end
+          end
         end
 
         def build_layout_spec
@@ -619,34 +817,144 @@ module Arrolio
         end
 
         def build_document(raw_stories, layout_spec)
+          footnotes = @raw_footnotes.map { |raw| build_footnote(raw, layout_spec) }
           sections = raw_stories.flat_map do |story|
-            sections_from_paragraphs(story.paragraphs, layout_spec)
+            sections_from_blocks(story.blocks, layout_spec)
           end
+          annotations = @raw_annotations.map { |raw| build_annotation(raw) }
           Content::Document.new(metadata: @metadata, sections: sections,
-                                preface: [], bibliography: [])
+                                preface: [], bibliography: [],
+                                footnotes: footnotes, annotations: annotations)
         end
 
-        def sections_from_paragraphs(paragraphs, layout_spec)
+        def build_annotation(raw)
+          attrs = raw.transform_keys(&:to_sym)
+          Content::Annotation.new(
+            id: attrs[:id], target: attrs[:target], kind: attrs[:kind],
+            params: attrs[:params] || {}, headword: attrs[:headword],
+            payload: attrs[:payload], value: attrs[:value],
+            layer: attrs[:layer], order: attrs[:order],
+            display_order: attrs[:display_order],
+            contributor: attrs[:contributor]
+          )
+        rescue Arrolio::ContentError => e
+          diagnose('ARO-IDML-003', "Invalid IDML annotation: #{e.message}")
+          nil
+        end
+
+        def build_footnote(raw, layout_spec)
+          body = build_block_nodes(raw.body, layout_spec)
+          Content::Footnote.new(marker: raw.marker, body: body, id: raw.id)
+        end
+
+        def sections_from_blocks(blocks, layout_spec)
           data = []
           current = nil
-          paragraphs.each do |raw|
-            runs = build_runs(raw, layout_spec)
-            heading = raw.style_name.to_s.match(/\Aheading_(\d+)\z/)
-            if heading
-              current = {
-                title: runs.map(&:text).join,
-                level: heading[1].to_i,
-                title_style_id: raw.style_name,
-                children: []
-              }
-              data << current
+          blocks.each do |block|
+            current = process_section_block(block, data, current, layout_spec)
+          end
+          data.compact.map { |attrs| Content::Section.new(**attrs) }
+        end
+
+        def process_section_block(block, data, current, layout_spec)
+          case block
+          when RAW_PARAGRAPH
+            process_paragraph_block(block, data, current, layout_spec)
+          when StoryBlockReader::RAW_TABLE
+            current = ensure_section(data, current)
+            current[:children] << build_table(block, layout_spec)
+            current
+          when StoryBlockReader::RAW_IMAGE
+            current = ensure_section(data, current)
+            current[:children] << build_image(block)
+            current
+          else
+            current
+          end
+        end
+
+        def process_paragraph_block(block, data, current, layout_spec)
+          heading = block.style_name.to_s.match(/\Aheading_(\d+)\z/)
+          if heading
+            current = {
+              title: block.runs.map { |run| run[:text] }.join,
+              level: heading[1].to_i,
+              title_style_id: block.style_name,
+              children: build_block_nodes(block.blocks, layout_spec)
+            }
+            data << current
+          else
+            current = ensure_section(data, current)
+            if block.runs.empty? && !block.blocks.empty? && block.footnote_refs.empty?
+              current[:children].concat(build_block_nodes(block.blocks, layout_spec))
             else
-              current ||= { title: nil, level: 1, children: [] }
-              data << current if data.empty? || !data.include?(current)
-              current[:children] << Content::Paragraph.new(runs, style_id: raw.style_name)
+              runs = build_runs(block, layout_spec)
+              paragraph = Content::Paragraph.new(
+                runs, style_id: block.style_name,
+                footnote_refs: block.footnote_refs
+              )
+              current[:children] << paragraph
+              current[:children].concat(build_block_nodes(block.blocks, layout_spec))
             end
           end
-          data.map { |attrs| Content::Section.new(**attrs) }
+          current
+        end
+
+        def ensure_section(data, current)
+          return current unless current.nil? || !data.include?(current)
+
+          section = { title: nil, level: 1, children: [] }
+          data << section
+          section
+        end
+
+        def build_block_nodes(blocks, layout_spec)
+          Array(blocks).flat_map do |block|
+            case block
+            when RAW_PARAGRAPH
+              nodes = [Content::Paragraph.new(
+                build_runs(block, layout_spec), style_id: block.style_name,
+                footnote_refs: block.footnote_refs
+              )]
+              nodes.concat(build_block_nodes(block.blocks, layout_spec))
+              nodes
+            when StoryBlockReader::RAW_TABLE
+              [build_table(block, layout_spec)]
+            when StoryBlockReader::RAW_IMAGE
+              [build_image(block)]
+            else
+              []
+            end
+          end
+        end
+
+        def build_table(raw, layout_spec)
+          rows = raw.rows.map do |raw_row|
+            cells = raw_row.cells.map { |cell| build_cell(cell, layout_spec) }
+            Content::Table::Row.new(cells, min_height: raw_row.min_height)
+          end
+          header_count = raw.header_rows.clamp(0, rows.length)
+          Content::Table.new(
+            header: rows[0, header_count], body: rows[header_count..] || [],
+            column_widths: raw.column_widths, style_id: raw.style_id,
+            id: raw.id
+          )
+        end
+
+        def build_cell(raw_cell, layout_spec)
+          Content::Table::Cell.new(
+            build_block_nodes(raw_cell.blocks, layout_spec),
+            colspan: raw_cell.colspan, rowspan: raw_cell.rowspan,
+            style_id: raw_cell.style_id, align: raw_cell.align,
+            valign: raw_cell.valign
+          )
+        end
+
+        def build_image(raw)
+          Content::Image.new(
+            raw.src, width: raw.width, height: raw.height, alt: raw.alt,
+            style_id: raw.style_id, id: raw.id
+          )
         end
 
         def build_runs(raw, layout_spec)
@@ -654,46 +962,33 @@ module Arrolio
           raw.runs.map do |run|
             base = run[:style_name] ? layout_spec.styles.resolve(run[:style_name]) : paragraph_style
             style = run[:overrides].empty? ? base : base.with(**run[:overrides])
-            InlineRun.new(run[:text], style: style)
+            if run[:href]
+              InlineRun.new(run[:text], style: style, href: run[:href])
+            else
+              InlineRun.new(run[:text], style: style)
+            end
           end
         end
-      end
 
-      # Imported fonts, page geometry, frames and result envelope.
-      Font = Struct.new(:name, :family, :post_script_name, :style,
-                        keyword_init: true) do
-        def initialize(*)
-          super
-          freeze
+        def parse_xml_backing
+          path = 'XML/BackingStory.xml'
+          return unless @entries.key?(path)
+
+          root = parse_part(path)
+          return unless root
+
+          elements = descendants(root, 'XMLElement').map do |element|
+            {
+              'self' => element.attributes['Self'].to_s,
+              'tag' => element.attributes['MarkupTag'].to_s,
+              'value' => element.attributes['Value'].to_s
+            }.freeze
+          end
+          @xml_backing << { 'part' => path, 'root' => root.name.to_s,
+                            'elements' => elements }.freeze
         end
       end
-
-      PageInfo = Struct.new(:name, :template, :width, :height, :margins,
-                            :columns, keyword_init: true) do
-        def initialize(*)
-          super
-          freeze
-        end
-      end
-
-      FrameInfo = Struct.new(:id, :story_id, :page, keyword_init: true) do
-        def initialize(*)
-          super
-          freeze
-        end
-      end
-
-      Result = Struct.new(:document, :layout_spec, :fonts, :pages, :frames,
-                          :diagnostics, keyword_init: true) do
-        def initialize(*)
-          super
-          self.fonts = Array(fonts).freeze
-          self.pages = Array(pages).freeze
-          self.frames = Array(frames).freeze
-          self.diagnostics = Array(diagnostics).freeze
-          freeze
-        end
-      end
+      # rubocop:enable Metrics/ClassLength
     end
   end
 end
