@@ -28,6 +28,9 @@ module Arrolio
           "[#{value.map { |item| canonical_json(item) }.join(',')}]"
         when Struct
           canonical_json(value.to_h)
+        when LayoutSpec::Region, LayoutSpec::PageTemplate,
+             LayoutSpec::PageTemplateSelector
+          canonical_json(canonical_value(value))
         when Symbol
           JSON.generate(value.to_s)
         when String
@@ -250,7 +253,7 @@ module Arrolio
           'name' => template.name, 'page_size' => template.page_size,
           'margins' => template.margins,
           'region_extents' => template.region_extents,
-          'regions' => template.regions,
+          'regions' => template.regions.transform_values { |region| canonical_value(region) },
           'character_grid' => template.character_grid,
           'columns' => template.columns, 'column_gap' => template.column_gap,
           'column_width' => template.column_width,
