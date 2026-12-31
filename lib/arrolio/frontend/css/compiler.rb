@@ -11,6 +11,7 @@ module Arrolio
       # @media print unwrapping, and style rules with common text/layout
       # properties. Unsupported constructs become typed diagnostics
       # (ARO-CSS-001 property, ARO-CSS-002 at-rule, ARO-CSS-003 selector).
+      # rubocop:disable Metrics/ClassLength
       class Compiler
         MM_TO_PT = LayoutSpec::Loader::MM_TO_PT
         CM_TO_PT = LayoutSpec::Loader::CM_TO_PT
@@ -40,26 +41,27 @@ module Arrolio
                         '900'].freeze
         FONT_STYLES = ['normal', 'italic', 'oblique'].freeze
         FONT_SRC_URL = /url\(\s*["']?([^"')]+)["']?\s*\)/
+        RUBY_POSITIONS = ['over', 'under', 'inter-character', 'alternate'].freeze
+        RUBY_ALIGNS = ['start', 'center', 'space-between', 'space-around'].freeze
 
-        SELECTOR = /\A(?:[A-Za-z][A-Za-z0-9_-]*|\.[A-Za-z_][A-Za-z0-9_-]*|#[A-Za-z_][A-Za-z0-9_-]*)(?:::?(?:before|after))?\z/
-        BASE_SELECTOR = /\A(?:[A-Za-z][A-Za-z0-9_-]*|\.[A-Za-z_][A-Za-z0-9_-]*|#[A-Za-z_][A-Za-z0-9_-]*)\z/
+        SELECTOR_CORE = '[A-Za-z][A-Za-z0-9_-]*|\.[A-Za-z_][A-Za-z0-9_-]*|#[A-Za-z_][A-Za-z0-9_-]*'
+        SELECTOR = /\A(?:#{SELECTOR_CORE})(?:::?(?:before|after))?\z/
+        BASE_SELECTOR = /\A(?:#{SELECTOR_CORE})\z/
 
-        SUPPORTED_PROPERTIES = %w[
-          font-family font-size font-weight font-style color background-color
-          text-align text-indent text-decoration text-transform letter-spacing
-          word-spacing margin padding margin-top margin-right margin-bottom margin-left
-          margin-inline-start margin-inline-end margin-block-start margin-block-end
-          margin-inline margin-block padding-top padding-right padding-bottom padding-left
-          padding-inline-start padding-inline-end padding-block-start padding-block-end
-          padding-inline padding-block line-height break-before break-after
-          page-break-before page-break-after break-inside page-break-inside
-          keep-with-next keep-together hyphenate hyphens writing-mode
-          text-orientation text-combine-upright float position content string-set
-          counter-reset counter-increment bookmark-level bookmark-label
-          ruby-position ruby-align text-emphasis column-count columns column-gap
-          column-rule column-width orphans widows border border-top border-right
-          border-bottom border-left border-collapse border-spacing table-layout
-          display list-style-type quotes footnote-policy page
+        SUPPORTED_PROPERTIES = [
+          'font-family', 'font-size', 'font-weight', 'font-style', 'color', 'background-color', 'text-align',
+          'text-indent', 'text-decoration', 'text-transform', 'letter-spacing', 'word-spacing', 'margin', 'padding',
+          'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'margin-inline-start', 'margin-inline-end',
+          'margin-block-start', 'margin-block-end', 'margin-inline', 'margin-block', 'padding-top', 'padding-right',
+          'padding-bottom', 'padding-left', 'padding-inline-start', 'padding-inline-end', 'padding-block-start',
+          'padding-block-end', 'padding-inline', 'padding-block', 'line-height', 'break-before', 'break-after',
+          'page-break-before', 'page-break-after', 'break-inside', 'page-break-inside', 'keep-with-next',
+          'keep-together', 'hyphenate', 'hyphens', 'writing-mode', 'text-orientation', 'text-combine-upright',
+          'float', 'position', 'content', 'string-set', 'counter-reset', 'counter-increment', 'bookmark-level',
+          'bookmark-label', 'ruby-position', 'ruby-align', 'text-emphasis', 'column-count', 'columns', 'column-gap',
+          'column-rule', 'column-width', 'orphans', 'widows', 'border', 'border-top', 'border-right',
+          'border-bottom', 'border-left', 'border-collapse', 'border-spacing', 'table-layout', 'display',
+          'list-style-type', 'quotes', 'footnote-policy', 'page',
         ].freeze
 
         def compile(css)
@@ -508,7 +510,8 @@ module Arrolio
           when 'attr'
             { 'type' => 'attr', 'name' => unquote(args[0].to_s) }
           when 'target-counter'
-            { 'type' => 'target_counter', 'target' => args[0].to_s.strip, 'counter' => args[1].to_s.strip, 'style' => args[2] }
+            { 'type' => 'target_counter', 'target' => args[0].to_s.strip,
+              'counter' => args[1].to_s.strip, 'style' => args[2] }
           when 'target-text'
             { 'type' => 'target_text', 'target' => args[0].to_s.strip, 'value' => args[1].to_s.strip }
           when 'target-counters'
@@ -844,7 +847,8 @@ module Arrolio
           priorities = Hash.new { |hash, key| hash[key] = {} }
           all = @style_rules.flat_map do |selector, rules|
             rules.map { |rule| [selector, rule] }
-          end.sort_by { |(_selector, rule)| rule[:order] }
+          end
+          all = all.sort_by { |(_selector, rule)| rule[:order] }
           all.each do |selector, rule|
             property = rule[:property]
             next unless property.start_with?('--')
@@ -951,7 +955,7 @@ module Arrolio
         end
 
         def evaluate_calc_expression(expression)
-          tokens = expression.scan(/\d*\.?\d+(?:mm|cm|in|pt|pc|px)?|[()+*\/-]/)
+          tokens = expression.scan(%r{\d*\.?\d+(?:mm|cm|in|pt|pc|px)?|[()+*/-]})
           return nil if tokens.empty? || tokens.join.gsub(/\s+/, '') != expression.gsub(/\s+/, '')
 
           parser = CalcParser.new(tokens)
@@ -977,6 +981,7 @@ module Arrolio
           entries[pseudo_type] = style.delete(:pseudo_content) if style.key?(:pseudo_content)
         end
 
+        # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength
         def apply_style_declaration(style, property, value, selector)
           case property
           when 'font-family' then style[:font_name] = first_font_family(value)
@@ -1028,10 +1033,10 @@ module Arrolio
           when 'text-orientation' then apply_text_orientation(style, value, selector)
           when 'text-combine-upright'
             apply_text_combine_upright(style, value, selector)
-          when 'ruby-position' then apply_enum_property(style, :ruby_position, value, property, selector,
-                                                        %w[over under inter-character alternate])
-          when 'ruby-align' then apply_enum_property(style, :ruby_align, value, property, selector,
-                                                      %w[start center space-between space-around])
+          when 'ruby-position'
+            apply_enum_property(style, :ruby_position, value, property, selector, RUBY_POSITIONS)
+          when 'ruby-align'
+            apply_enum_property(style, :ruby_align, value, property, selector, RUBY_ALIGNS)
           when 'text-emphasis' then style[:text_emphasis] = value
           when 'float' then apply_float(style, value, selector)
           when 'position' then apply_position(style, value, selector)
@@ -1052,6 +1057,7 @@ module Arrolio
             unsupported(property, value, selector)
           end
         end
+        # rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength
 
         def apply_text_transform(style, value, selector)
           normalized = value.downcase
@@ -1200,16 +1206,13 @@ module Arrolio
           while index < tokens.length
             name = tokens[index]
             next_value = tokens[index + 1]
-            number = if kind == :reset
-                       next_value && next_value.match?(/\A-?\d+\z/) ? next_value.to_i : 0
-                     else
-                       next_value && next_value.match?(/\A-?\d+\z/) ? next_value.to_i : 1
-                     end
+            numeric = next_value.to_i if next_value&.match?(/\A-?\d+\z/)
+            number = numeric || (kind == :reset ? 0 : 1)
             @generated['counters'] << {
               'selector' => selector, 'name' => name, 'kind' => kind.to_s,
               kind.to_s => number
             }
-            index += next_value && next_value.match?(/\A-?\d+\z/) ? 2 : 1
+            index += numeric ? 2 : 1
           end
         end
 
@@ -1682,6 +1685,8 @@ module Arrolio
           parts.empty? ? nil : parts.join(' ')
         end
       end
+
+      # rubocop:enable Metrics/ClassLength
 
       # Recursive-descent evaluator for CSS calc() expressions.
       class CalcParser

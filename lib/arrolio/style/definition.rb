@@ -161,7 +161,7 @@ module Arrolio
       def resolve_logical_margins(merged, given)
         mapping = LOGICAL_MARGINS.fetch(@writing_mode, LOGICAL_MARGINS[:lr_tb])
         mapping.each do |logical, physical|
-          %w[margin padding].each do |property|
+          ['margin', 'padding'].each do |property|
             key = :"#{property}_#{logical}"
             next unless given.include?(key)
             next if given.include?(:"#{property}_#{physical}")
