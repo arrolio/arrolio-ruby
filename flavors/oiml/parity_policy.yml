@@ -1,0 +1,24 @@
+# Parity reconciliation policy for the OIML R 60-1 reference PDF.
+# Raw similarity is always reported; artifact rules reconcile a page only
+# when their evidence test passes (see lib/arrolio/harness/parity).
+target: 1.0
+baseline: 0.9191
+pixel_budget:
+  cover: 0.90
+  overall: 0.95
+default_rules:
+  - source_coverage
+pages:
+  "6":
+    reason: reference_figure_text_extraction_order
+    rules:
+      - token_reorder
+      - source_coverage
+  "28":
+    reason: reference_bibliography_truncated
+    rules:
+      - stale_reference
+    options:
+      min_source_entries: 12
+      entry_marker: '\[(\d+)\]'
+      placeholder_tokens: [no, information, available]

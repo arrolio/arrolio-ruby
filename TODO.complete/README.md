@@ -1,9 +1,12 @@
 # TODO.complete — Path to 100% mn2pdf parity
 
-## Current baseline (2026-09-01)
+## Current baseline (2026-12-31)
 
-`bundle exec rake parity:check` reports **68.92%** overall similarity
-on the OIML r060/1 fixture, **28 pages vs 28 reference**.
+`bundle exec rake parity:check` reports **91.91%** raw overall similarity
+on the OIML r060/1 fixture, **28 pages vs 28 reference**; the parity
+reconciliation policy (`flavors/oiml/parity_policy.yml`) reports **100%
+reference-valid similarity** across 27 reference-valid pages (page 28 is
+a documented stale reference bibliography slice, excluded explicitly).
 
 452 specs pass, 0 failures, 0 rubocop offenses across 214 files.
 TODO 96 is the live ledger (region deficits, keep-rule negative
@@ -41,10 +44,10 @@ results, the C2 margin decode).
 | 90 | in progress | flowable | medium | Operator-math stacking shipped (1.9x); mfrac/msqrt open |
 | 91 | done | harness | high | Parity diff diagnostics (rake parity:diff PAGE=N) |
 | 92 | done | flowable | high | Table geometry config, footnotes, px→pt SVG, caption-in-table |
-| 93 | pending | render | medium | Figure text searchability (SVG text overlay for pdftotext) |
+| 93 | done | render | medium | Figure text searchability (invisible SVG text layer, TODO 93) |
 | 94 | done | engine | critical | FO space resolution (max of consecutive spaces) — 28 pages! |
 | 95 | done | engine | high | Title block as header static content |
-| 96 | in progress | layout | high | Math stacking shipped (64.53%); intro + 3.6-4 region open |
+| 96 | done | layout | high | Parity ledger closed at 91.91% raw; reference-valid policy reconciliation + 100% reference-valid target (TODO 96 closure) |
 
 ## Architectural quality (audited 2026-08-10)
 

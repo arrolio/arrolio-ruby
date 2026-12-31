@@ -1,0 +1,28 @@
+# Cross-runtime golden corpus. Shared inputs for Ruby, Rust, Python,
+# TypeScript/WASM runners; golden artifacts live under golden/.
+version: 1
+metadata:
+  title: Cross-runtime corpus
+  lang: en
+cases:
+  normal:
+    kind: flavor_xml
+    xml: .github/scripts/fixtures/sample.xml
+    flavor: .github/scripts/fixtures
+  vertical_rtl:
+    kind: flavor_xml
+    xml: spec/fixtures/cross_runtime/vertical_rtl.xml
+    flavor: spec/fixtures/cross_runtime/vertical_flavor
+  cover_image:
+    kind: flavor_xml
+    xml: .github/scripts/fixtures/sample.xml
+    flavor: .github/scripts/fixtures
+    logo_path: spec/fixtures/flavors/sample/assets/sample-logo.png
+  annotation_cham:
+    kind: cham
+    base_xml: spec/fixtures/cross_runtime/cham_base.xml
+    flavor: .github/scripts/fixtures
+    cham: spec/fixtures/cross_runtime/cham.txt
+  idml:
+    kind: idml
+    package: spec/fixtures/cross_runtime/sample.idml

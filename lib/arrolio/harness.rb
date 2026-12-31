@@ -7,5 +7,7 @@ module Arrolio
     autoload :TextExtractor, 'arrolio/harness/text_extractor'
     autoload :PixelDiff, 'arrolio/harness/pixel_diff'
     autoload :LayoutJsonDiff, 'arrolio/harness/layout_json_diff'
+    autoload :Parity, 'arrolio/harness/parity'
+    autoload :Benchmark100, 'arrolio/harness/benchmark_100'
   end
 end

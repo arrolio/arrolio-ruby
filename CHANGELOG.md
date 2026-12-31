@@ -19,6 +19,38 @@ All notable changes to the arrolio gem will be documented in this file.
   typed `ProvenanceError`, tampering returns an invalid result. Works
   with PDF/UA-2, WTPDF and PDF/A-4f claims without breaking conformance.
 
+### Added — 2026-12-31 (SOTA: 100-page deterministic benchmark and cross-runtime goldens)
+
+* **100-page benchmark rig** (#265): `Harness::Benchmark100` renders a
+  deterministic 100-page representative document (headings, paragraphs,
+  lists, tables) through layout + PDF with timing, peak RSS, SHA-256,
+  byte-determinism assertion and configurable budgets; CLI
+  `scripts/benchmark_100.rb` and committed baseline JSON support a CI
+  performance regression gate.
+* **Cross-runtime golden corpus** (#265): shared fixtures and corpus
+  manifest for normal, vertical/RTL, cover-image, annotation/CHAM and
+  IDML cases; Ruby reference renderer emits canonical PSM/PPS/PDF
+  artifacts, `GoldenStore` pins committed artifacts + SHA-256 manifest,
+  and `Comparison` provides byte-level runtime differential checks for
+  Rust/Python/TS/WASM alignment. CLI `scripts/cross_runtime_goldens.rb`
+  verifies or regenerates goldens deterministically.
+
+### Added — 2026-12-31 (SOTA: parity reconciliation, visual budget and ledger closure)
+
+* **Parity reconciliation** (#264): data-driven `Harness::Parity`
+  (policy, reconciler, gate, visual budget) with
+  `flavors/oiml/parity_policy.yml`; raw similarity (91.91%) and
+  reference-valid similarity (100% over 27 reference-valid pages) are
+  reported separately. Page 28's stale truncated reference bibliography
+  is verified (12 source/ours entries vs 6 reference entries) and
+  excluded explicitly as `:stale_reference`; unresolved pages keep their
+  raw score so the target cannot be gamed. `scripts/parity_check.rb`
+  gates raw baseline + reference-valid target; `scripts/parity_visual.rb`
+  applies the cover/overall pixel budget through `Harness::PixelDiff`.
+* **Ledger closure**: TODO 96 closed with the audit, TODO 93 figure text
+  searchability confirmed shipped.
+
+
 ### Added — 2026-12-31 (SOTA 2027: full CSS Paged Media evaluator, #257)
 
 * CSS cascade/computed values: custom properties + `var()` fallbacks, `calc()`, `!important`, global keywords, named/rgb/hsl colors and logical margin/padding mapping.

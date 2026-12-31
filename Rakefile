@@ -66,6 +66,25 @@ namespace :benchmark do
   task :parallel do
     sh 'bundle', 'exec', 'ruby', '-Ilib', 'scripts/parallel_benchmark.rb'
   end
+
+  desc '100-page deterministic layout+PDF benchmark and regression gate'
+  task :pages100 do
+    sh 'bundle', 'exec', 'ruby', '-Ilib', 'scripts/benchmark_100.rb',
+       '--json', 'tmp/benchmark_100.json'
+  end
+end
+
+namespace :cross_runtime do
+  desc 'Verify committed cross-runtime golden artifacts and hashes'
+  task :verify do
+    sh 'bundle', 'exec', 'ruby', '-Ilib', 'scripts/cross_runtime_goldens.rb'
+  end
+
+  desc 'Regenerate cross-runtime golden artifacts and manifest'
+  task :generate do
+    sh({ 'GENERATE' => '1' }, 'bundle', 'exec', 'ruby', '-Ilib',
+       'scripts/cross_runtime_goldens.rb')
+  end
 end
 
 namespace :layout do
