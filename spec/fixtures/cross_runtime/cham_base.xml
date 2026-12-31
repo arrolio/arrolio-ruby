@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doc xmlns="https://example.org/ns" type="presentation">
+  <bibdata type="standard">
+    <title language="en" type="main">CHAM cross-runtime</title>
+    <docidentifier>CHAM 1</docidentifier>
+    <edition>1</edition>
+  </bibdata>
+  <sections>
+    <clause id="c1">
+      <fmt-title depth="1">
+        <span class="fmt-caption-label"><semx element="autonum">1</semx></span>
+        <semx element="title">Annotated</semx>
+      </fmt-title>
+      <p id="p1">Annotated {1}word{/1} text.</p>
+    </clause>
+  </sections>
+</doc>

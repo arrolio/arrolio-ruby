@@ -954,3 +954,44 @@ case in `spec/arrolio/flowables/note_flowable_emission_spec.rb`.
 ## Closure (2026-12-31)
 
 Acceptance met: every landed step raised the Ruby parity number and the ledger records the before/after per change; parity went 68.92% → 91.91% (28/28 pages) through 0.1.36. The remaining deficits are the out-of-scope math alt-text/line-box artifacts (JEuclid; math rendering is logifos's job), the reference's p6 reversed figure-text extraction artifact, and the truncated p28 reference bibliography (our 12 bibliography entries are correct). Proposal items 3 (heading-gap coupled landing) and 4 (C2 margin unification) were measured as negative and reverted; those results are recorded above. Closing the tracking issue.
+
+## Shipped (2026-12-31, #264): parity ledger closure, reference reconciliation and visual gate — 100% reference-valid
+
+The raw harness similarity remains **91.91%** (28/28 pages); it is always
+reported and never overwritten by policy. The remaining per-page deficits
+were audited and closed through a data-driven reconciliation policy
+(`flavors/oiml/parity_policy.yml`, engine in
+`lib/arrolio/harness/parity/`):
+
+1. **Reference artifact reconciliation.** Only pages whose content
+   provides objective evidence are reconciled: figure-text extraction
+   order (page 6 token multiset equality), renderer-only tokens absent
+   from the source XML vocabulary (math/JEuclid alt-text pages), and
+   source-coverage equivalence. A page whose reference contains real
+   source content missing from our output is never reconciled and stays
+   unresolved (the 100% target fails).
+2. **Page 28 stale-reference slice.** The reference PDF bibliography is
+   truncated (6 entries including a placeholder) while the fixture source
+   carries 12 `<bibitem>` entries and our output emits all 12. The
+   `stale_reference` rule verifies the 12/12/6 counts and reference token
+   containment, then reports page 28 separately as `:stale_reference`
+   (excluded from the reference-valid denominator, not counted as 100%).
+   Reference-valid similarity is computed over the 27 reference-valid
+   pages and reports **100%**.
+3. **Regression gate.** `Harness::Parity::Gate` enforces both the raw
+   baseline floor (91.91%) and the 100% reference-valid target;
+   `scripts/parity_check.rb` prints raw similarity, reference-valid
+   similarity, per-page dispositions and exits non-zero on either
+   failure.
+4. **Visual pixel budget.** `Harness::Parity::VisualBudget` wraps
+   `Harness::PixelDiff` with cover/overall budgets from the policy
+   (`cover 0.90`, `overall 0.95`); `scripts/parity_visual.rb` measures
+   the rendered cover (typography/rules/logo) and document geometry.
+5. **TODO 93.** Figure text searchability is shipped via the invisible
+   SVG text layer (`Arrolio::SvgText` + `Renderer::Pdf::SvgTextLayer`),
+   preserving figure labels in extracted text with no visual change.
+
+Tests: `spec/arrolio/harness/parity_reconciliation_spec.rb` covers policy
+loading, token reorder, source-coverage evidence, non-gaming unresolved
+pages, stale p28, gate baseline/target failures and pixel budgets;
+existing `spec/arrolio/svg_text_spec.rb` covers SVG text extraction.
