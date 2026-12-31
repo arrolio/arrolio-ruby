@@ -49,6 +49,7 @@ module Arrolio
   autoload :Frontend, 'arrolio/frontend'
   autoload :Renderer, 'arrolio/renderer'
   autoload :Harness, 'arrolio/harness'
+  autoload :Provenance, 'arrolio/provenance'
   autoload :Conformance, 'arrolio/conformance'
   autoload :Flavor, 'arrolio/flavor'
   autoload :AssetResolver, 'arrolio/asset_resolver'

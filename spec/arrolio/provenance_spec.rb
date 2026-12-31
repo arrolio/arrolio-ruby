@@ -9,7 +9,7 @@ require 'rbconfig'
 
 # rubocop:disable Layout/LineLength, Metrics/MethodLength, Metrics/AbcSize, RSpec/ExampleLength, RSpec/MultipleExpectations
 RSpec.describe Arrolio::Provenance do
-  let(:flavor_dir) { File.expand_path('../../fixtures/flavors/sample', __dir__) }
+  let(:flavor_dir) { File.expand_path('../fixtures/flavors/sample', __dir__) }
 
   let(:xml) do
     <<~XML
