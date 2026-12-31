@@ -22,11 +22,47 @@ module Arrolio
             add_form_field(field, page)
           end
           radio_groups.each_value { |fields| add_radio_fields(fields) }
+          tag_form_fields
         rescue StandardError => e
           Arrolio::Logger.warn "form field rendering failed: #{e.class}: #{e.message[0, 80]}"
         end
 
         private
+
+        def tag_form_fields
+          return unless @structure_tree && @pdf_pages
+
+          @pdf_pages.each_with_index do |page, index|
+            tag_page_widgets(page, index + 1)
+          end
+        end
+
+        def tag_page_widgets(page, page_number)
+          Array(page.value[:Annots]).each do |ref|
+            annot = @document.resolve(ref)
+            next unless annot
+            next unless annot.value[:Subtype].to_s.delete_prefix('/') == 'Widget'
+            next unless annot.value[:StructParent].nil?
+
+            tag_form_widget(annot, page, page_number)
+          end
+        end
+
+        def tag_form_widget(annot, page, page_number)
+          name = annot.value[:T].to_s
+          annot.value[:TU] ||= name
+          alt = annot.value[:TU].to_s
+          entry = @structure_tree.record_object(
+            type: :form, page_number: page_number, alt: alt,
+            id: "form-#{name}"
+          )
+          key = @structure_tree.next_struct_parent_key
+          annot.value[:StructParent] = key
+          @structure_tree.attach_annotation(
+            entry, annot_ref: Eikogram::Pdf::Model::Reference.new(annot.oid, annot.gen),
+                   page_ref: page.ref, key: key
+          )
+        end
 
         def form_page(page_number)
           @pdf_pages[page_number - 1]

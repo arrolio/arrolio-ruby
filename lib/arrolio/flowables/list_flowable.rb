@@ -7,13 +7,14 @@ module Arrolio
     class ListFlowable < Flowable
       attr_reader :items, :kind, :marker_width, :body_indent,
                   :marker_indent, :item_spacing, :marker_scale,
-                  :marker_line_spacing
+                  :marker_line_spacing, :id
 
       def initialize(items, kind: :bullet, style: Style::Definition.new,
                      marker_width: 18.0, body_indent: 6.0,
                      marker_indent: 0.0, item_spacing: 0.0,
-                     marker_scale: nil, marker_line_spacing: nil)
+                     marker_scale: nil, marker_line_spacing: nil, id: nil)
         super(style: style)
+        @id = id
         @kind = kind.to_sym
         @marker_width = marker_width.to_f
         @body_indent = body_indent.to_f
@@ -64,36 +65,67 @@ module Arrolio
         @items.each_with_index do |item, idx|
           marker_text, body_flowables = item
           marker = marker_text || default_marker(idx)
-
-          if marker.is_a?(String)
-            unless marker.empty?
-              mboxes, = marker_flowable(marker, marker_x, cursor, width, context)
-                                 .emit(marker_x, cursor, width, context)
-              boxes.concat(mboxes)
-            end
-          elsif marker
-            # marker is a Flowable (e.g. NoteFlowable passes a TextFlowable)
-            mboxes, = marker.emit(marker_x, cursor, width, context)
-            boxes.concat(mboxes)
-          end
-
-          item_h = 0.0
-          body_flowables.each do |f|
-            fh = f.height(body_width(width), context)
-            fboxes, = f.emit(body_x, cursor, body_width(width), context)
-            boxes.concat(fboxes)
-            cursor -= fh
-            item_h += fh
-          end
-
+          marker_boxes = emit_marker(marker, marker_x, cursor, width, context)
+          body_boxes = []
+          item_h = emit_list_item_body(body_flowables, body_x, cursor, width,
+                                       context, body_boxes)
+          cursor -= item_h
           if idx < @items.length - 1 && @item_spacing.positive?
             cursor -= @item_spacing
             item_h += @item_spacing
           end
+          boxes.concat(marker_boxes.map do |box|
+            with_list_structure(box, item_index: idx, label: true)
+          end)
+          boxes.concat(body_boxes.map do |box|
+            with_list_structure(box, item_index: idx, label: false)
+          end)
           consumed += item_h
         end
 
         [boxes, consumed + space_after]
+      end
+
+      def emit_marker(marker, x, y, width, context)
+        if marker.is_a?(String)
+          return [] if marker.empty?
+
+          marker_flowable(marker, x, y, width, context)
+            .emit(x, y, width, context).first
+        elsif marker
+          marker.emit(x, y, width, context).first
+        else
+          []
+        end
+      end
+
+      def emit_list_item_body(flowables, x, y, width, context, boxes)
+        cursor = y
+        item_h = 0.0
+        flowables.each do |flowable|
+          fh = flowable.height(body_width(width), context)
+          fboxes, = flowable.emit(x, cursor, body_width(width), context)
+          boxes.concat(fboxes)
+          cursor -= fh
+          item_h += fh
+        end
+        item_h
+      end
+
+      def list_structure_id
+        @id || 'list'
+      end
+
+      def with_list_structure(box, item_index:, label:)
+        return box unless box.kind == :text || box.kind == :vertical_text
+
+        structure = { list_id: list_structure_id, item_index: item_index }
+        structure[:role] = :list_label if label
+        data = box.data.merge(structure: structure)
+        data[:role] = :list_label if label
+        Output::PlacedBox.new(x: box.x, y: box.y, width: box.width,
+                              height: box.height, kind: box.kind, data: data,
+                              link_dest: box.link_dest)
       end
 
       def splittable?
@@ -144,7 +176,8 @@ module Arrolio
                               marker_indent: @marker_indent,
                               item_spacing: @item_spacing,
                               marker_scale: @marker_scale,
-                              marker_line_spacing: @marker_line_spacing)
+                              marker_line_spacing: @marker_line_spacing,
+                              id: @id)
       end
 
       def content_height(width, context = nil)

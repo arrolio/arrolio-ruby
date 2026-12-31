@@ -455,7 +455,14 @@ module Arrolio
               opts[:word_spacing] = run.style.word_spacing
             end
             record_link_if_needed(run, x, y, size) if cursor.zero?
-            canvas.text(payload, **opts)
+            if run.style.fill_color && !run.style.fill_color.to_s.empty?
+              canvas.save_graphics_state do
+                canvas.fill_color(parse_color(run.style.fill_color))
+                canvas.text(payload, **opts)
+              end
+            else
+              canvas.text(payload, **opts)
+            end
             # Advance by the width the BREAKER computed — the
             # renderer never measures, so layout and emission
             # cannot drift (the word-overlap bug class).

@@ -48,6 +48,11 @@ module Arrolio
           display_doc_title: catalog_value(doc, :ViewerPreferences)
             &.then { |m| hash_get(m, :DisplayDocTitle) || hash_get(m, 'DisplayDocTitle') },
           structure_present: !catalog_value(doc, :StructTreeRoot).nil?,
+          structure_elements: structure_elements(doc),
+          structure_issues: structure_issues(doc),
+          page_labels_present: !catalog_value(doc, :PageLabels).nil?,
+          page_labels_has_prefix: page_labels_has_prefix?(doc),
+          form_fields: extract_form_fields(doc),
           figures_without_alt: figures.reject { |_, has_alt| has_alt }.map(&:first),
           fonts: extract_fonts(doc),
           images: extract_images(doc),
@@ -102,6 +107,138 @@ module Arrolio
         return [] unless root
 
         collect_figures(doc, root.value[:K])
+      rescue StandardError
+        []
+      end
+
+      def structure_elements(doc)
+        root_ref = catalog_value(doc, :StructTreeRoot)
+        return [] unless root_ref
+
+        root = doc.resolve(root_ref)
+        return [] unless root
+
+        collect_structure_elements(doc, root.value[:K], [])
+      rescue StandardError
+        []
+      end
+
+      def collect_structure_elements(doc, kid, found, seen = {})
+        Array(kid).each do |item|
+          next unless item.is_a?(Eikogram::Pdf::Model::Reference)
+
+          obj = doc.resolve(item)
+          next unless obj&.value
+
+          oid = obj.oid
+          next if oid && seen[oid]
+
+          seen[oid] = true if oid
+          if obj.value[:Type].to_s == 'StructElem'
+            found << structure_element_info(doc, obj)
+          end
+          collect_structure_elements(doc, obj.value[:K], found, seen) if obj.value[:K]
+        end
+        found
+      end
+
+      def structure_element_info(doc, obj)
+        ns_ref = obj.value[:NS]
+        namespace = ns_ref ? doc.resolve(ns_ref)&.value&.[](:NS).to_s : ''
+        {
+          role: obj.value[:S].to_s.delete_prefix('/'),
+          namespace: namespace,
+          alt: obj.value[:Alt]&.to_s,
+          actual_text: obj.value[:ActualText]&.to_s,
+          scope: obj.value[:Scope]&.to_s&.delete_prefix('/'),
+          has_headers: !Array(obj.value[:Headers]).empty?
+        }
+      end
+
+      def structure_issues(doc)
+        elements = structure_elements(doc)
+        allowed = ['Document', 'Part', 'Sect', 'H', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
+                   'P', 'Table', 'TR', 'THead', 'TBody', 'TFoot', 'TH', 'TD', 'L', 'LI',
+                   'Lbl', 'Figure', 'Caption', 'FENote', 'Formula', 'Form', 'Link',
+                   'Span', 'BlockQuote', 'Code', 'Note']
+        pdf2_ns = 'http://iso.org/pdf2/ssn'
+        legacy = ['BlockQuote', 'Code']
+        issues = []
+        elements.each do |element|
+          role = element[:role]
+          issues << "unknown structure role #{role}" unless allowed.include?(role)
+          if !legacy.include?(role) && !element[:namespace].empty? &&
+             element[:namespace] != pdf2_ns
+            issues << "role #{role} uses non-PDF2 namespace #{element[:namespace]}"
+          end
+          if role == 'Formula' && element[:actual_text].to_s.empty?
+            issues << 'Formula structure element lacks ActualText'
+          end
+          if role == 'Figure' && element[:alt].to_s.empty?
+            issues << 'Figure structure element lacks Alt'
+          end
+          if role == 'Table' && elements.none? { |e| e[:role] == 'TH' }
+            issues << 'Table structure element has no TH header cells'
+          end
+          if role == 'TH' && element[:scope].to_s.empty?
+            issues << 'TH structure element lacks Scope'
+          end
+        end
+        issues.concat(heading_skip_issues(elements))
+        issues.uniq
+      end
+
+      def heading_skip_issues(elements)
+        previous = 0
+        issues = []
+        elements.each do |element|
+          match = element[:role].match(/\AH([1-6])\z/)
+          next unless match
+
+          level = match[1].to_i
+          issues << "heading level jumps from H#{previous} to H#{level}" if previous.positive? && level > previous + 1
+          previous = level
+        end
+        issues
+      end
+
+      def page_labels_has_prefix?(doc)
+        ref = catalog_value(doc, :PageLabels)
+        return false unless ref
+
+        obj = doc.resolve(ref)
+        nums = Array(obj&.value&.[](:Nums))
+        return false if nums.empty?
+
+        dict = nums[1]
+        value = if dict.is_a?(Hash)
+                  dict
+                else
+                  doc.resolve(dict)&.value
+                end
+        !value&.[](:P).to_s.empty?
+      rescue StandardError
+        false
+      end
+
+      def extract_form_fields(doc)
+        result = []
+        doc.pages.each do |page|
+          Array(page.value[:Annots]).each do |ref|
+            annot = doc.resolve(ref)
+            next unless annot
+            next unless annot.value[:Subtype].to_s.delete_prefix('/') == 'Widget'
+
+            result << {
+              name: annot.value[:T]&.to_s,
+              tooltip: annot.value[:TU]&.to_s,
+              field_type: annot.value[:FT]&.to_s&.delete_prefix('/'),
+              structure_parent: annot.value[:StructParent],
+              rect: annot.value[:Rect]
+            }
+          end
+        end
+        result
       rescue StandardError
         []
       end
@@ -186,8 +323,12 @@ module Arrolio
             annot = doc.resolve(ref)
             next unless annot
 
-            result << { subtype: annot.value[:Subtype].to_s.delete_prefix('/'),
-                        rect: annot.value[:Rect], field: annot.value[:T] }
+            result << {
+              subtype: annot.value[:Subtype].to_s.delete_prefix('/'),
+              rect: annot.value[:Rect], field: annot.value[:T],
+              tooltip: annot.value[:TU],
+              structure_parent: annot.value[:StructParent]
+            }
           end
         end
         result

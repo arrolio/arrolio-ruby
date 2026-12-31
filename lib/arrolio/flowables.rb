@@ -28,5 +28,6 @@ module Arrolio
     autoload :VerticalTextFlowable, 'arrolio/flowables/vertical_text_flowable'
     autoload :FloatFlowable, 'arrolio/flowables/float_flowable'
     autoload :MultiColumnBlock, 'arrolio/flowables/multi_column_block'
+    autoload :FormulaFlowable, 'arrolio/flowables/formula_flowable'
   end
 end

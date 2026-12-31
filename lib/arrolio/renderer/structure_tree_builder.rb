@@ -8,9 +8,9 @@ module Arrolio
     #
     #   * a PDF 2.0 standard structure namespace and a /Document root
     #     structure element (ISO 32000-2 s14.8.6),
-    #   * one /StructElem per block, parented to the /Document element,
-    #     with /Pg and /K (the MCID, plus /OBJR kids for annotations
-    #     enclosed by the block),
+    #   * one /StructElem per block, parented to the /Document element or
+    #     to an open container (Table/TR/L/LI), with /Pg and /K (the MCID,
+    #     plus /OBJR kids for annotations enclosed by the block),
     #   * a /ParentTree number tree mapping each page's /StructParents
     #     key to its MCID-indexed element array, and each annotation's
     #     /StructParent key to its enclosing element,
@@ -37,14 +37,22 @@ module Arrolio
         text: :P,
         table: :Table,
         table_row: :TR,
+        table_head: :THead,
+        table_body: :TBody,
+        table_foot: :TFoot,
         table_header: :TH,
         table_data: :TD,
         list: :L,
         list_item: :LI,
+        list_label: :Lbl,
         figure: :Figure,
         caption: :Caption,
         footnote: :Footnote,
+        formula: :Formula,
+        form: :Form,
+        form_field: :Form,
         link: :Link,
+        span: :Span,
         quote: :BlockQuote,
         code: :Code,
         annotation: :Note
@@ -61,11 +69,25 @@ module Arrolio
       # in the default (PDF 1.7) structure namespace.
       LEGACY_TYPES = [:BlockQuote, :Code].freeze
 
-      attr_reader :document, :entries
+      # Container node in the structure hierarchy (Table/TR/L/LI). It has
+      # no marked-content sequence of its own; its /K holds child refs.
+      Container = Struct.new(:type, :page_number, :id, :children,
+                             keyword_init: true)
+
+      # Internal structure entry record.
+      StructEntry = Struct.new(:type, :page_number, :mcid, :text, :alt,
+                               :actual_text, :id, :scope, :headers,
+                               keyword_init: true)
+
+      attr_reader :document, :entries, :containers
 
       def initialize(document)
         @document = document
         @entries = []
+        @containers = []
+        @root_items = []
+        @container_stack = []
+        @header_links = []
         @next_mcids = Hash.new(0)
         @annotation_links = {}
         @annotation_parents = {}
@@ -86,7 +108,10 @@ module Arrolio
       # +alt:+ optional alt text for non-text content.
       # +actual_text:+ optional replacement text for the block.
       # +id:+ optional anchor id (outline structure-destination lookup).
-      def record(type:, page_number:, text: nil, alt: nil, actual_text: nil, id: nil)
+      # +scope:+ optional TH SCOPE (Column/Row/Both).
+      # +headers:+ optional array of header cell ids for TD/TH /Headers.
+      def record(type:, page_number:, text: nil, alt: nil, actual_text: nil,
+                 id: nil, scope: nil, headers: nil)
         page_number = page_number.to_i
         entry = StructEntry.new(
           type: struct_type_for(type),
@@ -95,11 +120,59 @@ module Arrolio
           text: text,
           alt: alt,
           actual_text: actual_text,
-          id: id
+          id: id,
+          scope: scope,
+          headers: headers
         )
         @entries << entry
         @next_mcids[page_number] += 1
+        attach_item(entry)
         entry
+      end
+
+      # Records a structure element backed only by an object reference
+      # (e.g. a form widget or annotation) with no marked-content MCID.
+      def record_object(type:, page_number:, alt: nil, id: nil)
+        entry = StructEntry.new(
+          type: struct_type_for(type), page_number: page_number.to_i,
+          mcid: nil, alt: alt, id: id, scope: nil, headers: nil
+        )
+        @entries << entry
+        attach_item(entry)
+        entry
+      end
+
+      def attach_item(item)
+        if @container_stack.empty?
+          @root_items << item
+        else
+          @container_stack.last.children << item
+        end
+      end
+
+      # Opens a structural container (Table/TR/L/LI). Children recorded
+      # while the container is open become its /K entries.
+      def begin_container(type:, page_number: nil, id: nil)
+        container = Container.new(
+          type: struct_type_for(type), page_number: page_number&.to_i,
+          id: id, children: []
+        )
+        @containers << container
+        if @container_stack.empty?
+          @root_items << container
+        else
+          @container_stack.last.children << container
+        end
+        @container_stack << container
+        container
+      end
+
+      def end_container
+        @container_stack.pop
+      end
+
+      def container_depth
+        @container_stack.length
       end
 
       # Builds and attaches the /StructTreeRoot to the document
@@ -167,10 +240,6 @@ module Arrolio
         pdf2_type(entry.type)
       end
 
-      # Internal structure entry record.
-      StructEntry = Struct.new(:type, :page_number, :mcid, :text, :alt,
-                               :actual_text, :id, keyword_init: true)
-
       private
 
       def struct_type_for(type)
@@ -194,25 +263,69 @@ module Arrolio
 
       def populate_elements(page_objects)
         per_page = Hash.new { |hash, key| hash[key] = {} }
-        @entries.each do |entry|
-          page_index = entry.page_number - 1
-          page = page_objects[page_index]
-          elem = build_struct_elem(entry, page)
-          elem_ref = ref_for(elem)
-          @struct_elements[entry] = elem_ref
-          @struct_elements_by_id[entry.id.to_s] = elem_ref if entry.id
-          @page_first_elements[entry.page_number] ||= elem_ref
-          @document_element.value[:K] << elem_ref
-          per_page[page_index][entry.mcid] = elem_ref
+        @root_items.each do |item|
+          ref = populate_item(item, page_objects, per_page, @document_element)
+          @document_element.value[:K] << ref
         end
+        resolve_headers
         per_page
       end
 
-      def build_struct_elem(entry, page)
+      def populate_item(item, page_objects, per_page, parent)
+        if item.is_a?(Container)
+          populate_container(item, page_objects, per_page, parent)
+        else
+          populate_entry(item, page_objects, per_page, parent)
+        end
+      end
+
+      def populate_container(container, page_objects, per_page, parent)
+        dict = {
+          Type: :StructElem,
+          S: pdf2_type(container.type),
+          P: ref_for(parent),
+          K: []
+        }
+        dict[:NS] = @namespace_ref if pdf2_namespace?(container.type)
+        page = container.page_number && page_objects[container.page_number - 1]
+        dict[:Pg] = ref_for(page) if page
+        elem = @document.add(dict, type: Eikogram::Pdf::Model::Cos::Dictionary)
+        ref = ref_for(elem)
+        @struct_elements_by_id[container.id.to_s] = ref if container.id
+        container.children.each do |child|
+          elem.value[:K] << populate_item(child, page_objects, per_page, elem)
+        end
+        ref
+      end
+
+      def populate_entry(entry, page_objects, per_page, parent)
+        page = page_objects[entry.page_number - 1]
+        elem = build_struct_elem(entry, page, parent)
+        elem_ref = ref_for(elem)
+        @struct_elements[entry] = elem_ref
+        @struct_elements_by_id[entry.id.to_s] = elem_ref if entry.id
+        @page_first_elements[entry.page_number] ||= elem_ref
+        unless entry.mcid.nil?
+          per_page[entry.page_number - 1][entry.mcid] = elem_ref
+        end
+        @header_links << [elem, entry.headers] if entry.headers && !entry.headers.empty?
+        elem_ref
+      end
+
+      def resolve_headers
+        @header_links.each do |elem, ids|
+          refs = Array(ids).filter_map do |id|
+            @struct_elements_by_id[id.to_s]
+          end
+          elem.value[:Headers] = refs unless refs.empty?
+        end
+      end
+
+      def build_struct_elem(entry, page, parent)
         dict = {
           Type: :StructElem,
           S: pdf2_type(entry.type),
-          P: ref_for(@document_element),
+          P: ref_for(parent),
           K: kids_for(entry)
         }
         dict[:NS] = @namespace_ref if pdf2_namespace?(entry.type)
@@ -222,20 +335,21 @@ module Arrolio
         unless entry.actual_text.nil? || entry.actual_text.to_s.empty?
           dict[:ActualText] = entry.actual_text.to_s
         end
+        dict[:Scope] = entry.scope.to_sym if entry.scope
         @document.add(dict, type: Eikogram::Pdf::Model::Cos::Dictionary)
       end
 
       def kids_for(entry)
-        links = @annotation_links[entry]
-        return entry.mcid if links.nil? || links.empty?
+        links = @annotation_links[entry] || []
+        kids = entry.mcid.nil? ? [] : [entry.mcid]
+        return entry.mcid if links.empty? && entry.mcid
 
-        kids = [entry.mcid]
         links.each do |link|
           objr = { Type: :OBJR, Obj: link[:obj] }
           objr[:Pg] = link[:pg] if link[:pg]
           kids << objr
         end
-        kids
+        kids.empty? ? nil : kids
       end
 
       def alt_value(entry)
@@ -286,6 +400,7 @@ module Arrolio
       end
 
       def add_struct_tree_root(lang)
+        @document_element.value[:Lang] = lang.to_s unless lang.nil? || lang.to_s.empty?
         root = @document.add(
           {
             Type: :StructTreeRoot,

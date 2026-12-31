@@ -76,7 +76,7 @@ module Arrolio
           cell_h = heights[placement.row_index, placement.rowspan].sum
           cell_w = column_span_width(cols, placement)
           cell_x = x + cols[0, placement.column_index].sum
-          render_cell(placement.cell, cell_x, cell_y, cell_w, cell_h, boxes,
+          render_cell(placement, cell_x, cell_y, cell_w, cell_h, boxes,
                       header: header_row?(placement.row_index))
         end
         consumed += heights.sum
@@ -276,13 +276,16 @@ module Arrolio
         runs
       end
 
-      def render_cell(cell, x, y, w, h, boxes, header: false)
+      def render_cell(placement, x, y, w, h, boxes, header: false)
+        cell = placement.cell
         style = cell_style(header: header)
         style = inherit_writing_mode(style)
         style = style.with(align: cell.align) if cell.align
         runs = cell_paragraph_runs(cell, style)
         unless runs.empty?
-          tf = TextFlowable.new(runs, style: style)
+          role = header ? :table_header : :table_data
+          tf = TextFlowable.new(runs, style: style, role: role,
+                                      structure: table_cell_structure(placement, header))
           inner_w = w - (@cell_padding * 2)
           content_h = tf.height(inner_w)
           text_top = text_top_for(cell, y, h, content_h)
@@ -292,6 +295,47 @@ module Arrolio
         stroke = header ? 0.7 : 0.5
         boxes << Output::PlacedBox.rect(x: x, y: y, width: w, height: h,
                                         stroke_width: stroke, stroke_color: 'black')
+      end
+
+      def table_structure_id
+        @table_structure_id ||= (@table.id || @table.caption || 'table').to_s
+      end
+
+      def cell_structure_id(placement)
+        "#{table_structure_id}-r#{placement.row_index}-c#{placement.column_index}"
+      end
+
+      def table_cell_structure(placement, header)
+        structure = {
+          table_id: table_structure_id, row_index: placement.row_index,
+          cell_id: cell_structure_id(placement)
+        }
+        if header
+          structure[:scope] = :Column
+        else
+          structure[:headers] = header_cell_ids(placement)
+        end
+        structure
+      end
+
+      def header_cell_ids(placement)
+        header_count = @table.header.length
+        return [] if header_count.zero?
+
+        @grid.placements.filter_map do |candidate|
+          next unless candidate.row_index < header_count &&
+                      columns_overlap?(candidate, placement)
+
+          cell_structure_id(candidate)
+        end
+      end
+
+      def columns_overlap?(left, right)
+        left_start = left.column_index
+        left_end = left_start + left.colspan
+        right_start = right.column_index
+        right_end = right_start + right.colspan
+        left_start < right_end && right_start < left_end
       end
 
       def inherit_writing_mode(style)
@@ -365,7 +409,9 @@ module Arrolio
                else
                  [InlineRun.new(@caption_text, style: caption_style)]
                end
-        tf = TextFlowable.new(runs, style: caption_style)
+        tf = TextFlowable.new(runs, style: caption_style, role: :caption,
+                                    structure: { table_id: table_structure_id,
+                                                 caption: true })
         line_h = tf.height(width)
         tboxes, = tf.emit(x, y, width, nil)
         boxes.concat(tboxes)

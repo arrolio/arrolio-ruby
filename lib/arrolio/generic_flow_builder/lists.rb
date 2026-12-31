@@ -22,7 +22,7 @@ module Arrolio
           [marker, body]
         end
         Flowables::ListFlowable.new(items, kind: list.kind,
-                                           style: style,
+                                           style: style, id: list.id,
                                            **geometry.slice(:marker_indent, :marker_width,
                                                             :body_indent, :item_spacing,
                                                             :marker_scale,

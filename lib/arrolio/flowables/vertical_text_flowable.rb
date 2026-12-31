@@ -21,12 +21,15 @@ module Arrolio
       attr_reader :runs, :style, :column_height, :anchor_id
 
       def initialize(runs, style: Style::Definition.new, measurer: nil,
-                     column_height: nil, anchor_id: nil)
+                     column_height: nil, anchor_id: nil, role: nil,
+                     structure: nil)
         super(style: style)
         @runs = Array(runs)
         @measurer = measurer || GlyphMeasurer.new(font_name: style.font_name)
         @column_height = column_height&.to_f
         @anchor_id = anchor_id
+        @role = role
+        @structure = structure
       end
 
       def height(width, context = nil)
@@ -42,18 +45,21 @@ module Arrolio
 
         top = y - space_before
         positioned = position_columns(layout, x, top, width)
+        data = {
+          columns: positioned[:columns],
+          style: @style,
+          anchor_id: @anchor_id,
+          writing_mode: @style.writing_mode,
+          column_width: layout[:column_width],
+          char_pitch: layout[:char_pitch]
+        }
+        data[:role] = @role if @role
+        data[:structure] = @structure if @structure
         box = Output::PlacedBox.new(
           x: positioned[:x], y: positioned[:y],
           width: positioned[:width], height: positioned[:height],
           kind: :vertical_text,
-          data: {
-            columns: positioned[:columns],
-            style: @style,
-            anchor_id: @anchor_id,
-            writing_mode: @style.writing_mode,
-            column_width: layout[:column_width],
-            char_pitch: layout[:char_pitch]
-          }
+          data: data
         )
         [[box], layout[:height] + space_before + space_after]
       end
