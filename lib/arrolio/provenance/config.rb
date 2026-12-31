@@ -35,7 +35,7 @@ module Arrolio
       end
 
       def with(**overrides)
-        self.class.new(**to_options.merge(overrides.transform_keys(&:to_sym)))
+        self.class.new(**to_options, **overrides.transform_keys(&:to_sym))
       end
 
       def signed?

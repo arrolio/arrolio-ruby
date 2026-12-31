@@ -133,7 +133,7 @@ module Arrolio
         end
       end
 
-      # rubocop:disable-next Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength
+      # rubocop:disable-next Metrics/AbcSize, Metrics/MethodLength
       def project_value(value)
         case value
         when Content::Section

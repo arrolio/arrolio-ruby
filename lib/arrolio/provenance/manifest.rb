@@ -10,7 +10,7 @@ module Arrolio
     module Manifest
       module_function
 
-      def build(config:, metadata: {}, asset_hash:, ingredients: {})
+      def build(config:, asset_hash:, metadata: {}, ingredients: {})
         timestamp = config.timestamp_iso8601(metadata)
         actions = normalize_actions(config.actions, timestamp)
         ingredient_data = normalize_ingredients(ingredients)
@@ -65,7 +65,7 @@ module Arrolio
 
       def sign(payload, config)
         Signer.sign(Hasher.canonical_json(payload), key: config.signing_key,
-                                                     cert: config.signing_cert)
+                                                    cert: config.signing_cert)
       end
     end
   end

@@ -58,9 +58,11 @@ module Arrolio
                provenance: nil)
       pages, engine, document_metadata = layout_pages(source, metadata: metadata)
       provenance_config = Provenance.normalize_config(provenance)
-      provenance_config = attach_provenance_ingredients(
-        provenance_config, source, engine, document_metadata
-      ) if provenance_config
+      if provenance_config
+        provenance_config = attach_provenance_ingredients(
+          provenance_config, source, engine, document_metadata
+        )
+      end
 
       Renderer::Pdf.new.render(
         pages,

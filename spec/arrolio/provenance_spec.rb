@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'English'
 require 'spec_helper'
 require 'stringio'
 require 'json'
@@ -7,7 +8,6 @@ require 'openssl'
 require 'tmpdir'
 require 'rbconfig'
 
-# rubocop:disable Layout/LineLength, Metrics/MethodLength, Metrics/AbcSize, RSpec/ExampleLength, RSpec/MultipleExpectations
 RSpec.describe Arrolio::Provenance do
   let(:flavor_dir) { File.expand_path('../fixtures/flavors/sample', __dir__) }
 
@@ -71,7 +71,7 @@ RSpec.describe Arrolio::Provenance do
     io = StringIO.new
     Arrolio::ConfigDrivenPipeline.render(
       source, io: io, flavor_dir: flavor_dir, provenance: provenance,
-      conformance: conformance, metadata: metadata
+              conformance: conformance, metadata: metadata
     )
     io.string
   end
@@ -109,7 +109,7 @@ RSpec.describe Arrolio::Provenance do
   end
 
   describe 'signed manifest' do
-    it 'embeds a signed deterministic manifest with issuer, timestamp and ingredients' do
+    it 'embeds a signed deterministic manifest with issuer, timestamp and ingredients' do # rubocop:disable RSpec/MultipleExpectations
       bytes = render_pdf
       result = described_class.verify(bytes)
       expect(result.valid?).to be(true)
@@ -160,7 +160,7 @@ RSpec.describe Arrolio::Provenance do
 
     it 'derives a fixed timestamp from metadata when config timestamp is absent' do
       unsigned = described_class::Config.new(issuer: 'Audited')
-      io = StringIO.new
+      StringIO.new
       bytes = render_pdf(provenance: unsigned,
                          metadata: { created_at: Time.utc(2026, 5, 6, 7, 8, 9) })
       manifest = described_class.extract_manifest(bytes)
@@ -297,7 +297,7 @@ RSpec.describe Arrolio::Provenance do
       io = StringIO.new
       Arrolio::Renderer::Pdf.new.render(
         pages, io: io, layout_spec: layout, metadata: { lang: 'en' },
-        provenance: config
+               provenance: config
       )
       result = described_class.verify(io.string)
       expect(result.valid?).to be(true)
@@ -328,10 +328,10 @@ RSpec.describe Arrolio::Provenance do
         path = File.join(dir, 'signed.pdf')
         File.binwrite(path, render_pdf)
         verify_out = `#{RbConfig.ruby} #{exe} verify #{path} --json 2>&1`
-        expect($?.exitstatus).to eq(0), "verify CLI failed: #{verify_out}"
+        expect($CHILD_STATUS.exitstatus).to eq(0), "verify CLI failed: #{verify_out}"
         expect(JSON.parse(verify_out)['valid']).to be(true)
         extract_out = `#{RbConfig.ruby} #{exe} extract #{path} 2>&1`
-        expect($?.exitstatus).to eq(0), "extract CLI failed: #{extract_out}"
+        expect($CHILD_STATUS.exitstatus).to eq(0), "extract CLI failed: #{extract_out}"
         expect(JSON.parse(extract_out)['issuer']).to eq('Arrolio Test Publisher')
       end
     end
