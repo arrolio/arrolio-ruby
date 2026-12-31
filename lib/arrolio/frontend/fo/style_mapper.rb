@@ -36,7 +36,6 @@ module Arrolio
           end
         end
 
-
         def extended_style_value(property, raw, element, path)
           case property
           when 'widows' then integer_property(:widows, property, raw, element, path)
@@ -61,6 +60,7 @@ module Arrolio
             nil
           end
         end
+
         def font_size_value(raw, base_style, element, path)
           text = raw.to_s.strip
           base_size = base_style&.font_size.to_f
