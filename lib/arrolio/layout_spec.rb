@@ -17,7 +17,7 @@ module Arrolio
                 :cover_logo_config, :font_manifest_config, :annotation_lanes,
                 :layers, :hyphenation, :generated, :page_selectors
 
-    # rubocop:disable Metrics/ParameterLists
+    # rubocop:disable-next Metrics/ParameterLists
     def initialize(page_templates:, default_page_template:,
                    styles:, flows: {}, font_paths: {},
                    header_footer: {}, cover_logo: {}, font_manifest: {},
@@ -50,7 +50,6 @@ module Arrolio
       # workers.
       Ractor.make_shareable(self)
     end
-    # rubocop:enable Metrics/ParameterLists
 
     def page_template(name = nil)
       key = (name || @default_page_template).to_sym
