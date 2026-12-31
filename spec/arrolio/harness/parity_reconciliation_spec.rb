@@ -55,7 +55,7 @@ RSpec.describe Arrolio::Harness::Parity do
   describe Arrolio::Harness::Parity::Reconciler do
     it 'leaves already-matching pages as ok' do
       result = diff_result([page(1, 'alpha beta', 'alpha beta', 1.0)])
-      report = Arrolio::Harness::Parity::Reconciler.new(
+      report = described_class.new(
         policy: policy('target' => 1.0, 'baseline' => 0.9)
       ).reconcile(result)
       expect(report.pages.first.status).to eq(:ok)
@@ -71,7 +71,7 @@ RSpec.describe Arrolio::Harness::Parity do
         'target' => 1.0, 'baseline' => 0.8,
         'pages' => { '6' => { 'rules' => ['token_reorder'] } }
       )
-      report = Arrolio::Harness::Parity::Reconciler.new(policy: loaded).reconcile(result)
+      report = described_class.new(policy: loaded).reconcile(result)
       reconciled = report.pages.first
       expect(reconciled.status).to eq(:reconciled)
       expect(reconciled.rule).to eq('token_reorder')
@@ -89,7 +89,7 @@ RSpec.describe Arrolio::Harness::Parity do
         'target' => 1.0, 'baseline' => 0.6,
         'default_rules' => ['source_coverage']
       )
-      report = Arrolio::Harness::Parity::Reconciler.new(policy: loaded).reconcile(
+      report = described_class.new(policy: loaded).reconcile(
         result, source_text: 'formula source value text'
       )
       reconciled = report.pages.first
@@ -106,7 +106,7 @@ RSpec.describe Arrolio::Harness::Parity do
         'target' => 1.0, 'baseline' => 0.5,
         'default_rules' => ['source_coverage']
       )
-      report = Arrolio::Harness::Parity::Reconciler.new(policy: loaded).reconcile(
+      report = described_class.new(policy: loaded).reconcile(
         result, source_text: 'formula missing real content'
       )
       unresolved = report.pages.first
@@ -139,7 +139,7 @@ RSpec.describe Arrolio::Harness::Parity do
           }
         }
       )
-      report = Arrolio::Harness::Parity::Reconciler.new(policy: loaded).reconcile(
+      report = described_class.new(policy: loaded).reconcile(
         result, source_text: source
       )
       stale = report.pages.last
@@ -158,7 +158,7 @@ RSpec.describe Arrolio::Harness::Parity do
     it 'keeps unknown rules unresolved and exposes the attempt evidence' do
       result = diff_result([page(1, 'one', 'two', 0.2)])
       loaded = policy('target' => 1.0, 'default_rules' => ['unknown_rule'])
-      report = Arrolio::Harness::Parity::Reconciler.new(policy: loaded).reconcile(result)
+      report = described_class.new(policy: loaded).reconcile(result)
       expect(report.pages.first.status).to eq(:unresolved)
       expect(report.pages.first.evidence[:attempts].first[:error]).to include('unknown rule')
     end
@@ -166,7 +166,7 @@ RSpec.describe Arrolio::Harness::Parity do
     it 'is deterministic across runs' do
       result = diff_result([page(1, 'alpha', 'beta', 0.5)])
       loaded = policy('target' => 1.0, 'default_rules' => ['source_coverage'])
-      reconciler = Arrolio::Harness::Parity::Reconciler.new(policy: loaded)
+      reconciler = described_class.new(policy: loaded)
       first = reconciler.reconcile(result, source_text: 'alpha beta')
       second = reconciler.reconcile(result, source_text: 'alpha beta')
       expect(first).to eq(second)
