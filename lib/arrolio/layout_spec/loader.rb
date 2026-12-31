@@ -68,7 +68,9 @@ module Arrolio
           odd_page_template: hash['odd_page_template'],
           even_page_template: hash['even_page_template'],
           first_page_template: hash['first_page_template'],
-          hyphenation: hyphenation
+          hyphenation: hyphenation,
+          generated: hash.fetch('generated', {}),
+          page_selectors: hash.fetch('page_selectors', [])
         )
       end
 
@@ -171,6 +173,7 @@ module Arrolio
 
         raise LayoutSpecError.new('columns must be a number or mapping', spec_field: :columns) unless spec.is_a?(Hash)
 
+        spec = spec.transform_keys(&:to_s)
         count = spec.fetch('count', 1).to_i
         raise LayoutSpecError.new('columns count must be >= 1', spec_field: :columns) if count < 1
 
@@ -190,6 +193,7 @@ module Arrolio
         return nil if rule.nil?
         raise LayoutSpecError.new('column rule must be a mapping', spec_field: :columns) unless rule.is_a?(Hash)
 
+        rule = rule.transform_keys(&:to_s)
         {
           width: rule['width'].nil? ? 0.5 : parse_length(rule['width']),
           color: rule['color'] || 'black',

@@ -24,8 +24,9 @@ module Arrolio
         }.freeze
 
         PAGE_SIZES = { 'a4' => 'A4', 'letter' => 'LETTER' }.freeze
-        PAGE_PSEUDOS = ['first', 'left', 'right'].freeze
+        PAGE_PSEUDOS = ['first', 'left', 'right', 'blank'].freeze
         MARGIN_BOX_ALIGNS = ['left', 'center', 'right'].freeze
+        MARGIN_BOX_SIDES = ['top', 'bottom'].freeze
 
         WRITING_MODES = {
           'horizontal-tb' => 'lr_tb', 'vertical-rl' => 'tb_rl',
@@ -40,7 +41,26 @@ module Arrolio
         FONT_STYLES = ['normal', 'italic', 'oblique'].freeze
         FONT_SRC_URL = /url\(\s*["']?([^"')]+)["']?\s*\)/
 
-        SELECTOR = /\A(?:[A-Za-z][A-Za-z0-9_-]*|\.[A-Za-z_][A-Za-z0-9_-]*|#[A-Za-z_][A-Za-z0-9_-]*)\z/
+        SELECTOR = /\A(?:[A-Za-z][A-Za-z0-9_-]*|\.[A-Za-z_][A-Za-z0-9_-]*|#[A-Za-z_][A-Za-z0-9_-]*)(?:::?(?:before|after))?\z/
+        BASE_SELECTOR = /\A(?:[A-Za-z][A-Za-z0-9_-]*|\.[A-Za-z_][A-Za-z0-9_-]*|#[A-Za-z_][A-Za-z0-9_-]*)\z/
+
+        SUPPORTED_PROPERTIES = %w[
+          font-family font-size font-weight font-style color background-color
+          text-align text-indent text-decoration text-transform letter-spacing
+          word-spacing margin padding margin-top margin-right margin-bottom margin-left
+          margin-inline-start margin-inline-end margin-block-start margin-block-end
+          margin-inline margin-block padding-top padding-right padding-bottom padding-left
+          padding-inline-start padding-inline-end padding-block-start padding-block-end
+          padding-inline padding-block line-height break-before break-after
+          page-break-before page-break-after break-inside page-break-inside
+          keep-with-next keep-together hyphenate hyphens writing-mode
+          text-orientation text-combine-upright float position content string-set
+          counter-reset counter-increment bookmark-level bookmark-label
+          ruby-position ruby-align text-emphasis column-count columns column-gap
+          column-rule column-width orphans widows border border-top border-right
+          border-bottom border-left border-collapse border-spacing table-layout
+          display list-style-type quotes footnote-policy page
+        ].freeze
 
         def compile(css)
           @templates = {}
@@ -48,11 +68,24 @@ module Arrolio
           @styles = {}
           @diagnostics = []
           @margin_boxes = {}
+          @page_margin_boxes = {}
+          @footnote_config = {}
           @font_families = {}
+          @font_faces = []
           @first_template = nil
           @odd_template = nil
           @even_template = nil
+          @page_selectors = []
+          @style_rules = Hash.new { |hash, key| hash[key] = [] }
+          @custom_properties = Hash.new { |hash, key| hash[key] = {} }
+          @rule_order = 0
+          @bookmark_drafts = nil
+          @generated = {
+            'counters' => [], 'string_set' => [], 'targets' => [],
+            'bookmarks' => [], 'pseudo_elements' => {}, 'running_elements' => []
+          }
           parse_rules(strip_comments(css.to_s))
+          finalize_styles!
           Result.new(layout_spec: build_layout_spec, diagnostics: @diagnostics)
         end
 
@@ -135,9 +168,114 @@ module Arrolio
           end
         end
 
-        def supports_rule(prelude, _body)
-          diagnostic('ARO-CSS-002',
-                     "Unsupported CSS @supports #{prelude}; block ignored")
+        def supports_rule(prelude, body)
+          result = evaluate_supports(prelude.to_s.strip)
+          if result.nil?
+            diagnostic('ARO-CSS-002',
+                       "Unsupported CSS @supports #{prelude}; block ignored")
+          elsif result
+            parse_rules(body.to_s)
+          end
+        end
+
+        def evaluate_supports(condition)
+          text = condition.strip
+          return nil if text.empty?
+          if text.start_with?('not ')
+            inner = evaluate_supports(text.delete_prefix('not ').strip)
+            return inner.nil? ? nil : !inner
+          end
+          left, operator, right = split_supports_condition(text)
+          if operator
+            left_value = evaluate_supports(left)
+            right_value = evaluate_supports(right)
+            return nil if left_value.nil? || right_value.nil?
+            return operator == 'and' ? (left_value && right_value) : (left_value || right_value)
+          end
+          if text.start_with?('(') && text.end_with?(')')
+            inner = text[1..-2].strip
+            property, value = inner.split(':', 2).map { |item| item.to_s.strip }
+            return nil if property.nil? || value.nil? || property.empty? || value.empty?
+
+            unless SUPPORTED_PROPERTIES.include?(property.downcase)
+              diagnostic('ARO-CSS-002',
+                         "Unsupported CSS @supports condition #{condition}; block ignored")
+              return false
+            end
+            valid = supported_value?(property.downcase, value)
+            unless valid
+              diagnostic('ARO-CSS-002',
+                         "Unsupported CSS @supports condition #{condition}; block ignored")
+            end
+            return valid
+          end
+          nil
+        end
+
+        def split_supports_condition(text)
+          depth = 0
+          quote = nil
+          index = 0
+          while index < text.length
+            char = text[index]
+            if quote
+              quote = nil if char == quote
+            elsif char == '"' || char == "'"
+              quote = char
+            elsif char == '('
+              depth += 1
+            elsif char == ')'
+              depth -= 1
+            elsif depth.zero?
+              match = text[index..].match(/\A\s+(and|or)\s+/)
+              if match
+                return [text[0...index].strip, match[1], text[(index + match[0].length)..].strip]
+              end
+            end
+            index += 1
+          end
+          [text, nil, nil]
+        end
+
+        def supported_value?(property, value)
+          text = value.strip
+          tokens = text.split(/\s+/)
+          case property
+          when 'color', 'background-color'
+            !normalize_color(text).nil?
+          when 'font-family', 'border', 'text-emphasis'
+            !text.empty?
+          when 'font-size', 'text-indent', 'letter-spacing', 'word-spacing',
+               'column-gap', 'column-width'
+            text == '0' || !length(text).nil?
+          when 'font-weight'
+            FONT_WEIGHTS.include?(text.downcase)
+          when 'font-style'
+            FONT_STYLES.include?(text.downcase)
+          when 'text-align'
+            ALIGNMENTS.key?(text)
+          when 'writing-mode'
+            WRITING_MODES.key?(text.downcase)
+          when 'text-orientation'
+            ['mixed', 'upright', 'sideways'].include?(text.downcase)
+          when 'text-combine-upright'
+            text.downcase == 'all' || text.downcase == 'none' ||
+              text.downcase.match?(/\Adigits(?: [1-4])?\z/)
+          when 'margin', 'padding', 'margin-inline', 'margin-block',
+               'padding-inline', 'padding-block'
+            tokens.length.between?(1, 4) && tokens.all? { |token| !length(token).nil? }
+          when 'display'
+            ['block', 'inline', 'inline-block', 'list-item', 'table', 'table-row',
+             'table-cell', 'table-row-group', 'table-header-group',
+             'table-footer-group', 'none'].include?(text.downcase)
+          when 'float'
+            ['none', 'left', 'right', 'footnote', 'page-top', 'page-bottom',
+             'page-left', 'page-right'].include?(text.downcase)
+          when 'column-count', 'orphans', 'widows'
+            text.match?(/\A\d+\z/) && text.to_i.positive?
+          else
+            !text.empty?
+          end
         end
 
         def page_rule(prelude, body)
@@ -146,7 +284,7 @@ module Arrolio
 
           attrs = @templates[template_name] ||= {}
           declarations, nested = split_page_body(body.to_s)
-          apply_nested_margin_boxes(nested)
+          apply_nested_margin_boxes(nested, template_name)
           declarations.each { |prop, value| apply_page_declaration(attrs, prop, value) }
           register_page_selector(template_name, name, pseudo)
           @templates[template_name] = attrs
@@ -165,11 +303,9 @@ module Arrolio
               return nil
             end
             token_name, token_pseudo = parsed
-            if token_name
-              name = token_name
-            end
+            name = token_name if token_name
             if token_pseudo
-              unless PAGE_PSEUDOS.include?(token_pseudo)
+              unless valid_page_pseudo?(token_pseudo)
                 diagnostic('ARO-CSS-003', "Unsupported @page selector #{text}")
                 return nil
               end
@@ -177,14 +313,22 @@ module Arrolio
             end
           end
           if name && pseudo
-            key = :"#{name}_#{pseudo}"
+            key = :"#{name}_#{page_pseudo_key(pseudo)}"
             @template_parents[key] = name.to_sym
             [key, name, pseudo]
           elsif name
             [name.to_sym, name, nil]
           else
-            [pseudo.to_sym, nil, pseudo]
+            [page_pseudo_key(pseudo).to_sym, nil, pseudo]
           end
+        end
+
+        def valid_page_pseudo?(pseudo)
+          PAGE_PSEUDOS.include?(pseudo) || pseudo.match?(/\Anth\([^)]+\)\z/)
+        end
+
+        def page_pseudo_key(pseudo)
+          pseudo.gsub(/[^a-z0-9]+/i, '_').gsub(/\A_+|_+\z/, '').downcase
         end
 
         def parse_page_token(token)
@@ -213,6 +357,14 @@ module Arrolio
           when 'right'
             @odd_template = template_name if name.nil?
           end
+          return if pseudo.nil?
+          return if ['first', 'left', 'right'].include?(pseudo) && name.nil?
+
+          nth_match = pseudo.match(/\Anth\(([^)]+)\)\z/)
+          @page_selectors << {
+            'name' => name, 'pseudo' => pseudo, 'template' => template_name.to_s,
+            'expression' => nth_match ? nth_match[1].strip : nil
+          }.compact
         end
 
         def split_page_body(body)
@@ -244,22 +396,36 @@ module Arrolio
           end
         end
 
-        def apply_nested_margin_boxes(nested)
+        def apply_nested_margin_boxes(nested, template_name)
           nested.each do |name, declarations|
+            if name == 'footnote'
+              @footnote_config = declarations.to_h
+              next
+            end
             side, align = name.split('-', 2)
-            unless ['top', 'bottom'].include?(side) && MARGIN_BOX_ALIGNS.include?(align)
+            unless MARGIN_BOX_SIDES.include?(side) && MARGIN_BOX_ALIGNS.include?(align)
               diagnostic('ARO-CSS-002', "Unsupported CSS margin box @#{name}")
               next
             end
-            apply_margin_box(side, align, declarations)
+            apply_margin_box(side, align, declarations, template_name)
           end
         end
 
-        def apply_margin_box(side, align, declarations)
+        def apply_margin_box(side, align, declarations, template_name)
           declarations.each do |property, value|
             if property == 'content'
-              key = "#{side == 'top' ? 'header' : 'footer'}_#{align}"
-              @margin_boxes[key] = parse_content_value(value)
+              template = parse_content_template(value)
+              if template.nil?
+                diagnostic('ARO-CSS-001', "Unsupported CSS content value #{value}")
+                next
+              end
+              if template_name == :body
+                key = "#{side == 'top' ? 'header' : 'footer'}_#{align}"
+                @margin_boxes[key] = template
+              else
+                @page_margin_boxes[template_name.to_s] ||= {}
+                @page_margin_boxes[template_name.to_s]["#{side == 'top' ? 'header' : 'footer'}_#{align}"] = template
+              end
             else
               diagnostic('ARO-CSS-001',
                          "Unsupported CSS property #{property} in @#{side}-#{align}")
@@ -268,11 +434,154 @@ module Arrolio
         end
 
         def parse_content_value(value)
-          text = value.to_s.strip
-          return '' if ['none', 'normal'].include?(text)
+          template = parse_content_template(value)
+          template.to_s
+        end
 
-          text = text.gsub(/\A["']|["']\z/, '')
-          text.gsub(/counter\(\s*page\s*\)/, '%d')
+        def parse_content_template(value)
+          nodes = parse_content_expression(value)
+          return nil if nodes.nil?
+
+          template_parts = nodes.map { |node| content_node_template(node) }
+          template_parts.join
+        end
+
+        def parse_content_expression(value)
+          text = value.to_s.strip
+          return [] if ['none', 'normal'].include?(text)
+
+          scanner = StringScanner.new(text)
+          nodes = []
+          until scanner.eos?
+            scanner.skip(/\s+/)
+            break if scanner.eos?
+            if scanner.scan(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/)
+              nodes << { 'type' => 'string', 'value' => unescape_css_string(scanner.matched[1..-2]) }
+            elsif scanner.scan(/([A-Za-z-]+)\(/)
+              function = scanner[1].downcase
+              argument_text = scan_function_arguments(scanner)
+              return nil if argument_text.nil?
+
+              node = build_content_function(function, argument_text)
+              return nil if node.nil?
+
+              nodes << node
+            else
+              return nil
+            end
+          end
+          nodes
+        end
+
+        def scan_function_arguments(scanner)
+          depth = 1
+          buffer = +''
+          until scanner.eos?
+            char = scanner.getch
+            if char == '('
+              depth += 1
+              buffer << char
+            elsif char == ')'
+              depth -= 1
+              return buffer.strip if depth.zero?
+
+              buffer << char
+            else
+              buffer << char
+            end
+          end
+          nil
+        end
+
+        def build_content_function(function, arguments)
+          args = split_function_arguments(arguments)
+          case function
+          when 'counter'
+            { 'type' => 'counter', 'name' => unquote(args[0].to_s), 'style' => args[1] }
+          when 'counters'
+            { 'type' => 'counters', 'name' => unquote(args[0].to_s), 'separator' => unquote(args[1].to_s) }
+          when 'string'
+            { 'type' => 'content_string', 'name' => unquote(args[0].to_s) }
+          when 'element'
+            { 'type' => 'element', 'name' => unquote(args[0].to_s) }
+          when 'attr'
+            { 'type' => 'attr', 'name' => unquote(args[0].to_s) }
+          when 'target-counter'
+            { 'type' => 'target_counter', 'target' => args[0].to_s.strip, 'counter' => args[1].to_s.strip, 'style' => args[2] }
+          when 'target-text'
+            { 'type' => 'target_text', 'target' => args[0].to_s.strip, 'value' => args[1].to_s.strip }
+          when 'target-counters'
+            { 'type' => 'target_counters', 'target' => args[0].to_s.strip, 'counter' => args[1].to_s.strip }
+          when 'leader'
+            { 'type' => 'leader', 'pattern' => unquote(args[0].to_s), 'length' => args[1] }
+          when 'content'
+            { 'type' => 'content' }
+          else
+            nil
+          end
+        end
+
+        def split_function_arguments(text)
+          args = []
+          current = +''
+          depth = 0
+          quote = nil
+          text.each_char do |char|
+            if quote
+              current << char
+              quote = nil if char == quote
+            elsif char == '"' || char == "'"
+              quote = char
+              current << char
+            elsif char == '('
+              depth += 1
+              current << char
+            elsif char == ')'
+              depth -= 1
+              current << char
+            elsif char == ',' && depth.zero?
+              args << current.strip
+              current = +''
+            else
+              current << char
+            end
+          end
+          args << current.strip
+          args
+        end
+
+        def content_node_template(node)
+          case node['type']
+          when 'string' then node['value']
+          when 'content_string' then "{{string:#{node['name']}}}"
+          when 'counter'
+            if node['name'] == 'page' then '%d'
+            elsif node['name'] == 'pages' then '%p'
+            else "{{counter:#{node['name']}}}"
+            end
+          when 'counters' then "{{counters:#{node['name']}:#{node['separator']}}}"
+          when 'element' then "{{element:#{node['name']}}}"
+          when 'attr' then "{{attr:#{node['name']}}}"
+          when 'target_counter' then "{{target-counter:#{node['target']}:#{node['counter']}}}"
+          when 'target_text' then "{{target-text:#{node['target']}}}"
+          when 'target_counters' then "{{target-counters:#{node['target']}:#{node['counter']}}}"
+          when 'leader' then leader_string(node['pattern'])
+          when 'content' then '{{content}}'
+          else ''
+          end
+        end
+
+        def leader_string(pattern)
+          case pattern
+          when 'dots', '.' then '........'
+          when 'underscore', '_' then '________'
+          when 'space' then ' '
+          else pattern.to_s * 4
+          end
+        end
+
+        def unescape_css_string(text)
+          text.gsub(/\\(.)/, '\\1')
         end
 
         def font_face_rule(_prelude, body)
@@ -294,6 +603,9 @@ module Arrolio
           when 'src' then attrs['src'] = parse_font_src(value)
           when 'font-weight' then attrs['weight'] = value.downcase
           when 'font-style' then attrs['style'] = value.downcase
+          when 'font-display' then attrs['display'] = value.downcase
+          when 'font-stretch' then attrs['stretch'] = value.downcase
+          when 'font-feature-settings' then attrs['feature_settings'] = value
           when 'unicode-range' then attrs['unicode_range'] = value
           else
             diagnostic('ARO-CSS-001', "Unsupported @font-face descriptor #{property}")
@@ -301,14 +613,27 @@ module Arrolio
         end
 
         def parse_font_src(value)
-          match = value.match(FONT_SRC_URL)
-          match ? match[1].strip : nil
+          urls = value.scan(FONT_SRC_URL).flatten.map(&:strip)
+          return nil if urls.empty?
+
+          urls.first
         end
 
         def register_font_face(family, attrs)
           variant = font_face_variant(attrs['weight'], attrs['style'])
           @font_families[family.to_s] ||= {}
           @font_families[family.to_s][variant.to_s] = attrs['src'] if attrs['src']
+          @font_faces << {
+            'family' => family.to_s,
+            'variant' => variant.to_s,
+            'src' => attrs['src'],
+            'weight' => attrs['weight'],
+            'style' => attrs['style'],
+            'display' => attrs['display'],
+            'stretch' => attrs['stretch'],
+            'feature_settings' => attrs['feature_settings'],
+            'unicode_range' => attrs['unicode_range']
+          }.compact
         end
 
         def font_face_variant(weight, style)
@@ -365,8 +690,57 @@ module Arrolio
             else
               diagnostic('ARO-CSS-001', "Unsupported CSS @page writing-mode #{value}")
             end
+          when 'column-count', 'column-gap', 'column-width', 'column-rule', 'columns'
+            apply_page_column_declaration(attrs, property, value)
+          when 'bleed', 'marks'
+            attrs[property] = value
           else
             diagnostic('ARO-CSS-001', "Unsupported CSS property #{property} in @page")
+          end
+        end
+
+        def apply_page_column_declaration(attrs, property, value)
+          columns = attrs['columns'] ||= { count: 1, gap: 0.0 }
+          case property
+          when 'column-count'
+            unless value.match?(/\A\d+\z/) && value.to_i >= 1
+              diagnostic('ARO-CSS-001', "Unsupported CSS @page #{property} #{value}")
+              return
+            end
+            columns[:count] = value.to_i
+          when 'column-gap'
+            gap = length(value)
+            if gap
+              columns[:gap] = gap
+            else
+              diagnostic('ARO-CSS-001', "Unsupported CSS @page column-gap #{value}")
+            end
+          when 'column-width'
+            width = length(value)
+            if width
+              columns[:width] = width
+            else
+              diagnostic('ARO-CSS-001', "Unsupported CSS @page column-width #{value}")
+            end
+          when 'column-rule'
+            rule = parse_column_rule(value)
+            if rule
+              columns[:rule] = rule
+            else
+              diagnostic('ARO-CSS-001', "Unsupported CSS @page column-rule #{value}")
+            end
+          when 'columns'
+            tokens = value.split(/\s+/)
+            tokens.each do |token|
+              if token.match?(/\A\d+\z/)
+                columns[:count] = token.to_i
+              elsif (parsed = length(token))
+                columns[:width] = parsed
+              else
+                diagnostic('ARO-CSS-001', "Unsupported CSS @page columns #{value}")
+                return
+              end
+            end
           end
         end
 
@@ -421,11 +795,185 @@ module Arrolio
               next
             end
 
-            style = @styles[selector] ||= {}
+            @styles[selector] ||= {}
             declarations.each do |prop, value|
-              apply_style_declaration(style, prop, value, selector)
+              important = false
+              raw = value.dup
+              if raw.sub!(/\s*!important\s*\z/i, '')
+                important = true
+              end
+              @rule_order += 1
+              @style_rules[selector] << {
+                property: prop, value: raw.strip, important: important,
+                order: @rule_order
+              }
             end
           end
+        end
+
+        def finalize_styles!
+          collect_custom_properties!
+          @style_rules.each_key do |selector|
+            style = @styles[selector] ||= {}
+            priorities = {}
+            @style_rules[selector].sort_by { |declaration| declaration[:order] }.each do |declaration|
+              next if declaration[:property].start_with?('--')
+
+              apply_declaration_with_cascade(style, priorities, selector, declaration)
+            end
+            flush_selector_generated(selector, style)
+          end
+          finalize_bookmarks!
+        end
+
+        def finalize_bookmarks!
+          return unless @bookmark_drafts
+
+          @bookmark_drafts.each do |selector, draft|
+            next unless draft['level']
+
+            @generated['bookmarks'] << {
+              'selector' => selector, 'level' => draft['level'],
+              'label' => draft['label']
+            }
+          end
+        end
+
+        def collect_custom_properties!
+          priorities = Hash.new { |hash, key| hash[key] = {} }
+          all = @style_rules.flat_map do |selector, rules|
+            rules.map { |rule| [selector, rule] }
+          end.sort_by { |(_selector, rule)| rule[:order] }
+          all.each do |selector, rule|
+            property = rule[:property]
+            next unless property.start_with?('--')
+
+            priority = priorities[selector][property]
+            next if priority == :important && !rule[:important]
+
+            @custom_properties[selector][property] = rule[:value]
+            priorities[selector][property] = rule[:important] ? :important : :normal
+          end
+        end
+
+        def apply_declaration_with_cascade(style, priorities, selector, declaration)
+          property = declaration[:property]
+          important = declaration[:important]
+          return if priorities[property] == :important && !important
+
+          resolved = resolve_css_value(selector, declaration[:value])
+          if resolved.nil?
+            unsupported(property, declaration[:value], selector)
+            return
+          end
+          keyword = resolved.to_s.strip.downcase
+          if ['inherit', 'initial', 'unset', 'revert'].include?(keyword)
+            reset_style_property(style, property, selector, keyword)
+          else
+            before = @diagnostics.length
+            apply_style_declaration(style, property, resolved, selector)
+            if @diagnostics.length > before
+              return
+            end
+          end
+          priorities[property] = important ? :important : :normal
+        end
+
+        def reset_style_property(style, property, selector, keyword)
+          if keyword == 'inherit'
+            style[:parent] ||= 'body' unless selector == 'body'
+            return
+          end
+          style.delete(style_key_for_property(property))
+        end
+
+        def style_key_for_property(property)
+          case property
+          when 'font-family' then :font_name
+          when 'color' then :fill_color
+          else property.tr('-', '_').to_sym
+          end
+        end
+
+        def resolve_css_value(selector, raw, seen = [])
+          text = substitute_custom_properties(selector, raw.to_s.strip, seen)
+          return nil if text.nil?
+
+          evaluate_calc_text(text)
+        end
+
+        def substitute_custom_properties(selector, text, seen)
+          result = text
+          100.times do
+            match = result.match(/var\(\s*(--[A-Za-z0-9_-]+)\s*(?:,\s*([^()]*))?\)/)
+            break unless match
+
+            name = match[1]
+            fallback = match[2]
+            return nil if seen.include?(name)
+
+            value = lookup_custom_property(selector, name)
+            value = fallback if value.nil?
+            return nil if value.nil?
+
+            resolved = substitute_custom_properties(selector, value.strip, seen + [name])
+            return nil if resolved.nil?
+
+            result = result.sub(match[0], resolved)
+          end
+          result
+        end
+
+        def lookup_custom_property(selector, name)
+          [selector, ':root', 'html', 'body'].each do |candidate|
+            value = @custom_properties[candidate][name]
+            return value unless value.nil?
+          end
+          nil
+        end
+
+        def evaluate_calc_text(text)
+          result = text.dup
+          20.times do
+            break unless result.include?('calc(')
+
+            replaced = result.gsub(/calc\(([^()]*)\)/) do |match|
+              value = evaluate_calc_expression(Regexp.last_match(1))
+              value.nil? ? match : value
+            end
+            break if replaced == result
+            return nil if replaced.include?('calc(') && !replaced.match?(/calc\([^()]+\)/)
+
+            result = replaced
+          end
+          result.include?('calc(') ? nil : result
+        end
+
+        def evaluate_calc_expression(expression)
+          tokens = expression.scan(/\d*\.?\d+(?:mm|cm|in|pt|pc|px)?|[()+*\/-]/)
+          return nil if tokens.empty? || tokens.join.gsub(/\s+/, '') != expression.gsub(/\s+/, '')
+
+          parser = CalcParser.new(tokens)
+          value, unit = parser.parse
+          return nil unless parser.finished?
+
+          format_calc_value(value, unit)
+        rescue StandardError
+          nil
+        end
+
+        def format_calc_value(value, unit)
+          formatted = format('%.4f', value).sub(/\.?0+\z/, '')
+          "#{formatted}#{unit}"
+        end
+
+        def flush_selector_generated(selector, style)
+          return unless selector.include?('::') || selector.include?(':before') || selector.include?(':after')
+
+          pseudo_type = selector.end_with?('::before', ':before') ? 'before' : 'after'
+          base = selector.sub(/::?(?:before|after)\z/, '')
+          entries = @generated['pseudo_elements'][base] ||= {}
+          entries[pseudo_type] = style.delete(:pseudo_content) if style.key?(:pseudo_content)
         end
 
         def apply_style_declaration(style, property, value, selector)
@@ -440,19 +988,32 @@ module Arrolio
           when 'text-align' then apply_align(style, value, selector)
           when 'text-indent' then apply_length(style, :text_indent, value, property, selector)
           when 'text-decoration' then apply_text_decoration(style, value, selector)
+          when 'text-transform' then apply_text_transform(style, value, selector)
+          when 'letter-spacing' then apply_length(style, :character_spacing, value, property, selector)
+          when 'word-spacing' then apply_length(style, :word_spacing, value, property, selector)
           when 'margin', 'padding'
             apply_shorthand(style, property.to_sym, value, property, selector)
+          when 'margin-inline', 'margin-block', 'padding-inline', 'padding-block'
+            apply_logical_shorthand(style, property, value, selector)
           when 'margin-top' then apply_length(style, :margin_top, value, property, selector)
           when 'margin-bottom' then apply_length(style, :margin_bottom, value, property, selector)
-          when 'margin-left', 'margin-inline-start'
-            apply_length(style, :margin_left, value, property, selector)
-          when 'margin-right', 'margin-inline-end'
-            apply_length(style, :margin_right, value, property, selector)
+          when 'margin-left' then apply_length(style, :margin_left, value, property, selector)
+          when 'margin-right' then apply_length(style, :margin_right, value, property, selector)
+          when 'margin-inline-start' then apply_length(style, :margin_inline_start, value, property, selector)
+          when 'margin-inline-end' then apply_length(style, :margin_inline_end, value, property, selector)
+          when 'margin-block-start' then apply_length(style, :margin_block_start, value, property, selector)
+          when 'margin-block-end' then apply_length(style, :margin_block_end, value, property, selector)
           when 'padding-top' then apply_length(style, :padding_top, value, property, selector)
           when 'padding-right' then apply_length(style, :padding_right, value, property, selector)
           when 'padding-bottom' then apply_length(style, :padding_bottom, value, property, selector)
           when 'padding-left' then apply_length(style, :padding_left, value, property, selector)
+          when 'padding-inline-start' then apply_length(style, :padding_inline_start, value, property, selector)
+          when 'padding-inline-end' then apply_length(style, :padding_inline_end, value, property, selector)
+          when 'padding-block-start' then apply_length(style, :padding_block_start, value, property, selector)
+          when 'padding-block-end' then apply_length(style, :padding_block_end, value, property, selector)
           when 'line-height' then apply_line_height(style, value, property, selector)
+          when 'orphans' then apply_integer_property(style, :orphans, value, property, selector)
+          when 'widows' then apply_integer_property(style, :widows, value, property, selector)
           when 'break-before', 'page-break-before'
             apply_break(style, :page_break_before, value, property, selector)
           when 'break-after', 'page-break-after'
@@ -466,6 +1027,301 @@ module Arrolio
           when 'text-orientation' then apply_text_orientation(style, value, selector)
           when 'text-combine-upright'
             apply_text_combine_upright(style, value, selector)
+          when 'ruby-position' then apply_enum_property(style, :ruby_position, value, property, selector,
+                                                        %w[over under inter-character alternate])
+          when 'ruby-align' then apply_enum_property(style, :ruby_align, value, property, selector,
+                                                      %w[start center space-between space-around])
+          when 'text-emphasis' then style[:text_emphasis] = value
+          when 'float' then apply_float(style, value, selector)
+          when 'position' then apply_position(style, value, selector)
+          when 'content' then apply_content_property(selector, value)
+          when 'string-set' then apply_string_set(selector, value)
+          when 'counter-reset' then apply_counter(selector, value, :reset)
+          when 'counter-increment' then apply_counter(selector, value, :increment)
+          when 'bookmark-level' then apply_bookmark_level(selector, value)
+          when 'bookmark-label' then apply_bookmark_label(selector, value)
+          when 'column-count', 'columns', 'column-gap', 'column-width', 'column-rule'
+            apply_root_column_property(selector, property, value)
+          when 'border', 'border-top', 'border-right', 'border-bottom', 'border-left'
+            style[:border] = value unless value.empty?
+          when 'display', 'table-layout', 'border-collapse', 'border-spacing',
+               'list-style-type', 'footnote-policy', 'quotes', 'page'
+            apply_noop_property(property, value, selector)
+          else
+            unsupported(property, value, selector)
+          end
+        end
+
+        def apply_text_transform(style, value, selector)
+          normalized = value.downcase
+          if ['none', 'uppercase', 'lowercase', 'capitalize'].include?(normalized)
+            style[:text_transform] = normalized
+          else
+            unsupported('text-transform', value, selector)
+          end
+        end
+
+        def apply_enum_property(style, key, value, property, selector, accepted)
+          normalized = value.downcase
+          if accepted.include?(normalized)
+            style[key] = normalized
+          else
+            unsupported(property, value, selector)
+          end
+        end
+
+        def apply_integer_property(style, key, value, property, selector)
+          if value.match?(/\A\d+\z/) && value.to_i.positive?
+            style[key] = value.to_i
+          else
+            unsupported(property, value, selector)
+          end
+        end
+
+        def apply_float(style, value, selector)
+          normalized = value.downcase
+          if ['none', 'left', 'right', 'footnote', 'page-top', 'page-bottom',
+              'page-left', 'page-right'].include?(normalized)
+            style[:float] = normalized
+          else
+            unsupported('float', value, selector)
+          end
+        end
+
+        def apply_position(style, value, selector)
+          if (match = value.match(/\Arunning\(\s*([A-Za-z_][A-Za-z0-9_-]*)\s*\)\z/i))
+            style[:position] = value
+            @generated['running_elements'] << { 'selector' => selector, 'name' => match[1] }
+          elsif ['static', 'relative', 'absolute', 'fixed'].include?(value.downcase)
+            style[:position] = value.downcase
+          else
+            unsupported('position', value, selector)
+          end
+        end
+
+        def apply_logical_shorthand(style, property, value, selector)
+          tokens = value.split(/\s+/)
+          lengths = tokens.map { |token| length(token) }
+          if !tokens.length.between?(1, 2) || lengths.any?(&:nil?)
+            unsupported(property, value, selector)
+            return
+          end
+          start_value, end_value = lengths.length == 1 ? [lengths[0], lengths[0]] : lengths
+          axis = property.split('-').last
+          prefix = property.start_with?('margin') ? 'margin' : 'padding'
+          style[:"#{prefix}_#{axis}_start"] = start_value
+          style[:"#{prefix}_#{axis}_end"] = end_value
+        end
+
+        def apply_content_property(selector, value)
+          nodes = parse_content_expression(value)
+          if nodes.nil?
+            unsupported('content', value, selector)
+            return
+          end
+          base = selector.sub(/::?(?:before|after)\z/, '')
+          if selector.end_with?('::before', ':before')
+            (@generated['pseudo_elements'][base] ||= {})['before'] = { 'content' => nodes }
+          elsif selector.end_with?('::after', ':after')
+            (@generated['pseudo_elements'][base] ||= {})['after'] = { 'content' => nodes }
+          else
+            (@generated['pseudo_elements'][base] ||= {})['content'] = { 'content' => nodes }
+          end
+          record_target_functions(selector, nodes)
+        end
+
+        def record_target_functions(selector, nodes)
+          Array(nodes).each do |node|
+            next unless node.is_a?(Hash)
+            next unless ['target_counter', 'target_text', 'target_counters'].include?(node['type'])
+
+            @generated['targets'] << {
+              'selector' => selector, 'function' => node['type'],
+              'target' => node['target'], 'counter' => node['counter']
+            }.compact
+          end
+        end
+
+        def apply_string_set(selector, value)
+          entries = split_top_level_commas(value)
+          entries.each do |entry|
+            name, expression = entry.split(/\s+/, 2).map(&:strip)
+            if name.nil? || expression.nil?
+              unsupported('string-set', value, selector)
+              next
+            end
+            nodes = parse_content_expression(expression)
+            if nodes.nil?
+              unsupported('string-set', value, selector)
+              next
+            end
+            @generated['string_set'] << {
+              'selector' => selector, 'name' => name, 'value' => nodes
+            }
+            record_target_functions(selector, nodes)
+          end
+        end
+
+        def split_top_level_commas(text)
+          entries = []
+          current = +''
+          depth = 0
+          quote = nil
+          text.each_char do |char|
+            if quote
+              current << char
+              quote = nil if char == quote
+            elsif char == '"' || char == "'"
+              quote = char
+              current << char
+            elsif char == '('
+              depth += 1
+              current << char
+            elsif char == ')'
+              depth -= 1
+              current << char
+            elsif char == ',' && depth.zero?
+              entries << current.strip
+              current = +''
+            else
+              current << char
+            end
+          end
+          entries << current.strip
+          entries
+        end
+
+        def apply_counter(selector, value, kind)
+          tokens = value.split(/\s+/)
+          return unsupported(kind == :reset ? 'counter-reset' : 'counter-increment', value, selector) if tokens.empty?
+
+          index = 0
+          while index < tokens.length
+            name = tokens[index]
+            next_value = tokens[index + 1]
+            number = if kind == :reset
+                       next_value && next_value.match?(/\A-?\d+\z/) ? next_value.to_i : 0
+                     else
+                       next_value && next_value.match?(/\A-?\d+\z/) ? next_value.to_i : 1
+                     end
+            @generated['counters'] << {
+              'selector' => selector, 'name' => name, 'kind' => kind.to_s,
+              kind.to_s => number
+            }
+            index += next_value && next_value.match?(/\A-?\d+\z/) ? 2 : 1
+          end
+        end
+
+        def apply_bookmark_level(selector, value)
+          return if value.downcase == 'none'
+
+          unless value.match?(/\A\d+\z/) && value.to_i.positive?
+            unsupported('bookmark-level', value, selector)
+            return
+          end
+          @bookmark_drafts ||= {}
+          (@bookmark_drafts[selector] ||= {})['level'] = value.to_i
+        end
+
+        def apply_bookmark_label(selector, value)
+          nodes = parse_content_expression(value)
+          if nodes.nil?
+            unsupported('bookmark-label', value, selector)
+            return
+          end
+          @bookmark_drafts ||= {}
+          (@bookmark_drafts[selector] ||= {})['label'] = nodes
+          record_target_functions(selector, nodes)
+        end
+
+        def apply_root_column_property(selector, property, value)
+          unless ['body', 'html', ':root'].include?(selector)
+            unsupported(property, value, selector)
+            return
+          end
+          attrs = @templates[:body] ||= default_body_template
+          columns = attrs['columns'] ||= { count: 1, gap: 0.0 }
+          case property
+          when 'column-count'
+            unless value.match?(/\A\d+\z/) && value.to_i >= 1
+              unsupported(property, value, selector)
+              return
+            end
+            columns[:count] = value.to_i
+          when 'column-gap'
+            gap = length(value)
+            return unsupported(property, value, selector) unless gap
+
+            columns[:gap] = gap
+          when 'column-width'
+            width = length(value)
+            return unsupported(property, value, selector) unless width
+
+            columns[:width] = width
+          when 'columns'
+            tokens = value.split(/\s+/)
+            parsed = tokens.map do |token|
+              token.match?(/\A\d+\z/) ? [:count, token.to_i] : [:gap, length(token)]
+            end
+            if parsed.any? { |(_, val)| val.nil? } || parsed.empty?
+              unsupported(property, value, selector)
+              return
+            end
+            parsed.each { |(key, val)| columns[key] = val }
+          when 'column-rule'
+            rule = parse_column_rule(value)
+            return unsupported(property, value, selector) unless rule
+
+            columns[:rule] = rule
+          end
+        end
+
+        def parse_column_rule(value)
+          tokens = value.split(/\s+/)
+          width = nil
+          color = nil
+          style = nil
+          tokens.each do |token|
+            if token.match?(/\A\d/)
+              width = length(token)
+              return nil unless width
+            elsif ['solid', 'dashed', 'dotted', 'double'].include?(token.downcase)
+              style = token.downcase
+            elsif (normalized = normalize_color(token))
+              color = normalized
+            else
+              return nil
+            end
+          end
+          { width: width || 0.5, color: color || 'black', style: style || 'solid' }
+        end
+
+        def apply_noop_property(property, value, selector)
+          accepted = {
+            'display' => ['block', 'inline', 'inline-block', 'list-item', 'table',
+                          'table-row', 'table-cell', 'table-row-group',
+                          'table-header-group', 'table-footer-group', 'none'],
+            'table-layout' => ['auto', 'fixed'],
+            'border-collapse' => ['collapse', 'separate'],
+            'footnote-policy' => ['auto', 'line', 'block']
+          }
+          if accepted.key?(property)
+            return if accepted[property].include?(value.downcase)
+
+            unsupported(property, value, selector)
+          elsif property == 'border-spacing'
+            tokens = value.split(/\s+/)
+            return if tokens.length.between?(1, 2) && tokens.all? { |token| length(token) }
+
+            unsupported(property, value, selector)
+          elsif property == 'quotes'
+            return if value.downcase == 'none' || value.include?('"') || value.include?("'")
+
+            unsupported(property, value, selector)
+          elsif property == 'list-style-type' || property == 'page'
+            return if value.match?(/\A[A-Za-z_-][A-Za-z0-9_-]*\z/)
+
+            unsupported(property, value, selector)
           else
             unsupported(property, value, selector)
           end
@@ -512,9 +1368,54 @@ module Arrolio
             text.downcase
           when /\Argb\(\s*([^)]+)\s*\)\z/i
             rgb_hex(Regexp.last_match(1))
+          when /\Ahsla?\(\s*([^)]+)\s*\)\z/i
+            hsl_hex(Regexp.last_match(1))
           when /\A[a-zA-Z]+\z/
             text.downcase
           end
+        end
+
+        def hsl_hex(channels)
+          parts = channels.split(/[,\s]+/).reject(&:empty?).first(3)
+          return nil unless parts.length == 3
+
+          hue = parts[0].to_f % 360.0
+          saturation = parse_percentage(parts[1], 100.0)
+          lightness = parse_percentage(parts[2], 100.0)
+          return nil if saturation.nil? || lightness.nil?
+
+          rgb = hsl_to_rgb(hue / 360.0, saturation / 100.0, lightness / 100.0)
+          format('#%02x%02x%02x', *rgb)
+        end
+
+        def parse_percentage(token, scale)
+          return nil unless token.to_s.end_with?('%')
+
+          value = token.to_f
+          return nil unless value.between?(0, 100)
+
+          value * scale / 100.0
+        end
+
+        def hsl_to_rgb(hue, saturation, lightness)
+          if saturation.zero?
+            gray = (lightness * 255).round
+            return [gray, gray, gray]
+          end
+          q = lightness < 0.5 ? lightness * (1 + saturation) : lightness + saturation - (lightness * saturation)
+          p = (2 * lightness) - q
+          [hue_to_rgb(p, q, hue + (1.0 / 3)), hue_to_rgb(p, q, hue),
+           hue_to_rgb(p, q, hue - (1.0 / 3))].map { |value| (value * 255).round }
+        end
+
+        def hue_to_rgb(p, q, hue)
+          hue += 1 if hue.negative?
+          hue -= 1 if hue > 1
+          return p + ((q - p) * 6 * hue) if hue < (1.0 / 6)
+          return q if hue < (1.0 / 2)
+          return p + ((q - p) * ((2.0 / 3) - hue) * 6) if hue < (2.0 / 3)
+
+          p
         end
 
         def rgb_hex(channels)
@@ -719,6 +1620,7 @@ module Arrolio
           result['page_size'] = child['page_size'] if child['page_size']
           result['margins'] = ((base || {})['margins'] || {}).merge(child['margins'] || {})
           result['writing_mode'] = child['writing_mode'] if child['writing_mode']
+          result['columns'] = child['columns'] if child['columns']
           result
         end
 
@@ -736,20 +1638,34 @@ module Arrolio
             'odd_page_template' => @odd_template&.to_s,
             'even_page_template' => @even_template&.to_s,
             'font_manifest' => font_manifest_hash,
-            'header_footer' => header_footer_hash
+            'header_footer' => header_footer_hash,
+            'generated' => generated_hash,
+            'page_selectors' => @page_selectors
           }.then { |hash| LayoutSpec::Loader.build_from_hash(hash) }
         end
 
-        def font_manifest_hash
-          return {} if @font_families.empty?
+        def generated_hash
+          @generated.each_with_object({}) do |(key, value), out|
+            next if value.nil? || value.empty?
 
-          { 'families' => @font_families.transform_values(&:dup) }
+            out[key] = value
+          end
+        end
+
+        def font_manifest_hash
+          return {} if @font_families.empty? && @font_faces.empty?
+
+          hash = { 'families' => @font_families.transform_values(&:dup) }
+          hash['faces'] = @font_faces unless @font_faces.empty?
+          hash
         end
 
         def header_footer_hash
           hash = @margin_boxes.dup
           hash['header_template'] = compose_margin_boxes('header') if any_margin_box?('header')
           hash['footer_template'] = compose_margin_boxes('footer') if any_margin_box?('footer')
+          hash['page_margin_boxes'] = @page_margin_boxes unless @page_margin_boxes.empty?
+          hash['footnote_area'] = @footnote_config unless @footnote_config.empty?
           hash
         end
 
@@ -763,6 +1679,104 @@ module Arrolio
             value unless value.nil? || value.empty?
           end
           parts.empty? ? nil : parts.join(' ')
+        end
+      end
+
+      # Recursive-descent evaluator for CSS calc() expressions.
+      class CalcParser
+        UNIT_FACTORS = {
+          'pt' => 1.0, 'mm' => LayoutSpec::Loader::MM_TO_PT,
+          'cm' => LayoutSpec::Loader::CM_TO_PT, 'in' => LayoutSpec::Loader::IN_TO_PT,
+          'pc' => 12.0, 'px' => 0.75
+        }.freeze
+
+        def initialize(tokens)
+          @tokens = tokens
+          @position = 0
+        end
+
+        def finished?
+          @position >= @tokens.length
+        end
+
+        def parse
+          parse_expression
+        end
+
+        private
+
+        def parse_expression
+          value, unit = parse_term
+          while (token = peek) && ['+', '-'].include?(token)
+            @position += 1
+            right, right_unit = parse_term
+            value, unit = add_values(value, unit, right, right_unit, token)
+          end
+          [value, unit]
+        end
+
+        def parse_term
+          value, unit = parse_factor
+          while (token = peek) && ['*', '/'].include?(token)
+            @position += 1
+            right, right_unit = parse_factor
+            if token == '*'
+              raise ArgumentError if unit && right_unit
+
+              value *= right
+              unit ||= right_unit
+            else
+              raise ArgumentError if right_unit || right.zero?
+
+              value /= right
+            end
+          end
+          [value, unit]
+        end
+
+        def parse_factor
+          token = next_token
+          if token == '-'
+            value, unit = parse_factor
+            return [-value, unit]
+          end
+          if token == '('
+            value, unit = parse_expression
+            raise ArgumentError unless next_token == ')'
+
+            return [value, unit]
+          end
+          parse_number(token)
+        end
+
+        def parse_number(token)
+          match = token.to_s.match(/\A(\d*\.?\d+)(mm|cm|in|pt|pc|px)?\z/)
+          raise ArgumentError unless match
+
+          number = match[1].to_f
+          unit = match[2]
+          return [number, nil] if unit.nil?
+
+          [number * UNIT_FACTORS.fetch(unit), 'pt']
+        end
+
+        def add_values(left, left_unit, right, right_unit, operator)
+          if left_unit != right_unit
+            raise ArgumentError
+          end
+
+          result = operator == '+' ? left + right : left - right
+          [result, left_unit]
+        end
+
+        def peek
+          @tokens[@position]
+        end
+
+        def next_token
+          token = @tokens[@position]
+          @position += 1
+          token
         end
       end
     end

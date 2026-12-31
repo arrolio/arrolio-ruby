@@ -440,10 +440,11 @@ module Arrolio
         end)
       end
 
-      def format_text(template_text, current, _total)
+      def format_text(template_text, current, total)
         return nil if template_text.nil?
 
-        template_text.to_s.gsub('%d', current.to_s)
+        text = template_text.to_s.gsub('%d', current.to_s)
+        total.nil? ? text : text.gsub('%p', total.to_s)
       end
     end
 
