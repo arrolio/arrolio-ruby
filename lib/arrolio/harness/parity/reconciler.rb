@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require 'set'
 
 module Arrolio
   module Harness
@@ -15,7 +14,7 @@ module Arrolio
         def unresolved? = status == :unresolved
         def reference_valid? = status != :stale_reference
 
-        def effective_score(target)
+        def effective_score(_target)
           stale_reference? ? nil : (effective_similarity || raw_similarity || 0.0).to_f
         end
       end
@@ -100,19 +99,18 @@ module Arrolio
           )
         end
 
-        # rubocop:disable-next Metrics/CyclomaticComplexity, Metrics/MethodLength
         def evaluate_rule(name, options, page, source_text, source_tokens)
-          case name
-          when 'token_reorder'
-            token_reorder(page, options)
-          when 'source_coverage'
-            source_coverage(page, options, source_tokens)
-          when 'stale_reference'
-            stale_reference(page, options, source_text)
-          else
-            { passed: false, rule: name,
-              evidence: { error: "unknown parity rule #{name.inspect}" } }
-          end
+  case name
+  when 'token_reorder'
+    token_reorder(page, options)
+  when 'source_coverage'
+    source_coverage(page, options, source_tokens)
+  when 'stale_reference'
+    stale_reference(page, options, source_text)
+  else
+    { passed: false, rule: name,
+      evidence: { error: "unknown parity rule #{name.inspect}" } }
+  end
         end
 
         def token_reorder(page, options)
@@ -157,8 +155,10 @@ module Arrolio
         end
 
         def stale_reference(page, options, source_text)
-          return { passed: false, rule: 'stale_reference',
-                   evidence: { error: 'no source text supplied' } } if source_text.nil?
+          if source_text.nil?
+            return { passed: false, rule: 'stale_reference',
+                     evidence: { error: 'no source text supplied' } }
+          end
 
           marker = Regexp.new(options['entry_marker'] || '\\[(\\d+)\\]')
           source_entries = source_text.scan(/<bibitem\b/i).length
@@ -169,8 +169,7 @@ module Arrolio
           ours_tokens = TextDiff.tokens(page.ours_text)
           ref_tokens = TextDiff.tokens(page.theirs_text) - placeholder
           missing = ref_tokens.uniq.reject { |token| ours_tokens.include?(token) }
-          passed = source_entries >= minimum &&
-                   ours_entries.length >= source_entries &&
+          passed = source_entries.between?(minimum, ours_entries.length) &&
                    ref_entries.length < source_entries &&
                    missing.empty?
           { passed: passed, rule: 'stale_reference',

@@ -112,7 +112,7 @@ module Arrolio
         text = deterministic_paragraph(index)
         flowables << Arrolio::Flowables::TextFlowable.new(
           [Arrolio::InlineRun.new(text, style: body)], style: body,
-          anchor_id: "p-#{index + 1}"
+                                                       anchor_id: "p-#{index + 1}"
         )
         flowables << list_flowable(spec, index) if (index % 5).zero?
         flowables << table_flowable(spec, index) if (index % 10).zero?
@@ -134,10 +134,10 @@ module Arrolio
 
       def table_flowable(spec, index)
         style = spec.resolve_style(:table)
-        header = table_cell("Column A", style)
-        header2 = table_cell("Column B", style)
+        header = table_cell('Column A', style)
+        header2 = table_cell('Column B', style)
         data = table_cell("Value #{index + 1}", style)
-        data2 = table_cell("Deterministic", style)
+        data2 = table_cell('Deterministic', style)
         table = Arrolio::Content::Table.new(
           header: [Arrolio::Content::Table::Row.new([header, header2])],
           body: [Arrolio::Content::Table::Row.new([data, data2])],
@@ -146,7 +146,7 @@ module Arrolio
         Arrolio::Flowables::TableFlowable.new(table, style: style)
       end
 
-      def table_cell(text, style)
+      def table_cell(text, _style)
         Arrolio::Content::Table::Cell.new(
           [Arrolio::Content::Paragraph.new(
             [Arrolio::Content::InlineRun.new(text, style_id: :body)],
@@ -166,11 +166,12 @@ module Arrolio
         io = StringIO.new
         Arrolio::Renderer::Pdf.new.render(
           pages, io: io, layout_spec: spec,
-          metadata: { title: '100-page deterministic benchmark', lang: 'en' }
+                 metadata: { title: '100-page deterministic benchmark', lang: 'en' }
         )
         io.string.b
       end
 
+      # rubocop:disable-next Naming/PredicateMethod
       def verify_determinism(first_bytes, spec)
         return true unless @verify_determinism
 

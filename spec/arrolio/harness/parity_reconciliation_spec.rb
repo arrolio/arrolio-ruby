@@ -3,7 +3,6 @@
 require 'spec_helper'
 require 'tmpdir'
 
-# rubocop:disable Layout/LineLength, Metrics/MethodLength, Metrics/AbcSize, RSpec/ExampleLength, RSpec/MultipleExpectations
 RSpec.describe Arrolio::Harness::Parity do
   def page(number, ours, theirs, similarity)
     Arrolio::Harness::PdfDiff::PageResult.new(
@@ -117,7 +116,7 @@ RSpec.describe Arrolio::Harness::Parity do
       expect(report.reference_valid_similarity).to be < 1.0
     end
 
-    it 'marks the truncated p28 reference slice stale and excludes it from reference-valid pages' do
+    it 'marks the truncated p28 reference slice stale and excludes it from reference-valid pages' do # rubocop:disable RSpec/ExampleLength, RSpec/MultipleExpectations
       bibitems = (1..12).map { |n| "<bibitem id=\"b#{n}\">Entry #{n}</bibitem>" }.join
       source = "<references>#{bibitems}</references>"
       ours = (1..12).map { |n| "[#{n}] Entry #{n}" }.join(' ')

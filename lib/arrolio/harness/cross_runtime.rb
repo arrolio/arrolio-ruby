@@ -28,7 +28,7 @@ module Arrolio
       def corpus(root: ROOT, manifest: nil)
         Corpus.new(root: root,
                    manifest: manifest || File.join(root, 'spec', 'fixtures',
-                                                  'cross_runtime', 'corpus.yml'))
+                                                   'cross_runtime', 'corpus.yml'))
       end
 
       def renderer(root: ROOT)

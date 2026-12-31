@@ -117,7 +117,7 @@ module Arrolio
           io = StringIO.new
           Arrolio::Renderer::Pdf.new.render(
             pages, io: io, layout_spec: layout, context: engine.context,
-            metadata: info
+                   metadata: info
           )
           Artifacts.new(
             name: case_record.name,
