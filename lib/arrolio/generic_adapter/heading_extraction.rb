@@ -42,14 +42,17 @@ module Arrolio
         autonum_delim_class = selector('autonum_delim_class') || 'fmt-autonum-delim'
         caption_label_class = selector('caption_label_class') || 'fmt-caption-label'
 
-        walk_heading_text(heading_elem) do |text, parent|
+        walk_heading_text(heading_elem) do |text, parent, in_xref|
           parts << text
           element_attr = parent&.attribute('element')&.value
           parent_class = parent&.attribute('class')&.value
-          if element_attr == 'autonum' ||
-             parent_class == autonum_class ||
-             parent_class == autonum_delim_class ||
-             parent_class == caption_label_class
+          if in_xref
+            title_parts << text
+            non_number_parts << text
+          elsif element_attr == 'autonum' ||
+                parent_class == autonum_class ||
+                parent_class == autonum_delim_class ||
+                parent_class == caption_label_class
             number_parts << text
           elsif element_attr == 'title'
             title_parts << text
@@ -83,17 +86,19 @@ module Arrolio
         normalized.empty? ? nil : normalized
       end
 
-      def walk_heading_text(element, &)
+      def walk_heading_text(element, in_xref: false, &)
         element.children.each do |child|
-          next if child.is_a?(REXML::Element) &&
-                  (XREF_ELEMENTS.include?(child.name) ||
-                   child.attribute('element')&.value == 'xref')
+          next if child.is_a?(REXML::Element) && XREF_ELEMENTS.include?(child.name)
 
+          xref_subtree = in_xref ||
+                         (child.is_a?(REXML::Element) &&
+                          (child.name == 'fmt-xref' ||
+                           child.attribute('element')&.value == 'xref'))
           case child
           when REXML::Text
-            yield(child.value, child.parent)
+            yield(child.value, child.parent, in_xref)
           when REXML::Element
-            walk_heading_text(child, &)
+            walk_heading_text(child, in_xref: xref_subtree, &)
           end
         end
       end

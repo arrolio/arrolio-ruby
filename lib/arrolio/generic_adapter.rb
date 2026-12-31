@@ -71,7 +71,9 @@ module Arrolio
       'fallback_title' => 'title',
       'span' => 'span',
       'tab_inline' => 'tab',
-      'break_inline' => 'br'
+      'break_inline' => 'br',
+      'link_inline' => 'link',
+      'link_target_attribute' => 'target'
     }.freeze
 
     # Maps content_type (declared in rules.element_mapping) to a
@@ -90,7 +92,10 @@ module Arrolio
       'preformatted' => :convert_preformatted
     }.freeze
 
-    XREF_ELEMENTS = ['fmt-xref-label', 'fmt-xref', 'xref'].freeze
+    # Heading text skips the empty source xref twin and its label;
+    # the formatted xref display (fmt-xref inside the semx twin) is
+    # part of the heading title ("... (see 3.5.12)").
+    XREF_ELEMENTS = ['fmt-xref-label', 'xref'].freeze
 
 
     attr_reader :rules, :layout_spec, :selectors
@@ -584,11 +589,14 @@ module Arrolio
       nodes = [parent]
       path.to_s.split('/').each do |segment|
         name = segment[/\A[^\[]+/]
-        predicate = segment.match(/\[@([^=]+)=['"]([^'"]+)['"]\]/)
+        predicates = segment.scan(/\[@([^=]+)=['"]([^'"]+)['"]\]/)
         nodes = nodes.flat_map do |node|
           node.elements.to_a.select do |element|
             next false unless element.name == name
-            predicate.nil? || element.attribute(predicate[1])&.value == predicate[2]
+
+            predicates.all? do |attribute, expected|
+              element.attribute(attribute)&.value == expected
+            end
           end
         end
       end

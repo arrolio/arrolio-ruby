@@ -44,6 +44,22 @@ RSpec.describe Arrolio::Flowables::PositionedBlock do
       boxes, = block.emit(0, 700, 451, nil)
       expect(boxes.length).to be >= 2
     end
+
+    it 'anchors children to the page top and left edges of the template' do
+      layout_spec = Arrolio::LayoutSpec::Loader.load(
+        File.expand_path('../../fixtures/flavors/sample/layout_spec.yml', __dir__)
+      )
+      context = Arrolio::FlowContext.new(layout_spec: layout_spec)
+      page_height = layout_spec.page_template_for(1).height
+      block = described_class.new(
+        children: [child_text], top: 100, left: 50,
+        width: 200, height: 50, style: style
+      )
+      boxes, consumed = block.emit(0, 700, 451, context)
+      expect(consumed).to eq(0.0)
+      expect(boxes.first.x).to eq(50.0)
+      expect(boxes.first.y + boxes.first.height).to be_within(0.01).of(page_height - 100)
+    end
   end
 
   describe 'accessors' do

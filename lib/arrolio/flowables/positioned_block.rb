@@ -9,10 +9,10 @@ module Arrolio
     # The engine treats PositionedBlock as zero-height in the flow
     # (consumed = 0), so the next flowable continues at the same
     # y-coordinate. The block's children are placed at page-relative
-    # coordinates computed from +top+ and +left+.
-    #
-    # Used by cover layouts to place the title border-box, the
-    # organisation footer block, and similar non-flow regions.
+    # coordinates computed from +top+ and +left+: +top+ is measured
+    # downward from the top edge of the current page's template and
+    # +left+ from the left edge of the page (both in points, PDF
+    # user-space convention).
     class PositionedBlock < Flowable
       attr_reader :children, :top, :left, :width, :height_value
 
@@ -20,8 +20,7 @@ module Arrolio
       # +top:+ Distance from the page's top edge (points).
       # +left:+ Distance from the page's left edge (points).
       # +width:+ Width of the block (points).
-      # +height:+ Height of the block (points); content overflowing
-      #   is clipped at render time.
+      # +height:+ Height of the block (points).
       def initialize(children:, top:, left:, width:, height:,
                      style: Style::Definition.new)
         super(style: style)
@@ -36,19 +35,23 @@ module Arrolio
         0.0
       end
 
-      def emit(x, y, _region_width, context = nil)
-        page_top = y + (y).abs # approximate page-top from current y
-        block_y = page_top - @top - @height_value
-        block_x = x + @left
+      def emit(_x, _y, _region_width, context = nil)
+        cursor = page_height(context) - @top
         boxes = []
-        cursor = block_y + @height_value
         @children.each do |child|
-          child_boxes, consumed = child.emit(block_x, cursor, @width, context)
+          child_boxes, consumed = child.emit(@left, cursor, @width, context)
           boxes.concat(child_boxes)
           cursor -= consumed
         end
         # The block consumes zero flow height — siblings continue at y.
         [boxes, 0.0]
+      end
+
+      private
+
+      def page_height(context)
+        template = context&.layout_spec&.page_template_for(context.page_number)
+        template ? template.height : LayoutSpec::PageTemplate::A4[1]
       end
     end
   end

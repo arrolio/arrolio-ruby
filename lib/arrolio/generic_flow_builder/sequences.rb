@@ -66,16 +66,72 @@ module Arrolio
         Array(@rules['cover_content']).each do |entry|
           next unless condition_matches?(entry['when'], document)
 
-          case entry['type'].to_s
-          when 'spacer'
-            out << Flowables::Spacer.new(entry.fetch('size').to_f)
-          when 'text'
-            style = resolve(entry.fetch('style'))
-            style = style.with(align: :center) if entry.fetch('align', 'center').to_sym == :center
-            text = interpolate(entry.fetch('source'), document)
-            out << Flowables::TextFlowable.new([InlineRun.new(text, style: style)], style: style)
-          end
+          flowable = cover_entry(entry, document)
+          out << flowable if flowable
         end
+      end
+
+      def cover_entry(entry, document)
+        case entry['type'].to_s
+        when 'spacer'
+          Flowables::Spacer.new(entry.fetch('size').to_f)
+        when 'text'
+          cover_text_entry(entry, document)
+        when 'rotated_text'
+          cover_rotated_entry(entry, document)
+        when 'rule'
+          cover_rule_entry(entry)
+        end
+      end
+
+      def cover_text_entry(entry, document)
+        style = resolve(entry.fetch('style'))
+        align = entry['align']
+        style = style.with(align: align.to_sym) unless align.nil?
+        text = interpolate(entry.fetch('source'), document)
+        flowable = Flowables::TextFlowable.new([InlineRun.new(text, style: style)], style: style)
+        position_cover_entry(flowable, entry)
+      end
+
+      def cover_rotated_entry(entry, document)
+        style = resolve(entry.fetch('style'))
+        text = interpolate(entry.fetch('source'), document)
+        flowable = Flowables::RotatedText.new(text, style: style,
+                                                    angle: entry.fetch('angle', 90).to_f)
+        position_cover_entry(flowable, entry)
+      end
+
+      def cover_rule_entry(entry)
+        Flowables::Rule.new(
+          top: cover_length(entry.fetch('top')),
+          left: cover_length(entry.fetch('left', 0)),
+          width: cover_length(entry.fetch('width')),
+          stroke_width: entry.fetch('stroke_width', 0.5).to_f,
+          stroke_color: entry.fetch('stroke_color', 'black')
+        )
+      end
+
+      # An entry with absolute coordinates (+top+/+left+) is wrapped
+      # in a PositionedBlock placed relative to the page edges; the
+      # coordinate values are fixed, independent of the flow cursor.
+      def position_cover_entry(flowable, entry)
+        return flowable unless entry.key?('top') || entry.key?('left')
+
+        Flowables::PositionedBlock.new(
+          children: [flowable],
+          top: cover_length(entry.fetch('top', 0)),
+          left: cover_length(entry.fetch('left', 0)),
+          width: cover_length(entry.fetch('width', default_cover_width)),
+          height: cover_length(entry.fetch('height', 0))
+        )
+      end
+
+      def default_cover_width
+        @layout_spec.page_template_for(1).body_region.width
+      end
+
+      def cover_length(value)
+        LayoutSpec::Loader.parse_length(value)
       end
 
       def append_endnotes(document, flowables)

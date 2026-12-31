@@ -138,7 +138,20 @@ blocks:
   entries. Roles are arbitrary symbols (no hardcoded meaning in core
   beyond `:cover` skipping the header/footer in the renderer).
 - `cover_content` (when `build_content: cover_content`): array of
-  `{ type: spacer|text, source, style, when? }` entries.
+  cover entries:
+  - `{ type: spacer, size }`
+  - `{ type: text, source, style, align?, when? }` — `align`
+    overrides the style's alignment (`left`/`center`/`right`).
+  - `{ type: rotated_text, source, style, angle? }` — vertical text
+    drawn at `angle` degrees clockwise from horizontal.
+  - `{ type: rule, top, left, width, stroke_width?, stroke_color? }`
+    — a horizontal rule.
+  - Any entry that carries `top` and/or `left` is placed absolutely
+    at that page-relative position (measured from the top-left page
+    edge; lengths accept numbers or `mm`/`cm`/`in`/`pt`/`px`
+    strings), with optional `width`/`height`; entries without
+    `top`/`left` flow normally. `when: <field>_present` renders the
+    entry only when the metadata (or cover) field is non-empty.
 - `section`: heading/body style resolution and page-break rules.
 - `content_to_flowable`: maps Content class names to flowable types.
 - `toc` (optional): `{ styles: { entry, sub }, top_offset }`.

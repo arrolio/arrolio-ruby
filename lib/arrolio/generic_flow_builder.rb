@@ -241,12 +241,12 @@ module Arrolio
     def condition_matches?(condition, document)
       return true if condition.nil?
 
-      case condition.to_s
-      when 'title_part_present' then !document.cover&.dig(:title_part).to_s.empty?
-      when 'title_intro_present' then !document.cover&.dig(:title_intro).to_s.empty?
-      when 'title_complementary_present' then !document.cover&.dig(:title_complementary).to_s.empty?
-      else false
-      end
+      key = condition.to_s
+      return false unless key.end_with?('_present')
+
+      field = key.delete_suffix('_present').to_sym
+      value = document.metadata[field] || document.cover&.dig(field)
+      !value.to_s.empty?
     end
 
     def interpolate(template, document)

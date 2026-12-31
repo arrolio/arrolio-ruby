@@ -226,55 +226,118 @@ page_sequences:
 - role: bibliography
   header: "{{docidentifier}}: {{edition_label}}"
   footer: "%d"
+# Cover layout transcribed from the golden XSL-FO cover-page sequence
+# (cover-page simple-page-master: left margin 75mm, body width 119mm;
+# title border box top 65mm height 80mm; logo/org block top 214mm;
+# rotated left label reference-orientation 90). Positions are absolute
+# page coordinates: +top+ from the page top edge, +left+ from the page
+# left edge; text sizes and alignments come from the cover_* styles.
 cover_content:
-- type: spacer
-  size: 30
+- type: rule
+  top: 92mm
+  left: 75mm
+  width: 119mm
+  stroke_width: 1
+  stroke_color: black
+- type: rule
+  top: 172mm
+  left: 75mm
+  width: 119mm
+  stroke_width: 1
+  stroke_color: black
 - type: text
   source: "{{docidentifier}}"
   style: cover_docidentifier
-- type: spacer
-  size: 20
-- type: text
-  source: RECOMMENDATION
-  style: cover_title_other
+  top: 72.32
+  left: 75mm
+  width: 119.3mm
+  align: right
 - type: text
   source: INTERNATIONAL
-  style: cover_title_other
-- type: spacer
-  size: 10
+  style: cover_heading
+  top: 73.15
+  left: 75mm
+  width: 119mm
+  align: left
+- type: text
+  source: RECOMMENDATION
+  style: cover_heading
+  top: 103.15
+  left: 75mm
+  width: 119mm
+  align: left
 - type: text
   source: "Edition (E)"
-  style: cover_title_other
-- type: spacer
-  size: 20
-- type: text
-  source: "{{title_intro}}"
-  style: cover_title_other
-  when: title_intro_present
+  style: cover_edition
+  top: 111.45
+  left: 75mm
+  width: 119.3mm
+  align: right
 - type: text
   source: "{{title_main}}"
   style: cover_title
+  top: 292.61
+  left: 75mm
+  width: 119mm
+  align: left
 - type: text
   source: "{{title_part_prefix}}: {{title_part}}"
   style: cover_title_part
   when: title_part_present
+  top: 325.99
+  left: 75mm
+  width: 119mm
+  align: left
 - type: text
-  source: "{{title_complementary}}"
+  source: "{{title_main_fr}}"
   style: cover_title_other
-  when: title_complementary_present
-- type: spacer
-  size: 30
+  when: title_main_fr_present
+  top: 417.51
+  left: 75mm
+  width: 119mm
+  align: left
 - type: text
-  source: Organisation Internationale de Métrologie Légale
+  source: "{{title_part_fr}}"
+  style: cover_title_other
+  when: title_part_fr_present
+  top: 439.22
+  left: 75mm
+  width: 119mm
+  align: left
+- type: text
+  source: ORGANISATION INTERNATIONALE
   style: cover_org
+  top: 681.82
+  left: 75mm
+  width: 119mm
+  align: right
 - type: text
-  source: International Organization of Legal Metrology
+  source: DE MÉTROLOGIE LÉGALE
   style: cover_org
-- type: spacer
-  size: 20
+  top: 702.07
+  left: 75mm
+  width: 119mm
+  align: right
 - type: text
-  source: "{{docidentifier}} {{edition_label}}"
-  style: cover_label
+  source: INTERNATIONAL ORGANIZATION
+  style: cover_org
+  top: 735.86
+  left: 75mm
+  width: 119mm
+  align: right
+- type: text
+  source: OF LEGAL METROLOGY
+  style: cover_org
+  top: 756.11
+  left: 75mm
+  width: 119mm
+  align: right
+- type: rotated_text
+  source: "{{docidentifier}} Edition {{edition_label}}"
+  style: cover_rotated
+  angle: 90
+  top: 762.03
+  left: 44
 # Heading number padding-right from the XSL-FO heading blocks:
 # H1/H3/H4 4mm, H2 3mm between the number and the title.
 heading:
@@ -443,6 +506,11 @@ preface:
 # list-block margin-top 6pt, marker +43.7pt from the note column
 # (x=143 from the page), items carrying the in-term p margin-bottom 4pt.
 note:
+  # XSL-FO note list-block: provisional-distance-between-starts 14.5mm
+  # (41.1pt) puts the note body at x=113.4 while the italic label sits
+  # at the body margin; label block padding-right 8mm.
+  marker_width: 41.1
+  body_indent: 0.0
   list:
     marker_indent: 43.7
     marker_width: 20.0
