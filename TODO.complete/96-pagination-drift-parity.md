@@ -811,6 +811,51 @@ Tests: new `spec/arrolio/text_layout/forced_break_justification_spec.rb`,
 ~e2e`: 861 examples, 0 failures; `bundle exec rubocop`: 318 files, no
 offenses.
 
+## Shipped (2026-12-31, #185): FO table cell padding and heading Unicode spaces — 88.73%
+
+Two root-cause fixes from the golden FO.
+
+1. **Horizontal vs vertical table cell padding.** XSL-FO table cells
+   have `fo:padding-left/right 1mm` (2.835pt), `fo:padding-top 0.5mm`
+   (1.417pt) and no padding-bottom, but `TableFlowable` applied one
+   symmetric `cell_padding` on all four sides. Each row therefore
+   reserved 2 × 2.835pt vertically instead of 1.417pt, growing every
+   table by ~1.4pt per row and pushing rows across page boundaries.
+   `TableFlowable` gains `cell_padding_top`/`cell_padding_bottom`
+   (defaulting to `cell_padding`), `vertical_inset` replaces the
+   symmetric vertical reserve in row-height, multi-row deficit/slack
+   and cell text-position calculations, and `GenericFlowBuilder::Tables`
+   passes both from the flavor config. The OIML flavor sets
+   `cell_padding: 2.835`, `cell_padding_top: 1.417`,
+   `cell_padding_bottom: 0.0`. Alone: 86.03% → **87.92%** (p24
+   65.2→95.1, p26 80.5→88.5, p27 84.2→99.0; no page dropped).
+2. **Heading title whitespace normalization.** Heading titles containing
+   Unicode space variants (the `<fmt-title>` for 5.6.3.1 has thin space
+   U+2009 around the em dash: `Humidity error\u2009—\u2009CH or
+   unmarked load cells`) were laid out with a space codepoint that has
+   no reliable glyph metrics. `HeadingExtraction#normalize_heading_title`
+   now runs `normalize_text` and collapses runs of whitespace to single
+   ASCII spaces, for both the extracted title and the fallback title.
+   Alone: 87.92% → **88.73%** (p22 72.8→95.5; no page dropped).
+
+Result: 86.03% → **88.73%**, 28/28 pages. Per page: p1 59.8, p2 100,
+p3 100, p4 68.6, p5 93.0, p6 84.7, p7 100, p8 100, p9 100, p10 94.2,
+p11 81.7, p12 65.4, p13 90.1, p14 100, p15 100, p16 100, p17 93.6,
+p18 93.8, p19 84.7, p20 67.6, p21 82.8, p22 95.5, p23 97.2, p24 95.1,
+p25 99.1, p26 88.5, p27 99.0, p28 50.0. Remaining deficits are the
+out-of-scope math boxes (JEuclid alt text and formula line heights —
+the stacked-math slot heuristic is kept as the approximation), the p1
+cover design/typeface, the reference's p6 reversed figure-text
+extraction, the p4 bullet paragraph grouping and absent fixture email
+text, and the truncated p28 reference bibliography.
+
+Tests: `spec/arrolio/table_row_min_height_spec.rb` gains a cell-padding
+group (vertical reserve is `cell_padding_top + cell_padding_bottom`,
+not `2 × cell_padding`); new
+`spec/arrolio/heading_title_normalization_spec.rb`. `bundle exec rspec
+--tag ~e2e`: 863 examples, 0 failures; `bundle exec rubocop`: 319
+files, no offenses.
+
 ## Measurement
 
-`bundle exec rake parity:check` — 86.03% (2026-12-31, 28/28 pages).
+`bundle exec rake parity:check` — 88.73% (2026-12-31, 28/28 pages).

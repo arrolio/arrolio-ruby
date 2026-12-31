@@ -50,6 +50,8 @@ module Arrolio
         {
           min_row_height: config.fetch('min_row_height', 0.0).to_f,
           cell_padding: config.fetch('cell_padding', 2.0).to_f,
+          cell_padding_top: config['cell_padding_top']&.to_f,
+          cell_padding_bottom: config['cell_padding_bottom']&.to_f,
           footnote_font_size: config['footnote_font_size']&.to_f
         }
       end
