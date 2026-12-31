@@ -22,15 +22,13 @@ module Arrolio
 
         ALIGNMENTS = {
           'start' => :left, 'left' => :left, 'center' => :center,
-          'right' => :right, 'end' => :right, 'justify' => :justify
-        }.freeze
+          'right' => :right, 'end' => :right, 'justify' => :justify }.freeze
 
         WRITING_MODES = {
           'lr-tb' => 'lr_tb', 'rl-tb' => 'rl_tb',
           'tb-rl' => 'tb_rl', 'tb-lr' => 'tb_lr',
           'lr_tb' => 'lr_tb', 'rl_tb' => 'rl_tb',
-          'tb_rl' => 'tb_rl', 'tb_lr' => 'tb_lr'
-        }.freeze
+          'tb_rl' => 'tb_rl', 'tb_lr' => 'tb_lr' }.freeze
 
         FONT_WEIGHTS = ['normal', 'bold', 'bolder', 'lighter', '100', '200', '300', '400', '500', '600', '700', '800',
                         '900'].freeze

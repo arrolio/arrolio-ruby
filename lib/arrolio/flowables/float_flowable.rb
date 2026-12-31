@@ -41,7 +41,7 @@ module Arrolio
       private
 
       def actual_width(width)
-        @float_width && @float_width.positive? ? [@float_width, width].min : width
+        @float_width&.positive? ? [@float_width, width].min : width
       end
     end
   end
