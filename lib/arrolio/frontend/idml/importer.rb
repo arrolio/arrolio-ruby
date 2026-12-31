@@ -692,7 +692,7 @@ module Arrolio
                             footnote_refs: footnote_refs)
         end
 
-        # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength
+        # rubocop:disable-next Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength
         def parse_character_range(element, runs, blocks, path, href: nil)
           style_name = resolve_style_ref(element.attributes['AppliedCharacterStyle'],
                                          :character, path)
@@ -762,7 +762,6 @@ module Arrolio
           flush.call
           footnote_refs
         end
-        # rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength
 
         def parse_inline_source(element, runs, blocks, path, href)
           style_name = resolve_style_ref(element.attributes['AppliedCharacterStyle'],

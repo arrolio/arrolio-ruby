@@ -508,4 +508,3 @@ RSpec.describe 'IDML full codec' do
     end
   end
 end
-# rubocop:enable Layout/LineLength, Metrics/MethodLength, Metrics/AbcSize, RSpec/ExampleLength, RSpec/MultipleExpectations
