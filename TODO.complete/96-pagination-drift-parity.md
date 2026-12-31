@@ -3,7 +3,7 @@ priority: P1
 impact: high
 depends_on: [89, 92]
 layer: layout
-status: in progress
+status: done
 est: 3d
 ---
 
@@ -950,3 +950,7 @@ case in `spec/arrolio/flowables/note_flowable_emission_spec.rb`.
 ## Measurement
 
 `bundle exec rake parity:check` — 91.91% (2026-12-31, 28/28 pages).
+
+## Closure (2026-12-31)
+
+Acceptance met: every landed step raised the Ruby parity number and the ledger records the before/after per change; parity went 68.92% → 91.91% (28/28 pages) through 0.1.36. The remaining deficits are the out-of-scope math alt-text/line-box artifacts (JEuclid; math rendering is logifos's job), the reference's p6 reversed figure-text extraction artifact, and the truncated p28 reference bibliography (our 12 bibliography entries are correct). Proposal items 3 (heading-gap coupled landing) and 4 (C2 margin unification) were measured as negative and reverted; those results are recorded above. Closing the tracking issue.
