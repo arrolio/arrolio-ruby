@@ -130,7 +130,7 @@ module Arrolio
       def manifest_id_errors(payload)
         return [] unless payload['manifest_id']
 
-        unsigned = payload.reject { |key, _| key == 'manifest_id' }
+        unsigned = payload.except('manifest_id')
         expected = Hasher.sha256(Hasher.canonical_json(unsigned))
         expected == payload['manifest_id'] ? [] : ['manifest_id does not match payload']
       end

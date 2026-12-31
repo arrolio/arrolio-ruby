@@ -34,7 +34,7 @@ module Arrolio
         if alg == 'EdDSA'
           key.sign(nil, payload)
         else
-          key.sign(OpenSSL::Digest::SHA256.new, payload)
+          key.sign(OpenSSL::Digest.new('SHA256'), payload)
         end
       end
 
@@ -51,7 +51,7 @@ module Arrolio
         if alg == 'EdDSA'
           public_key.verify(nil, raw, payload)
         else
-          public_key.verify(OpenSSL::Digest::SHA256.new, raw, payload)
+          public_key.verify(OpenSSL::Digest.new('SHA256'), raw, payload)
         end
       rescue OpenSSL::OpenSSLError, ArgumentError
         false
