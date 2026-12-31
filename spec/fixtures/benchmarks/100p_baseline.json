@@ -1,12 +1,12 @@
 {
   "tool": "arrolio-benchmark-100",
   "page_count": 100,
-  "bytes": 160669,
-  "sha256": "cb7a451ba7cb3bf5ae4c2eff4c149a15c31b4f37e94ae2700cc88fac0bdc85c5",
-  "layout_seconds": 0.3129,
-  "render_seconds": 0.465,
-  "total_seconds": 0.7969,
-  "peak_rss_kb": 92616,
+  "bytes": 171999,
+  "sha256": "53802358672cbcea87f055c6564f78ae65c7385ac3c3be24e2d77f46d1ca1a25",
+  "layout_seconds": 0.1773,
+  "render_seconds": 0.3347,
+  "total_seconds": 0.5482,
+  "peak_rss_kb": 101492,
   "deterministic": true,
   "budgets": {
     "total_seconds": 120.0,
