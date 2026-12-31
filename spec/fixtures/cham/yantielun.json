@@ -1,0 +1,241 @@
+{
+  "schema": "arrolio.content",
+  "schema_version": "0.1.0",
+  "meta": {
+    "id": "cham-yantielun",
+    "title": "鹽鐵論·本議",
+    "lang": "zh-Hant",
+    "direction": "ltr",
+    "genre": "prose"
+  },
+  "hierarchy": {
+    "levels": [
+      {
+        "name": "部",
+        "toc": true
+      },
+      {
+        "name": "卷",
+        "toc": true
+      },
+      {
+        "name": "篇",
+        "toc": true
+      },
+      {
+        "name": "章"
+      },
+      {
+        "name": "節"
+      },
+      {
+        "name": "段"
+      },
+      {
+        "name": "句"
+      }
+    ]
+  },
+  "body": [
+    {
+      "type": "section",
+      "id": "sec-benji",
+      "level": 1,
+      "level_name": "篇",
+      "index": 1,
+      "title": [
+        {
+          "type": "text",
+          "text": "本議"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "text_block",
+          "id": "yt-tb-1",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "{3}大夫曰{/3}：匈奴背叛不臣，數為邊寇。"
+            }
+          ]
+        },
+        {
+          "type": "text_block",
+          "id": "yt-tb-2",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "文學曰：竊聞治人之道，防淫佚之原。"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "id": "yt-list",
+          "ordered": false,
+          "items": [
+            {
+              "id": "yt-item-1",
+              "inlines": [
+                {
+                  "type": "text",
+                  "text": "罷鹽鐵、酒榷、均輸"
+                }
+              ]
+            },
+            {
+              "id": "yt-item-2",
+              "inlines": [
+                {
+                  "type": "text",
+                  "text": "進本退末"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "annotations": [
+    {
+      "id": "yt-marker",
+      "target": {
+        "type": "marker",
+        "marker_id": 3
+      },
+      "kind": "speaker",
+      "value": "大夫",
+      "layer": "layer-wang"
+    },
+    {
+      "id": "yt-char",
+      "target": {
+        "type": "char_range",
+        "node": "yt-tb-2",
+        "start": 0,
+        "end": 3
+      },
+      "kind": "speaker",
+      "value": "文學",
+      "layer": "layer-zhang"
+    },
+    {
+      "id": "yt-title",
+      "target": {
+        "type": "node_ref",
+        "target": "title"
+      },
+      "kind": "commentary",
+      "headword": "本議",
+      "payload": "本議第一。",
+      "layer": "layer-zhang"
+    },
+    {
+      "id": "yt-full",
+      "target": {
+        "type": "node_ref",
+        "target": "full"
+      },
+      "kind": "commentary",
+      "payload": "鹽鐵之議。",
+      "layer": "layer-wang"
+    },
+    {
+      "id": "yt-verse",
+      "target": {
+        "type": "char_range",
+        "node": "yt-tb-1",
+        "start": 0,
+        "end": 2
+      },
+      "kind": "meaning",
+      "payload": "匈奴之患。",
+      "layer": "layer-zhang"
+    },
+    {
+      "id": "yt-position",
+      "target": {
+        "type": "char_range",
+        "node": "yt-tb-2",
+        "start": 0,
+        "end": 3
+      },
+      "kind": "collation",
+      "value": "文學",
+      "layer": "layer-wang"
+    },
+    {
+      "id": "yt-v",
+      "target": {
+        "type": "text_quote",
+        "quote": "匈奴"
+      },
+      "kind": "speaker",
+      "value": "罷鹽鐵",
+      "layer": "layer-zhang"
+    },
+    {
+      "id": "yt-quote",
+      "target": {
+        "type": "text_quote",
+        "quote": "邊寇"
+      },
+      "kind": "allusion",
+      "value": "邊寇",
+      "layer": "layer-wang"
+    },
+    {
+      "id": "yt-variant",
+      "target": {
+        "type": "text_quote",
+        "quote": "淫佚"
+      },
+      "kind": "variant",
+      "value": "淫佚",
+      "layer": "layer-zhang"
+    },
+    {
+      "id": "yt-see",
+      "target": {
+        "type": "node_ref",
+        "target": "full"
+      },
+      "kind": "see-also",
+      "value": "見《錯幣》",
+      "layer": "layer-wang"
+    }
+  ],
+  "annotation_layers": [
+    {
+      "id": "layer-wang",
+      "title": "王先謙注",
+      "contributor": "contributor-wang",
+      "role": "annotator",
+      "dynasty": "清",
+      "nature": "commentary"
+    },
+    {
+      "id": "layer-zhang",
+      "title": "張敦仁注",
+      "contributor": "contributor-zhang",
+      "role": "annotator",
+      "dynasty": "清",
+      "nature": "annotation"
+    }
+  ],
+  "resources": {
+    "assets": {},
+    "registry": {
+      "contributors": {
+        "contributor-wang": {
+          "name": "王先謙"
+        },
+        "contributor-zhang": {
+          "name": "張敦仁"
+        }
+      }
+    }
+  }
+}

@@ -26,6 +26,8 @@ module Arrolio
         end
       end
 
+      autoload :Json, 'arrolio/frontend/cham/json'
+
       Compiled = Struct.new(:document, :annotations, :diagnostics, keyword_init: true) do
         def initialize(*)
           super
@@ -39,8 +41,8 @@ module Arrolio
         \A(?:
           \{\d+\}
           | @(?:title|full|verse:\d+:\d+(?:-\d+)?|position:\d+:\d+(?:-\d+)?|v:\d+)
-          | \[[^\]]*\]
-          | \d+\[[^\]]*\]
+          | @?\[[^\]]*\]
+          | @?\d+\[[^\]]*\]
         )\z
       /x
       BRACKETS = /\[([^\]]*)\]/
@@ -52,6 +54,14 @@ module Arrolio
       # text and half-open [start, end) character offsets per marker id on
       # that stripped text. Duplicate ids emit ARO-CONTENT-002; unmatched or
       # unclosed markers emit ARO-CONTENT-001.
+      def parse_json(source)
+        Json.parse(source)
+      end
+
+      def compile_json(source, layers: [])
+        Json.compile(source, layers: layers)
+      end
+
       def parse_inline_markers(text)
         stripped = +''
         open_markers = {}
@@ -117,27 +127,23 @@ module Arrolio
       end
 
       def parse_entry(line, line_number, diagnostics)
-        bracket_start = line.index('[')
-        unless bracket_start
+        entry = split_bracket_target(line) || split_plain_entry(line)
+        unless entry
           diagnostics << malformed(line_number, 'missing [value] bracket')
           return nil
         end
-
-        head = line[0...bracket_start].split(/\s+/)
-        if head.length < 2
+        target, kind, tokens, value_part = entry
+        if kind.to_s.empty?
           diagnostics << malformed(line_number, 'expected target and kind')
           return nil
         end
-
-        target = head.shift
-        kind = head.shift
         unless target.match?(TARGET_MARKER)
           diagnostics << malformed(line_number, "unsupported target #{target}")
           return nil
         end
 
-        params = parse_params(head, line_number, line, diagnostics)
-        brackets = line[bracket_start..].scan(BRACKETS).flatten
+        params = parse_params(tokens, line_number, line, diagnostics)
+        brackets = value_part.scan(BRACKETS).flatten
         if brackets.empty? || brackets.length > 2
           diagnostics << malformed(line_number, 'expected one or two [value] brackets')
           return nil
@@ -146,6 +152,30 @@ module Arrolio
         headword = brackets.length == 2 ? brackets[0] : nil
         value = brackets.last
         build_annotation(line_number, target, kind, params, headword, value)
+      end
+
+      # Quote-target form: `@[text]`, `[text]`, `@N[text]` or `N[text]`
+      # followed by kind, params and the value brackets.
+      def split_bracket_target(line)
+        match = line.match(/\A(@?\d*\[[^\]]*\])\s+(\S+)\s*(.*)\z/)
+        return nil unless match
+
+        remainder = match[3]
+        bracket_start = remainder.index('[')
+        return nil unless bracket_start
+
+        tokens = remainder[0...bracket_start].split(/\s+/)
+        [match[1], match[2], tokens, remainder[bracket_start..]]
+      end
+
+      def split_plain_entry(line)
+        bracket_start = line.index('[')
+        return nil unless bracket_start
+
+        head = line[0...bracket_start].split(/\s+/)
+        return nil if head.length < 2
+
+        [head[0], head[1], head.drop(2), line[bracket_start..]]
       end
 
       def parse_params(tokens, line_number, _line, diagnostics)

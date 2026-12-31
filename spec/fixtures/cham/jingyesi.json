@@ -1,0 +1,176 @@
+{
+  "schema": "arrolio.content",
+  "schema_version": "0.1.0",
+  "meta": {
+    "id": "cham-jingyesi",
+    "title": "靜夜思",
+    "lang": "zh-Hant",
+    "direction": "ltr",
+    "genre": "poetry"
+  },
+  "hierarchy": {
+    "levels": [
+      { "name": "部", "toc": true },
+      { "name": "卷", "toc": true },
+      { "name": "篇", "toc": true },
+      { "name": "章" },
+      { "name": "節" },
+      { "name": "段" },
+      { "name": "句" }
+    ]
+  },
+  "body": [
+    {
+      "type": "section",
+      "id": "sec-jingyesi",
+      "level": 1,
+      "level_name": "篇",
+      "index": 0,
+      "label": "靜夜思",
+      "title": [{ "type": "text", "text": "靜夜思" }],
+      "blocks": [
+        {
+          "type": "stanza",
+          "id": "stanza-1",
+          "blocks": [
+            {
+              "type": "verse_line",
+              "id": "v-1",
+              "inlines": [{ "type": "text", "text": "床前明月光" }]
+            },
+            {
+              "type": "verse_line",
+              "id": "v-2",
+              "inlines": [{ "type": "text", "text": "疑是地上霜" }]
+            }
+          ]
+        },
+        {
+          "type": "stanza",
+          "id": "stanza-2",
+          "blocks": [
+            {
+              "type": "verse_line",
+              "id": "v-3",
+              "inlines": [{ "type": "text", "text": "舉頭望明月" }]
+            },
+            {
+              "type": "verse_line",
+              "id": "v-4",
+              "inlines": [{ "type": "text", "text": "低頭思故鄉" }]
+            }
+          ]
+        },
+        {
+          "type": "text_block",
+          "id": "tb-1",
+          "inlines": [
+            { "type": "text", "text": "床前{1}明月{/1}光疑是{2}地上霜{/2}" }
+          ]
+        }
+      ]
+    }
+  ],
+  "annotations": [
+    {
+      "id": "ann-marker",
+      "target": { "type": "marker", "marker_id": 1 },
+      "kind": "pron",
+      "params": { "type": "pinyin", "lang": "cmn" },
+      "value": "míng yuè",
+      "layer": "layer-guo",
+      "order": 1
+    },
+    {
+      "id": "ann-char",
+      "target": {
+        "type": "char_range",
+        "node": "tb-1",
+        "start": 0,
+        "end": 4,
+        "marker_id": 2
+      },
+      "kind": "pinyin",
+      "value": "chuáng qián míng yuè",
+      "layer": "layer-guo",
+      "order": 2
+    },
+    {
+      "id": "ann-title",
+      "target": { "type": "node_ref", "target": "title" },
+      "kind": "commentary",
+      "headword": "靜夜思",
+      "payload": "樂府詩題。",
+      "layer": "layer-wu"
+    },
+    {
+      "id": "ann-full",
+      "target": { "type": "node_ref", "target": "full" },
+      "kind": "commentary",
+      "payload": "全篇望月思鄉。",
+      "layer": "layer-wu"
+    },
+    {
+      "id": "ann-verse",
+      "target": { "type": "verse_range", "line": 1, "char": 0, "end": 2 },
+      "kind": "meaning",
+      "payload": "地上如霜。",
+      "layer": "layer-wu"
+    },
+    {
+      "id": "ann-position",
+      "target": { "type": "verse_range", "line": 2, "char": 2, "end": 5 },
+      "kind": "collation",
+      "value": "明月",
+      "layer": "layer-guo"
+    },
+    {
+      "id": "ann-v",
+      "target": { "type": "verse_range", "line": 3, "whole": true },
+      "kind": "speaker",
+      "value": "低頭",
+      "layer": "layer-wu"
+    },
+    {
+      "id": "ann-quote",
+      "target": { "type": "text_quote", "quote": "明月", "verse_hint": 1 },
+      "kind": "allusion",
+      "value": "望月",
+      "layer": "layer-wu"
+    },
+    {
+      "id": "ann-quote-2",
+      "target": { "type": "text_quote", "quote": "故鄉" },
+      "kind": "meaning",
+      "value": "思鄉",
+      "layer": "layer-wu"
+    }
+  ],
+  "annotation_layers": [
+    {
+      "id": "layer-guo",
+      "title": "郭璞注",
+      "contributor": "contributor-guo",
+      "role": "annotator",
+      "dynasty": "晉",
+      "nature": "commentary"
+    },
+    {
+      "id": "layer-wu",
+      "title": "吳任臣注",
+      "contributor": "contributor-wu",
+      "role": "annotator",
+      "dynasty": "清",
+      "nature": "annotation"
+    }
+  ],
+  "resources": {
+    "assets": {},
+    "registry": {
+      "contributors": {
+        "contributor-guo": { "name": "郭璞" },
+        "contributor-wu": { "name": "吳任臣" }
+      }
+    }
+  }
+}
