@@ -34,7 +34,7 @@ RSpec.describe Arrolio::Frontend::Fo::Compiler do
               Styled <fo:basic-link external-destination="https://example.com">link</fo:basic-link>
               <fo:leader leader-pattern="dots"/>
             </fo:block>
-            <fo:block hyphenate="true">Unsupported property here.</fo:block>
+            <fo:block wrap-option="no-wrap">Unsupported property here.</fo:block>
             <fo:table>
               <fo:table-column column-width="100pt"/>
               <fo:table-column column-width="200pt"/>
@@ -133,7 +133,7 @@ RSpec.describe Arrolio::Frontend::Fo::Compiler do
 
   it 'records typed diagnostics for unsupported properties and elements' do
     expect(result.diagnostics.map(&:code)).to eq(['ARO-FO-002', 'ARO-FO-001'])
-    expect(result.diagnostics.first.message).to include('hyphenate')
+    expect(result.diagnostics.first.message).to include('wrap-option')
     expect(result.diagnostics.first.source['stage']).to eq('frontend-fo')
     expect(result.diagnostics.last.message).to include('fo:bookmark')
     expect(result.diagnostics.first.source['path']).to include('/fo:flow/fo:block')

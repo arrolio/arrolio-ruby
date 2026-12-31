@@ -48,6 +48,9 @@ module Arrolio
           @header_footer = {}
           @pending_footnotes = []
           @footnote_counter = 0
+          @sequence_masters = {}
+          @page_sequence_config = []
+          @markers = {}
           compile_root(root)
           Result.new(
             layout_spec: build_layout_spec,
@@ -92,11 +95,53 @@ module Arrolio
         end
 
         def compile_master(element, path)
-          if local_name(element) == 'simple-page-master'
+          case local_name(element)
+          when 'simple-page-master'
             compile_simple_page_master(element, path)
+          when 'page-sequence-master'
+            compile_page_sequence_master(element, path)
           else
             diagnose_unsupported_element(element, path)
           end
+        end
+
+        def compile_page_sequence_master(element, path)
+          name = element.attributes['master-name'] || "sequence-#{@sequence_masters.length + 1}"
+          masters = {}
+          element.elements.each do |child|
+            case local_name(child)
+            when 'repeatable-page-master-alternatives'
+              compile_alternatives(child, masters)
+            when 'single-page-master-reference'
+              masters[:single] = child.attributes['master-reference'] if child.attributes['master-reference']
+            when 'repeatable-page-master-reference'
+              masters[:repeatable] = child.attributes['master-reference'] if child.attributes['master-reference']
+            end
+          end
+          @sequence_masters[name] = masters
+        end
+
+        def compile_alternatives(element, masters)
+          element.elements.each do |reference|
+            next unless local_name(reference) == 'conditional-page-master-reference'
+
+            master = reference.attributes['master-reference']
+            next unless master
+
+            key = conditional_reference_key(reference)
+            masters[key] = master
+          end
+        end
+
+        def conditional_reference_key(reference)
+          position = reference.attributes['page-position'].to_s
+          odd_even = reference.attributes['odd-or-even'].to_s
+          return :first if position == 'first'
+          return :last if position == 'last'
+          return :odd if odd_even == 'odd'
+          return :even if odd_even == 'even'
+
+          :default
         end
 
         def compile_simple_page_master(element, path)
@@ -174,8 +219,15 @@ module Arrolio
 
         def compile_page_sequence(element, path)
           master = element.attributes['master-reference']
-          @page_master ||= master if master
-          check_properties(element, ['master-reference'], path)
+          sequence_master = @sequence_masters[master]
+          @page_master ||= resolve_sequence_master(master, sequence_master) if master
+          check_properties(element, ['master-reference', 'force-page-count'], path)
+          force_page_count = element.attributes['force-page-count']
+          @page_sequence_config << {
+            'master_reference' => master, 'force_page_count' => force_page_count,
+            'master' => sequence_master
+          }.compact
+          start_index = @flowables.length
           element.elements.each do |child|
             child_path = "#{path}/fo:#{local_name(child)}"
             if vendor_element?(child)
@@ -188,6 +240,29 @@ module Arrolio
               diagnose_unsupported_element(child, child_path)
             end
           end
+          insert_sequence_start(start_index, sequence_master, force_page_count) if
+            sequence_master || force_page_count
+        end
+
+        def resolve_sequence_master(master, sequence_master)
+          return master unless sequence_master
+
+          sequence_master[:first] || sequence_master[:odd] || sequence_master[:single] ||
+            sequence_master[:repeatable] || sequence_master[:default]
+        end
+
+        def insert_sequence_start(index, sequence_master, force_page_count)
+          start_on = case force_page_count.to_s
+                     when 'end-on-even' then :even
+                     when 'end-on-odd' then :odd
+                     end
+          start = Flowables::PageSequenceStart.new(
+            role: :body, header_template: @header_footer['header_template'],
+            footer_template: @header_footer['footer_template'], start_on: start_on
+          )
+          @page_sequence_config.last['start_on'] = start_on.to_s if start_on
+          @page_sequence_config.last['sequence_master'] = true if sequence_master
+          @flowables.insert(index, start)
         end
 
         def compile_flow(element, path)
@@ -218,10 +293,39 @@ module Arrolio
           when 'list-block'
             @flowables << compile_list_block(element, path)
             flush_footnotes
+          when 'float'
+            @flowables << compile_float(element, path)
+            flush_footnotes
           when 'external-graphic', 'instream-foreign-object'
             @flowables << compile_image_element(element, Style::Definition.new, path)
           else
             diagnose_unsupported_element(element, path)
+          end
+        end
+
+        def compile_float(element, path)
+          side = float_side(element.attributes['float'])
+          children = element.elements.filter_map do |child|
+            next unless local_name(child) == 'block' && fo_element?(child)
+
+            compile_block(child, "#{path}/fo:block")
+          end
+          child = if children.length == 1
+                    children.first
+                  else
+                    Flowables::GroupFlowable.new(children)
+                  end
+          Flowables::FloatFlowable.new(
+            child: child, side: side,
+            width: length(element.attributes['width'])
+          )
+        end
+
+        def float_side(raw)
+          case raw.to_s
+          when 'right', 'end', 'after' then :right
+          when 'left', 'start', 'before' then :left
+          else :left
           end
         end
 
@@ -237,11 +341,45 @@ module Arrolio
           if image_block?(element)
             return compile_image_element(image_child(element), style, path)
           end
+          if element.attributes['column-count'].to_s.to_i > 1
+            return compile_multicolumn_block(element, style, path)
+          end
 
           runs = []
           @footnote_counter_stack ||= 0
           collect_inline_runs(element, style, runs, path)
           Flowables::TextFlowable.new(trim_run_edges(runs), style: style)
+        end
+
+        def compile_multicolumn_block(element, style, path)
+          count = element.attributes['column-count'].to_i
+          gap = length(element.attributes['column-gap']) || 12.0
+          rule = parse_fo_column_rule(element.attributes['column-rule'])
+          children = element.elements.filter_map do |child|
+            next unless local_name(child) == 'block' && fo_element?(child)
+
+            compile_block(child, "#{path}/fo:block")
+          end
+          Flowables::MultiColumnBlock.new(children, count: count, gap: gap,
+                                                    rule: rule, style: style)
+        end
+
+        def parse_fo_column_rule(raw)
+          return nil if raw.nil? || raw.empty?
+
+          width = nil
+          color = 'black'
+          style = 'solid'
+          raw.split(/\s+/).each do |token|
+            if token.match?(/\A[\d.]+/)
+              width = length(token)
+            elsif ['solid', 'dashed', 'dotted'].include?(token)
+              style = token
+            else
+              color = token
+            end
+          end
+          { width: width || 0.5, color: color, style: style }
         end
 
         def image_block?(element)
@@ -299,8 +437,10 @@ module Arrolio
           columns = compile_table_columns(element, path)
           header = compile_table_rows(find_table_child(element, 'table-header'), path)
           body = compile_table_rows(find_table_child(element, 'table-body'), path)
+          footer = compile_table_rows(find_table_child(element, 'table-footer'), path)
           direct = compile_direct_rows(element, path)
           body = direct if body.empty? && !direct.empty?
+          body = body + footer
           table = Content::Table.new(header: header, body: body,
                                      column_widths: columns, style_id: :table)
           Flowables::TableFlowable.new(table, style: style)
@@ -314,7 +454,12 @@ module Arrolio
           columns = element.elements.select { |child| local_name(child) == 'table-column' }
           return nil if columns.empty?
 
-          widths = columns.map { |column| length(column.attributes['column-width']) }
+          widths = columns.flat_map do |column|
+            width = length(column.attributes['column-width'])
+            repeat = (column.attributes['number-columns-repeated'] || 1).to_i
+            repeat = 1 if repeat < 1
+            Array.new(repeat, width)
+          end
           widths.all? ? widths : nil
         end
 
@@ -396,7 +541,17 @@ module Arrolio
 
             compile_list_item(child, "#{path}/fo:list-item")
           end
-          Flowables::ListFlowable.new(items, kind: :bullet, style: style)
+          Flowables::ListFlowable.new(items, kind: list_kind(items), style: style)
+        end
+
+        def list_kind(items)
+          markers = items.map(&:first).compact.map(&:strip).reject(&:empty?)
+          return :bullet if markers.empty?
+
+          ordered = markers.all? do |marker|
+            marker.match?(/\A(?:\d+|[a-zA-Z]|[ivxlcdmIVXLCDM]+)[.)]?\z/)
+          end
+          ordered ? :ordered : :bullet
         end
 
         def compile_list_item(element, path)
@@ -505,16 +660,45 @@ module Arrolio
             link_style = apply_style(node, style, child_path,
                                      skip: ['external-destination', 'internal-destination'])
             collect_inline_runs(node, link_style, runs, child_path, href: link_href)
-          when 'page-number', 'page-number-citation'
-            generated_run(node, '%d', style, runs, child_path)
+          when 'page-number'
+            generated_run(node, '%d', style, runs, child_path, allowed: ['format'])
+          when 'page-number-citation'
+            ref = node.attributes['ref-id']
+            generated_run(node, '%d', style, runs, child_path,
+                          allowed: ['ref-id'], href: ref && "##{ref}")
+          when 'page-number-citation-last'
+            ref = node.attributes['ref-id']
+            generated_run(node, '%p', style, runs, child_path,
+                          allowed: ['ref-id'], href: ref && "##{ref}")
           when 'leader'
-            generated_run(node, leader_text(node), style, runs, child_path,
-                          allowed: ['leader-pattern', 'leader-length'])
+            if node.attributes['leader-pattern'] == 'use-content'
+              check_properties(node, ['leader-pattern', 'leader-length'], child_path)
+              collect_inline_runs(node, style, runs, child_path)
+            else
+              generated_run(node, leader_text(node), style, runs, child_path,
+                            allowed: ['leader-pattern', 'leader-length'])
+            end
+          when 'marker'
+            record_marker(node, style, child_path)
+          when 'retrieve-marker', 'retrieve-table-marker'
+            check_properties(node,
+                             ['retrieve-class-name', 'retrieve-boundary',
+                              'retrieve-position'], child_path)
+            name = node.attributes['retrieve-class-name'].to_s
+            runs << InlineRun.new("{{marker:#{name}}}", style: style)
           when 'footnote'
             compile_inline_footnote(node, style, runs, child_path)
           else
             diagnose_unsupported_element(node, child_path)
           end
+        end
+
+        def record_marker(element, style, path)
+          check_properties(element, ['marker-class-name'], path)
+          name = element.attributes['marker-class-name'].to_s
+          marker_runs = []
+          collect_inline_runs(element, style, marker_runs, path)
+          @markers[name] = marker_runs.map(&:text).join.strip unless name.empty?
         end
 
         def link_href(element)
@@ -527,9 +711,9 @@ module Arrolio
           internal.start_with?('#') ? internal : "##{internal}"
         end
 
-        def generated_run(element, text, style, runs, path, allowed: ['ref-id'])
+        def generated_run(element, text, style, runs, path, allowed: ['ref-id'], href: nil)
           check_properties(element, allowed, path)
-          runs << InlineRun.new(text, style: style)
+          runs << InlineRun.new(text, style: style, href: href)
         end
 
         def leader_text(element)
@@ -603,32 +787,47 @@ module Arrolio
               next
             end
 
-            value = style_value(attribute.name, attribute.value, element, path)
+            value = style_value(attribute.name, attribute.value, element, path,
+                                base_style: style)
             updates.merge!(value) if value
           end
           updates.empty? ? style : style.with(**updates)
         end
 
-        def style_value(property, raw, element, path)
+        def style_value(property, raw, element, path, base_style: nil)
           case property
           when 'font-family' then { font_name: raw }
-          when 'font-size' then length_property(:font_size, property, raw, element, path)
+          when 'id', 'role' then {}
+          when 'font-size' then font_size_value(raw, base_style, element, path)
           when 'font-weight' then font_weight_value(raw, element, path)
           when 'font-style' then font_style_value(raw, element, path)
+          when 'font-variant' then { font_variant: raw }
           when 'text-align' then text_align_value(raw, element, path)
           when 'color' then { fill_color: raw }
           when 'background-color' then { background_color: raw }
-          when 'border' then border_value(raw, element, path)
+          when 'border', 'border-top', 'border-right', 'border-bottom', 'border-left'
+            border_value(raw, element, path)
           when 'text-decoration' then text_decoration_value(raw, element, path)
+          when 'text-indent' then length_property(:text_indent, property, raw, element, path)
           when 'space-before' then length_property(:margin_top, property, raw, element, path)
           when 'space-after' then length_property(:margin_bottom, property, raw, element, path)
           when 'start-indent' then length_property(:margin_left, property, raw, element, path)
           when 'end-indent' then length_property(:margin_right, property, raw, element, path)
+          when 'padding' then padding_shorthand_value(raw, element, path)
+          when 'padding-top' then length_property(:padding_top, property, raw, element, path)
+          when 'padding-right' then length_property(:padding_right, property, raw, element, path)
+          when 'padding-bottom' then length_property(:padding_bottom, property, raw, element, path)
+          when 'padding-left' then length_property(:padding_left, property, raw, element, path)
           when 'line-height' then line_height_value(raw, element, path)
+          when 'widows' then integer_property(:widows, property, raw, element, path)
+          when 'orphans' then integer_property(:orphans, property, raw, element, path)
+          when 'hyphenate' then boolean_keyword_value(:hyphenate, raw, element, path)
           when 'keep-with-next' then keep_with_next_value(raw, element, path)
           when 'keep-together' then keep_together_value(raw, element, path)
           when 'writing-mode' then writing_mode_value(raw, element, path)
           when 'text-orientation' then text_orientation_value(raw, element, path)
+          when 'column-count', 'column-gap', 'column-rule'
+            validate_column_attribute(property, raw, element, path)
           when 'break-before'
             keyword_value(:page_break_before, ['page', 'auto'], raw, element, path) do |value|
               value == 'page'
@@ -641,6 +840,75 @@ module Arrolio
             diagnose_unsupported_property(property, raw, element, path)
             nil
           end
+        end
+
+        def font_size_value(raw, base_style, element, path)
+          text = raw.to_s.strip
+          base_size = base_style&.font_size.to_f
+          if base_size.positive?
+            if (match = text.match(/\A([+-])([\d.]+)(mm|cm|in|pt|pc|px)\z/))
+              delta = length(match[2] + match[3])
+              return { font_size: [base_size + (match[1] == '+' ? delta : -delta), 1.0].max } if delta
+            elsif (match = text.match(/\A([\d.]+)%\z/))
+              scale = match[1].to_f
+              return { font_size: [base_size * scale / 100.0, 1.0].max } if scale.positive?
+            elsif (match = text.match(/\A([\d.]+)em\z/))
+              scale = match[1].to_f
+              return { font_size: [base_size * scale, 1.0].max } if scale.positive?
+            end
+          end
+          length_property(:font_size, 'font-size', raw, element, path)
+        end
+
+        def padding_shorthand_value(raw, element, path)
+          tokens = raw.to_s.split(/\s+/)
+          lengths = tokens.map { |token| length(token) }
+          if !tokens.length.between?(1, 4) || lengths.any?(&:nil?)
+            diagnose_unsupported_property('padding', raw, element, path)
+            return nil
+          end
+          top, right, bottom, left = expand_fo_lengths(lengths)
+          { padding_top: top, padding_right: right,
+            padding_bottom: bottom, padding_left: left }
+        end
+
+        def expand_fo_lengths(lengths)
+          case lengths.length
+          when 1 then [lengths[0]] * 4
+          when 2 then [lengths[0], lengths[1], lengths[0], lengths[1]]
+          when 3 then [lengths[0], lengths[1], lengths[2], lengths[1]]
+          else lengths
+          end
+        end
+
+        def integer_property(key, property, raw, element, path)
+          if raw.to_s.match?(/\A\d+\z/) && raw.to_i.positive?
+            { key => raw.to_i }
+          else
+            diagnose_unsupported_property(property, raw, element, path)
+            nil
+          end
+        end
+
+        def boolean_keyword_value(key, raw, element, path)
+          case raw.to_s
+          when 'true', 'always' then { key => true }
+          when 'false', 'auto' then { key => false }
+          else
+            diagnose_unsupported_property(key.to_s.tr('_', '-'), raw, element, path)
+            nil
+          end
+        end
+
+        def validate_column_attribute(property, raw, element, path)
+          valid = case property
+                  when 'column-count' then raw.to_s.match?(/\A\d+\z/) && raw.to_i > 1
+                  when 'column-gap' then !length(raw).nil?
+                  when 'column-rule' then true
+                  else false
+                  end
+          diagnose_unsupported_property(property, raw, element, path) unless valid
+          {}
         end
 
         def font_weight_value(raw, element, path)
@@ -837,8 +1105,26 @@ module Arrolio
             'page_templates' => @templates.transform_keys(&:to_s),
             'flows' => { 'body' => { 'region' => 'body' } }
           }
-          hash['header_footer'] = @header_footer unless @header_footer.empty?
+          apply_sequence_master_templates(hash)
+          header_footer = @header_footer.dup
+          header_footer['markers'] = @markers unless @markers.empty?
+          header_footer['page_sequences'] = @page_sequence_config unless @page_sequence_config.empty?
+          header_footer['page_sequence_masters'] = @sequence_masters unless @sequence_masters.empty?
+          hash['header_footer'] = header_footer unless header_footer.empty?
           LayoutSpec::Loader.build_from_hash(hash)
+        end
+
+        def apply_sequence_master_templates(hash)
+          @sequence_masters.each_value do |masters|
+            hash['first_page_template'] = masters[:first] if masters[:first]
+            hash['odd_page_template'] = masters[:odd] if masters[:odd]
+            hash['even_page_template'] = masters[:even] if masters[:even]
+            hash['default_page_template'] = masters[:repeatable] if masters[:repeatable]
+            hash['default_page_template'] ||= masters[:single] if masters[:single]
+          end
+          return unless @sequence_masters.any? && hash['odd_page_template']
+
+          hash['default_page_template'] = hash['odd_page_template']
         end
       end
     end
