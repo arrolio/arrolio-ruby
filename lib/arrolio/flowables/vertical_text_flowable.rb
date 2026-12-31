@@ -8,13 +8,13 @@ module Arrolio
     # upright / sideways), vertical punctuation presentation forms,
     # tate-chu-yoko digit pairs and kinsoku column-break prohibitions.
     class VerticalTextFlowable < Flowable
-      VERTICAL_PUNCTUATION = {
+      VERTICAL_PUNCTUATION = Ractor.make_shareable({
         '、' => '︑', '。' => '︒', '，' => '︐', '：' => '︓',
         '；' => '︔', '！' => '︕', '？' => '︖', '「' => '﹁',
         '」' => '﹂', '『' => '﹃', '』' => '﹄', '（' => '︵',
         '）' => '︶', '《' => '︽', '》' => '︾', '【' => '︻',
         '】' => '︼'
-      }.freeze
+      }.freeze)
       OPENING_PUNCTUATION = '（〔［｛「『【〈《｟'.chars.freeze
       CLOSING_PUNCTUATION = '。、，．：；？！）〕］｝」』】〉》｠ー…'.chars.freeze
 

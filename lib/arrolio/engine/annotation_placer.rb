@@ -22,7 +22,7 @@ module Arrolio
       LANE_ALIASES = {
         'side-line' => :side_line, 'inline-after' => :inline_after
       }.freeze
-      LANE_DEFAULTS = {
+      LANE_DEFAULTS = Ractor.make_shareable({
         over: { ratio: 0.5, gap: 1.5 },
         interlinear: { ratio: 0.6, gap: 1.5 },
         inline_after: { ratio: 0.7, gap: 3.0 },
@@ -31,7 +31,7 @@ module Arrolio
         marker: { ratio: 0.7, gap: 1.0 },
         marks: { ratio: 1.0, gap: 2.0 },
         side_line: { ratio: 1.0, gap: 2.0 }
-      }.freeze
+      }.freeze)
 
       def initialize(layout_spec:, pages:, annotations: [])
         @layout_spec = layout_spec

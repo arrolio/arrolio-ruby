@@ -33,7 +33,7 @@ module Arrolio
         background_color: nil, border: nil, text_decoration: nil
       }.freeze
 
-      LOGICAL_MARGINS = {
+      LOGICAL_MARGINS = Ractor.make_shareable({
         lr_tb: { block_start: :top, block_end: :bottom,
                  inline_start: :left, inline_end: :right },
         rl_tb: { block_start: :top, block_end: :bottom,
@@ -42,7 +42,7 @@ module Arrolio
                  inline_start: :top, inline_end: :bottom },
         tb_lr: { block_start: :left, block_end: :right,
                  inline_start: :top, inline_end: :bottom }
-      }.freeze
+      }.freeze)
 
       def initialize(**opts)
         given = opts.keys.map(&:to_sym)
