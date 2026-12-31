@@ -61,7 +61,7 @@ module Arrolio
           'bookmark-label', 'ruby-position', 'ruby-align', 'text-emphasis', 'column-count', 'columns', 'column-gap',
           'column-rule', 'column-width', 'orphans', 'widows', 'border', 'border-top', 'border-right',
           'border-bottom', 'border-left', 'border-collapse', 'border-spacing', 'table-layout', 'display',
-          'list-style-type', 'quotes', 'footnote-policy', 'page',
+          'list-style-type', 'quotes', 'footnote-policy', 'page'
         ].freeze
 
         def compile(css)
@@ -981,7 +981,7 @@ module Arrolio
           entries[pseudo_type] = style.delete(:pseudo_content) if style.key?(:pseudo_content)
         end
 
-        # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength
+        # rubocop:disable-next Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength
         def apply_style_declaration(style, property, value, selector)
           case property
           when 'font-family' then style[:font_name] = first_font_family(value)
@@ -1057,7 +1057,6 @@ module Arrolio
             unsupported(property, value, selector)
           end
         end
-        # rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength
 
         def apply_text_transform(style, value, selector)
           normalized = value.downcase

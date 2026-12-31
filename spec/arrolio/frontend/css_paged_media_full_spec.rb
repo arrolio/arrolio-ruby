@@ -111,10 +111,10 @@ RSpec.describe 'CSS Paged Media full evaluator' do
     expect(p_style.font_size).to eq(9.0)
     expect(spec.resolve_style(:'.override').fill_color).to eq('red')
     expect(spec.resolve_style(:'.reset').fill_color).to be_nil
-    expect(spec.styles.overrides[:".inherit"][:parent]).to eq('body')
+    expect(spec.styles.overrides[:'.inherit'][:parent]).to eq('body')
   end
 
-  it 'parses page selectors including blank, nth(), named combinations and page columns' do
+  it 'parses page selectors including blank, nth(), named combinations and page columns', :aggregate_failures do
     expect(spec.page_templates.keys).to include(:body, :blank, :nth_2n_1, :cover, :cover_first, :cover_nth_2)
     expect(spec.page_template(:blank).margins[:top]).to be_within(0.01).of(20 * Arrolio::LayoutSpec::Loader::MM_TO_PT)
     expect(spec.page_template(:nth_2n_1).margins[:bottom]).to be_within(0.01).of(15 * Arrolio::LayoutSpec::Loader::MM_TO_PT)
@@ -153,9 +153,9 @@ RSpec.describe 'CSS Paged Media full evaluator' do
 
   it 'evaluates @supports and @media' do
     expect(spec.resolve_style(:'.supported').fill_color).to eq('#123456')
-    expect(spec.styles.overrides.key?(:".unsupported-grid")).to be(false)
+    expect(spec.styles.overrides.key?(:'.unsupported-grid')).to be(false)
     expect(spec.resolve_style(:'.printonly').font_size).to eq(9.0)
-    expect(spec.styles.overrides.key?(:".screenonly")).to be(false)
+    expect(spec.styles.overrides.key?(:'.screenonly')).to be(false)
     messages = result.diagnostics.map(&:message).join("\n")
     expect(messages).to include('@supports (display: grid)')
     expect(messages).to include('@media screen')
