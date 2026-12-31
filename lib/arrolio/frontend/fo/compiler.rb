@@ -11,7 +11,7 @@ module Arrolio
       # links, static content (running headers/footers) and generated
       # page-number/leader text. Unsupported elements, properties and
       # vendor extensions become typed diagnostics (ARO-FO-001/002/003).
-      # rubocop:disable Metrics/ClassLength
+      # rubocop:disable-next Metrics/ClassLength
       class Compiler
         include StyleMapper
 
@@ -548,7 +548,10 @@ module Arrolio
         end
 
         def list_kind(items)
-          markers = items.map(&:first).compact.map(&:strip).reject(&:empty?)
+          markers = items.filter_map do |item|
+            value = item.first&.strip
+            value unless value.nil? || value.empty?
+          end
           return :bullet if markers.empty?
 
           ordered = markers.all? do |marker|
@@ -935,7 +938,6 @@ module Arrolio
           hash['default_page_template'] = hash['odd_page_template']
         end
       end
-      # rubocop:enable Metrics/ClassLength
     end
   end
 end
