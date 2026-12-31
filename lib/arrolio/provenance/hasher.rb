@@ -237,6 +237,9 @@ module Arrolio
         when LayoutSpec::PageTemplateSelector
           { 'default' => value.default_template, 'odd' => value.odd_template,
             'even' => value.even_template, 'first' => value.first_template }
+        when LayoutSpec::Region
+          { 'name' => value.name, 'x' => value.x, 'y' => value.y,
+            'width' => value.width, 'height' => value.height }
         else
           value.to_s
         end

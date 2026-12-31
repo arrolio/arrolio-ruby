@@ -201,7 +201,7 @@ RSpec.describe Arrolio::Provenance do
       doc = reopen(valid_bytes)
       content = doc.resolve(doc.pages.first.value[:Contents])
       original = content.decoded_stream
-      content.stream = original.sub('First paragraph.', 'First paragrapX.')
+      content.encoded_stream = original.sub('First paragraph.', 'First paragrapX.') + "\n% tampered\n"
       io = StringIO.new
       doc.write(nil, io: io)
       tampered = io.string
