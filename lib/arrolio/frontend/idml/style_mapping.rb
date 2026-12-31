@@ -209,7 +209,8 @@ module Arrolio
           return 'black' if ['Color/Black', 'Color/Registration'].include?(text)
           return 'white' if text == 'Color/Paper'
 
-          text.start_with?('Color/') ? text.delete_prefix('Color/') : text
+          text = text.start_with?('Color/') ? text.delete_prefix('Color/') : text
+          text.start_with?('#') ? text.downcase : text
         end
 
         # Converts a raw style override hash into IDML attributes and

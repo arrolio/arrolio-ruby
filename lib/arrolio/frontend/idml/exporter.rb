@@ -231,7 +231,7 @@ module Arrolio
         end
 
         def paragraph_style_group_xml
-          out = '<RootParagraphStyleGroup Self="paragraph-styles">'
+          out = +'<RootParagraphStyleGroup Self="paragraph-styles">'
           sorted_style_names.each do |name|
             out << style_element_xml('ParagraphStyle', name, :paragraph)
           end
@@ -239,7 +239,7 @@ module Arrolio
         end
 
         def character_style_group_xml
-          out = '<RootCharacterStyleGroup Self="character-styles">'
+          out = +'<RootCharacterStyleGroup Self="character-styles">'
           sorted_style_names.each do |name|
             out << style_element_xml('CharacterStyle', name, :character)
           end
