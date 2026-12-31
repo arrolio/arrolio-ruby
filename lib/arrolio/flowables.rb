@@ -26,5 +26,7 @@ module Arrolio
     autoload :IndexSectionFlowable, 'arrolio/flowables/index_section_flowable'
     autoload :ShrinkToFitFlowable, 'arrolio/flowables/shrink_to_fit_flowable'
     autoload :VerticalTextFlowable, 'arrolio/flowables/vertical_text_flowable'
+    autoload :FloatFlowable, 'arrolio/flowables/float_flowable'
+    autoload :MultiColumnBlock, 'arrolio/flowables/multi_column_block'
   end
 end

@@ -11,6 +11,14 @@ All notable changes to the arrolio gem will be documented in this file.
 * Running content: margin boxes with `string()`, `element()`, `counter(page/pages)`, `content`/`string-set`/counters/bookmarks and pseudo-element generated content.
 * `@font-face` complete manifest (`faces` descriptors alongside families), `@supports` evaluation, `@media` handling, float/position/ruby/emphasis/table properties and PSM-valid output.
 
+### Added — 2026-12-31 (SOTA 2027: full XSL-FO 1.1 front end, #258)
+
+* Page-sequence masters (first/odd/even conditional references), sequence start state/force-page-count and starting-page metadata.
+* Markers + retrieve-marker running content, generated page-number citations/last-page counters and leader use-content.
+* Floats (`Flowables::FloatFlowable`), multi-column blocks (`Flowables::MultiColumnBlock`), table repeated columns/footer rows and ordered/bullet list classification.
+* Expanded FO properties: relative font sizes, font-variant, padding, text-indent, widows/orphans, hyphenate, borders/backgrounds and writing/orientation properties.
+
+
 ### Added — 2026-12-31 (SOTA round: conformance, forms, signatures, index, shrink, columns, pixel diff, composer, presets)
 
 * **Pure-Ruby conformance profiles** (#239): `ConfigDrivenPipeline.render`,
