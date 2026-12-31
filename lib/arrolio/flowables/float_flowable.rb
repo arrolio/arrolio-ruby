@@ -34,8 +34,8 @@ module Arrolio
       def do_split(width, remaining_height, context = nil)
         w = actual_width(width)
         head, tail = @child.split(w, remaining_height, context)
-        [head && self.class.new(child: head, side: @side, width: @float_width, style: @style),
-         tail && self.class.new(child: tail, side: @side, width: @float_width, style: @style)]
+        [head&.then { |part| self.class.new(child: part, side: @side, width: @float_width, style: @style) },
+         tail&.then { |part| self.class.new(child: part, side: @side, width: @float_width, style: @style) }]
       end
 
       private

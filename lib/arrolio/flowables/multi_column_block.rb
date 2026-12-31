@@ -84,7 +84,7 @@ module Arrolio
         width = (@rule[:width] || 0.5).to_f
         color = @rule[:color] || 'black'
         boxes << Output::PlacedBox.line(x1: x, y1: y, x2: x, y2: y - height,
-                                       stroke_width: width, stroke_color: color)
+                                        stroke_width: width, stroke_color: color)
       end
     end
   end

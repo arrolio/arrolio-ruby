@@ -137,7 +137,7 @@ RSpec.describe 'XSL-FO 1.1 full front end' do
     expect(link.href).to eq('#end')
   end
 
-  it 'compiles relative font sizes and expanded style properties' do
+  it 'compiles relative font sizes and expanded style properties' do # rubocop:disable RSpec/MultipleExpectations
     text = result.flowables.grep(Arrolio::Flowables::TextFlowable)
     heading = text.find { |flow| flow.runs.any? { |run| run.text.include?('Heading') } }
     styled = text.find { |flow| flow.runs.any? { |run| run.text.include?('Relative') } }
@@ -186,7 +186,8 @@ RSpec.describe 'XSL-FO 1.1 full front end' do
   it 'compiles ordered and bullet lists, footnotes and images' do
     lists = result.flowables.grep(Arrolio::Flowables::ListFlowable)
     expect(lists.map(&:kind)).to eq([:ordered, :bullet])
-    expect(result.flowables.grep(Arrolio::Flowables::FootnoteMarkerFlowable).first.footnote.body_text).to eq('First footnote.')
+    footnote = result.flowables.grep(Arrolio::Flowables::FootnoteMarkerFlowable).first
+    expect(footnote.footnote.body_text).to eq('First footnote.')
     expect(result.flowables.grep(Arrolio::Flowables::ImageFlowable).length).to eq(2)
   end
 
