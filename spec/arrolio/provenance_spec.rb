@@ -328,10 +328,10 @@ RSpec.describe Arrolio::Provenance do
         path = File.join(dir, 'signed.pdf')
         File.binwrite(path, render_pdf)
         verify_out = `#{RbConfig.ruby} #{exe} verify #{path} --json 2>&1`
-        expect($?.exitstatus).to eq(0)
+        expect($?.exitstatus).to eq(0), "verify CLI failed: #{verify_out}"
         expect(JSON.parse(verify_out)['valid']).to be(true)
         extract_out = `#{RbConfig.ruby} #{exe} extract #{path} 2>&1`
-        expect($?.exitstatus).to eq(0)
+        expect($?.exitstatus).to eq(0), "extract CLI failed: #{extract_out}"
         expect(JSON.parse(extract_out)['issuer']).to eq('Arrolio Test Publisher')
       end
     end
