@@ -64,14 +64,15 @@
                       "style": {
                         "align": "center",
                         "font": "Helvetica-Bold",
-                        "size": 28.0
+                        "size": 28.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "VRT",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        7.784
+                        28.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica-Bold",
@@ -81,7 +82,8 @@
                       "style": {
                         "align": "center",
                         "font": "Helvetica-Bold",
-                        "size": 28.0
+                        "size": 28.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": " ",
                       "type": "text_run"
@@ -98,7 +100,8 @@
                       "style": {
                         "align": "center",
                         "font": "Helvetica-Bold",
-                        "size": 28.0
+                        "size": 28.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "1",
                       "type": "text_run"
@@ -120,7 +123,8 @@
               "style": {
                 "align": "center",
                 "font": "Helvetica-Bold",
-                "size": 28.0
+                "size": 28.0,
+                "writing_mode": "tb_rl"
               },
               "type": "text_block"
             },
@@ -152,14 +156,15 @@
                       "style": {
                         "align": "center",
                         "font": "Helvetica",
-                        "size": 13.0
+                        "size": 13.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "Sample",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        3.614
+                        13.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica",
@@ -169,7 +174,8 @@
                       "style": {
                         "align": "center",
                         "font": "Helvetica",
-                        "size": 13.0
+                        "size": 13.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": " ",
                       "type": "text_run"
@@ -193,7 +199,8 @@
                       "style": {
                         "align": "center",
                         "font": "Helvetica",
-                        "size": 13.0
+                        "size": 13.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "document",
                       "type": "text_run"
@@ -215,7 +222,8 @@
               "style": {
                 "align": "center",
                 "font": "Helvetica",
-                "size": 13.0
+                "size": 13.0,
+                "writing_mode": "tb_rl"
               },
               "type": "text_block"
             },
@@ -247,14 +255,15 @@
                       "style": {
                         "align": "center",
                         "font": "Helvetica-Bold",
-                        "size": 11.0
+                        "size": 11.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "Sample",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        3.058
+                        11.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica-Bold",
@@ -264,7 +273,8 @@
                       "style": {
                         "align": "center",
                         "font": "Helvetica-Bold",
-                        "size": 11.0
+                        "size": 11.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": " ",
                       "type": "text_run"
@@ -292,7 +302,8 @@
                       "style": {
                         "align": "center",
                         "font": "Helvetica-Bold",
-                        "size": 11.0
+                        "size": 11.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "Organization",
                       "type": "text_run"
@@ -314,7 +325,8 @@
               "style": {
                 "align": "center",
                 "font": "Helvetica-Bold",
-                "size": 11.0
+                "size": 11.0,
+                "writing_mode": "tb_rl"
               },
               "type": "text_block"
             }
@@ -365,14 +377,15 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica-Bold",
-                        "size": 14.0
+                        "size": 14.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "1",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        0.0
+                        14.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica-Bold",
@@ -382,14 +395,15 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica-Bold",
-                        "size": 14.0
+                        "size": 14.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "縦",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        0.0
+                        14.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica-Bold",
@@ -399,14 +413,15 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica-Bold",
-                        "size": 14.0
+                        "size": 14.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "書",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        0.0
+                        14.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica-Bold",
@@ -416,14 +431,15 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica-Bold",
-                        "size": 14.0
+                        "size": 14.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "き",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        3.892
+                        14.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica-Bold",
@@ -433,7 +449,8 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica-Bold",
-                        "size": 14.0
+                        "size": 14.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": " ",
                       "type": "text_run"
@@ -457,7 +474,8 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica-Bold",
-                        "size": 14.0
+                        "size": 14.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "Vertical",
                       "type": "text_run"
@@ -479,7 +497,8 @@
               "style": {
                 "align": "left",
                 "font": "Helvetica-Bold",
-                "size": 14.0
+                "size": 14.0,
+                "writing_mode": "tb_rl"
               },
               "type": "text_block"
             },
@@ -496,7 +515,7 @@
                   "items": [
                     {
                       "advances": [
-                        0.0
+                        11.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica",
@@ -506,14 +525,15 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica",
-                        "size": 11.0
+                        "size": 11.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "天",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        0.0
+                        11.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica",
@@ -523,14 +543,15 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica",
-                        "size": 11.0
+                        "size": 11.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "地",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        0.0
+                        11.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica",
@@ -540,14 +561,15 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica",
-                        "size": 11.0
+                        "size": 11.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "玄",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        0.0
+                        11.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica",
@@ -557,14 +579,15 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica",
-                        "size": 11.0
+                        "size": 11.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "黃",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        0.0
+                        11.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica",
@@ -574,14 +597,15 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica",
-                        "size": 11.0
+                        "size": 11.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "宇",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        0.0
+                        11.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica",
@@ -591,14 +615,15 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica",
-                        "size": 11.0
+                        "size": 11.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "宙",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        0.0
+                        11.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica",
@@ -608,14 +633,15 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica",
-                        "size": 11.0
+                        "size": 11.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "洪",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        0.0
+                        11.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica",
@@ -625,14 +651,15 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica",
-                        "size": 11.0
+                        "size": 11.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "荒",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        0.0
+                        11.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica",
@@ -642,14 +669,15 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica",
-                        "size": 11.0
+                        "size": 11.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "日",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        0.0
+                        11.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica",
@@ -659,14 +687,15 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica",
-                        "size": 11.0
+                        "size": 11.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "月",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        0.0
+                        11.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica",
@@ -676,14 +705,15 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica",
-                        "size": 11.0
+                        "size": 11.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "盈",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        0.0
+                        11.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica",
@@ -693,14 +723,15 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica",
-                        "size": 11.0
+                        "size": 11.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "昃",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        0.0
+                        11.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica",
@@ -710,14 +741,15 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica",
-                        "size": 11.0
+                        "size": 11.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "辰",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        0.0
+                        11.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica",
@@ -727,14 +759,15 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica",
-                        "size": 11.0
+                        "size": 11.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "宿",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        0.0
+                        11.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica",
@@ -744,14 +777,15 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica",
-                        "size": 11.0
+                        "size": 11.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "列",
                       "type": "text_run"
                     },
                     {
                       "advances": [
-                        0.0
+                        11.0
                       ],
                       "direction": "ttb",
                       "font": "Helvetica",
@@ -761,7 +795,8 @@
                       "style": {
                         "align": "left",
                         "font": "Helvetica",
-                        "size": 11.0
+                        "size": 11.0,
+                        "writing_mode": "tb_rl"
                       },
                       "text": "張",
                       "type": "text_run"
@@ -783,7 +818,8 @@
               "style": {
                 "align": "left",
                 "font": "Helvetica",
-                "size": 11.0
+                "size": 11.0,
+                "writing_mode": "tb_rl"
               },
               "type": "text_block"
             }

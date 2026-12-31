@@ -26,7 +26,8 @@
         "style": {
           "align": "center",
           "font": "Helvetica-Bold",
-          "size": 28.0
+          "size": 28.0,
+          "writing_mode": "tb_rl"
         },
         "text": "VRT"
       }
@@ -35,7 +36,7 @@
       "op": "glyph_text",
       "run": {
         "advances": [
-          7.784
+          28.0
         ],
         "baseline": {
           "x": 489.3925354149999,
@@ -49,7 +50,8 @@
         "style": {
           "align": "center",
           "font": "Helvetica-Bold",
-          "size": 28.0
+          "size": 28.0,
+          "writing_mode": "tb_rl"
         },
         "text": " "
       }
@@ -72,7 +74,8 @@
         "style": {
           "align": "center",
           "font": "Helvetica-Bold",
-          "size": 28.0
+          "size": 28.0,
+          "writing_mode": "tb_rl"
         },
         "text": "1"
       }
@@ -109,7 +112,8 @@
         "style": {
           "align": "center",
           "font": "Helvetica",
-          "size": 13.0
+          "size": 13.0,
+          "writing_mode": "tb_rl"
         },
         "text": "Sample"
       }
@@ -118,7 +122,7 @@
       "op": "glyph_text",
       "run": {
         "advances": [
-          3.614
+          13.0
         ],
         "baseline": {
           "x": 507.3925354149999,
@@ -132,7 +136,8 @@
         "style": {
           "align": "center",
           "font": "Helvetica",
-          "size": 13.0
+          "size": 13.0,
+          "writing_mode": "tb_rl"
         },
         "text": " "
       }
@@ -162,7 +167,8 @@
         "style": {
           "align": "center",
           "font": "Helvetica",
-          "size": 13.0
+          "size": 13.0,
+          "writing_mode": "tb_rl"
         },
         "text": "document"
       }
@@ -199,7 +205,8 @@
         "style": {
           "align": "center",
           "font": "Helvetica-Bold",
-          "size": 11.0
+          "size": 11.0,
+          "writing_mode": "tb_rl"
         },
         "text": "Sample"
       }
@@ -208,7 +215,7 @@
       "op": "glyph_text",
       "run": {
         "advances": [
-          3.058
+          11.0
         ],
         "baseline": {
           "x": 509.7925354149999,
@@ -222,7 +229,8 @@
         "style": {
           "align": "center",
           "font": "Helvetica-Bold",
-          "size": 11.0
+          "size": 11.0,
+          "writing_mode": "tb_rl"
         },
         "text": " "
       }
@@ -256,7 +264,8 @@
         "style": {
           "align": "center",
           "font": "Helvetica-Bold",
-          "size": 11.0
+          "size": 11.0,
+          "writing_mode": "tb_rl"
         },
         "text": "Organization"
       }
