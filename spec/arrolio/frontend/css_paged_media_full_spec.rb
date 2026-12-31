@@ -103,15 +103,15 @@ RSpec.describe 'CSS Paged Media full evaluator' do
   let(:result) { Arrolio::Frontend::Css::Compiler.new.compile(css) }
   let(:spec) { result.layout_spec }
 
-  it 'resolves custom properties, var() fallbacks, calc(), !important and global keywords' do
+  it 'resolves custom properties, var() fallbacks, calc(), !important and global keywords', :aggregate_failures do
     p_style = spec.resolve_style(:p)
     expect(p_style.fill_color).to eq('#d6452b')
-    expect(p_style.margin_top).to be_within(0.01).of(4.0 + 2 * Arrolio::LayoutSpec::Loader::MM_TO_PT)
+    expect(p_style.margin_top).to be_within(0.01).of(4.0 + (2 * Arrolio::LayoutSpec::Loader::MM_TO_PT))
     expect(p_style.margin_right).to eq(8.0)
     expect(p_style.font_size).to eq(9.0)
     expect(spec.resolve_style(:'.override').fill_color).to eq('red')
     expect(spec.resolve_style(:'.reset').fill_color).to be_nil
-    expect(spec.styles.overrides[:'.inherit'.to_sym][:parent]).to eq('body')
+    expect(spec.styles.overrides[:".inherit"][:parent]).to eq('body')
   end
 
   it 'parses page selectors including blank, nth(), named combinations and page columns' do
@@ -153,9 +153,9 @@ RSpec.describe 'CSS Paged Media full evaluator' do
 
   it 'evaluates @supports and @media' do
     expect(spec.resolve_style(:'.supported').fill_color).to eq('#123456')
-    expect(spec.styles.overrides.key?(:'.unsupported-grid'.to_sym)).to be(false)
+    expect(spec.styles.overrides.key?(:".unsupported-grid")).to be(false)
     expect(spec.resolve_style(:'.printonly').font_size).to eq(9.0)
-    expect(spec.styles.overrides.key?(:'.screenonly'.to_sym)).to be(false)
+    expect(spec.styles.overrides.key?(:".screenonly")).to be(false)
     messages = result.diagnostics.map(&:message).join("\n")
     expect(messages).to include('@supports (display: grid)')
     expect(messages).to include('@media screen')
@@ -167,7 +167,7 @@ RSpec.describe 'CSS Paged Media full evaluator' do
       'type' => 'counter', 'name' => 'section'
     )
     after_nodes = generated['pseudo_elements']['a']['after']['content']
-    expect(after_nodes.map { |node| node['type'] }).to eq(%w[leader target_counter])
+    expect(after_nodes.map { |node| node['type'] }).to eq(['leader', 'target_counter'])
     expect(generated['targets'].first).to include(
       'selector' => 'a::after', 'function' => 'target_counter'
     )
@@ -188,7 +188,7 @@ RSpec.describe 'CSS Paged Media full evaluator' do
     expect(SchemaValidator.errors('psm', Arrolio::Psm::Serializer.to_h(psm))).to eq([])
   end
 
-  it 'maps float, position, ruby, emphasis, logical properties and colors on styles' do
+  it 'maps float, position, ruby, emphasis, logical properties and colors on styles', :aggregate_failures do
     a_style = spec.resolve_style(:a)
     expect(a_style.float).to eq('footnote')
     expect(a_style.position).to eq('running(header)')
