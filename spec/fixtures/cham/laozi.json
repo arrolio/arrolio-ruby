@@ -1,0 +1,235 @@
+{
+  "schema": "arrolio.content",
+  "schema_version": "0.1.0",
+  "meta": {
+    "id": "cham-laozi",
+    "title": "老子·第一章",
+    "lang": "zh-Hant",
+    "direction": "ltr",
+    "genre": "prose"
+  },
+  "hierarchy": {
+    "levels": [
+      {
+        "name": "部",
+        "toc": true
+      },
+      {
+        "name": "卷",
+        "toc": true
+      },
+      {
+        "name": "篇",
+        "toc": true
+      },
+      {
+        "name": "章"
+      },
+      {
+        "name": "節"
+      },
+      {
+        "name": "段"
+      },
+      {
+        "name": "句"
+      }
+    ]
+  },
+  "body": [
+    {
+      "type": "part",
+      "id": "part-daode",
+      "number": 1,
+      "group": "道經",
+      "title": "道經",
+      "blocks": [
+        {
+          "type": "section",
+          "id": "sec-laozi-1",
+          "level": 2,
+          "level_name": "章",
+          "index": 1,
+          "title": [
+            {
+              "type": "text",
+              "text": "第一章"
+            }
+          ],
+          "blocks": [
+            {
+              "type": "verse_line",
+              "id": "lz-1",
+              "inlines": [
+                {
+                  "type": "text",
+                  "text": "{2}道可道{/2}，非常道；名可名，非常名。"
+                }
+              ]
+            },
+            {
+              "type": "verse_line",
+              "id": "lz-2",
+              "inlines": [
+                {
+                  "type": "text",
+                  "text": "無名天地之始；有名萬物之母。"
+                }
+              ]
+            },
+            {
+              "type": "para",
+              "id": "lz-p-1",
+              "inlines": [
+                {
+                  "type": "text",
+                  "text": "故常無欲，以觀其妙。"
+                },
+                {
+                  "type": "span",
+                  "role": "emphasis",
+                  "inlines": [
+                    {
+                      "type": "text",
+                      "text": "常有欲"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": "，以觀其徼。"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "annotations": [
+    {
+      "id": "lz-marker",
+      "target": {
+        "type": "marker",
+        "marker_id": 2
+      },
+      "kind": "pron",
+      "params": {
+        "type": "pinyin",
+        "lang": "cmn"
+      },
+      "value": "dào",
+      "layer": "layer-wang"
+    },
+    {
+      "id": "lz-char",
+      "target": {
+        "type": "char_range",
+        "node": "lz-1",
+        "start": 0,
+        "end": 3
+      },
+      "kind": "commentary",
+      "payload": "可道之道，非常道也。",
+      "layer": "layer-heshang"
+    },
+    {
+      "id": "lz-title",
+      "target": {
+        "type": "node_ref",
+        "target": "title"
+      },
+      "kind": "commentary",
+      "headword": "第一章",
+      "payload": "道經首章。",
+      "layer": "layer-wang"
+    },
+    {
+      "id": "lz-full",
+      "target": {
+        "type": "node_ref",
+        "target": "full"
+      },
+      "kind": "commentary",
+      "payload": "道體無名。",
+      "layer": "layer-heshang"
+    },
+    {
+      "id": "lz-verse",
+      "target": {
+        "type": "verse_range",
+        "line": 0,
+        "char": 3,
+        "end": 6
+      },
+      "kind": "meaning",
+      "payload": "非常道。",
+      "layer": "layer-wang"
+    },
+    {
+      "id": "lz-position",
+      "target": {
+        "type": "verse_range",
+        "line": 1,
+        "char": 0,
+        "end": 2
+      },
+      "kind": "collation",
+      "value": "無名",
+      "layer": "layer-heshang"
+    },
+    {
+      "id": "lz-v",
+      "target": {
+        "type": "verse_range",
+        "line": 1,
+        "whole": true
+      },
+      "kind": "speaker",
+      "value": "天地",
+      "layer": "layer-wang"
+    },
+    {
+      "id": "lz-quote",
+      "target": {
+        "type": "text_quote",
+        "quote": "妙",
+        "verse_hint": 2
+      },
+      "kind": "allusion",
+      "value": "妙",
+      "layer": "layer-wang"
+    }
+  ],
+  "annotation_layers": [
+    {
+      "id": "layer-wang",
+      "title": "王弼注",
+      "contributor": "contributor-wang",
+      "role": "annotator",
+      "dynasty": "魏",
+      "nature": "commentary"
+    },
+    {
+      "id": "layer-heshang",
+      "title": "河上公注",
+      "contributor": "contributor-heshang",
+      "role": "annotator",
+      "dynasty": "漢",
+      "nature": "annotation"
+    }
+  ],
+  "resources": {
+    "assets": {},
+    "registry": {
+      "contributors": {
+        "contributor-wang": {
+          "name": "王弼"
+        },
+        "contributor-heshang": {
+          "name": "河上公"
+        }
+      }
+    }
+  }
+}
