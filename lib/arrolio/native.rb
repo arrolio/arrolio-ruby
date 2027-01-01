@@ -285,6 +285,25 @@ module Arrolio
         _render_fo_pdf_report(fo_xml.to_s, fo_options_json(options))
       end
 
+      # Transforms XML with an XSLT stylesheet via moxml/leptris (no JVM)
+      # and returns the FO output.
+      def xslt_transform(xml, stylesheet, params = nil)
+        ensure_loaded!
+        _xslt_transform(xml.to_s, stylesheet.to_s, xslt_params_json(params))
+      end
+
+      # Transforms XML through XSLT -> XSL-FO -> PDF and returns PDF bytes.
+      def render_xslt_pdf(xml, stylesheet, params = nil, **options)
+        ensure_loaded!
+        _render_xslt_pdf(xml.to_s, stylesheet.to_s, xslt_params_json(params), fo_options_json(options))
+      end
+
+      # Transforms XML through XSLT -> XSL-FO -> PDF and returns the JSON report.
+      def render_xslt_pdf_report(xml, stylesheet, params = nil, **options)
+        ensure_loaded!
+        _render_xslt_pdf_report(xml.to_s, stylesheet.to_s, xslt_params_json(params), fo_options_json(options))
+      end
+
       # Imports an IDML package into the canonical frame document JSON.
       def idml_frame_json(idml_bytes)
         ensure_loaded!
@@ -342,6 +361,12 @@ module Arrolio
         raise LoadError,
               'arrolio native extension is not available; the pure-Ruby ' \
               'backend remains in use'
+      end
+
+      def xslt_params_json(params)
+        return nil if params.nil? || params.empty?
+
+        JSON.generate(params.to_h { |name, value| [name.to_s, value.to_s] })
       end
 
       def fo_options_json(options)
