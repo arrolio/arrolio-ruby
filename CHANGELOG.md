@@ -4,7 +4,7 @@ All notable changes to the arrolio gem will be documented in this file.
 
 ## [Unreleased]
 
-### Added — 2026-12-31 (SOTA: C2PA-style provenance and content credentials)
+### Added — 2026-12-31 (C2PA-style provenance and content credentials)
 
 * **Provenance manifests** (#263): opt-in `provenance:` pipeline/renderer/CLI
   option embeds a deterministic signed JSON content-credentials manifest
@@ -19,7 +19,7 @@ All notable changes to the arrolio gem will be documented in this file.
   typed `ProvenanceError`, tampering returns an invalid result. Works
   with PDF/UA-2, WTPDF and PDF/A-4f claims without breaking conformance.
 
-### Added — 2026-12-31 (SOTA: 100-page deterministic benchmark and cross-runtime goldens)
+### Added — 2026-12-31 (100-page deterministic benchmark and cross-runtime goldens)
 
 * **100-page benchmark rig** (#265): `Harness::Benchmark100` renders a
   deterministic 100-page representative document (headings, paragraphs,
@@ -35,7 +35,7 @@ All notable changes to the arrolio gem will be documented in this file.
   Rust/Python/TS/WASM alignment. CLI `scripts/cross_runtime_goldens.rb`
   verifies or regenerates goldens deterministically.
 
-### Added — 2026-12-31 (SOTA: parity reconciliation, visual budget and ledger closure)
+### Added — 2026-12-31 (parity reconciliation, visual budget and ledger closure)
 
 * **Parity reconciliation** (#264): data-driven `Harness::Parity`
   (policy, reconciler, gate, visual budget) with
@@ -51,21 +51,21 @@ All notable changes to the arrolio gem will be documented in this file.
   searchability confirmed shipped.
 
 
-### Added — 2026-12-31 (SOTA 2027: full CSS Paged Media evaluator, #257)
+### Added — 2026-12-31 (full CSS Paged Media evaluator, #257)
 
 * CSS cascade/computed values: custom properties + `var()` fallbacks, `calc()`, `!important`, global keywords, named/rgb/hsl colors and logical margin/padding mapping.
 * `@page` selectors `:blank`, `:nth()`, named combinations and per-template page selectors; page columns and footnote areas.
 * Running content: margin boxes with `string()`, `element()`, `counter(page/pages)`, `content`/`string-set`/counters/bookmarks and pseudo-element generated content.
 * `@font-face` complete manifest (`faces` descriptors alongside families), `@supports` evaluation, `@media` handling, float/position/ruby/emphasis/table properties and PSM-valid output.
 
-### Added — 2026-12-31 (SOTA 2027: full XSL-FO 1.1 front end, #258)
+### Added — 2026-12-31 (full XSL-FO 1.1 front end, #258)
 
 * Page-sequence masters (first/odd/even conditional references), sequence start state/force-page-count and starting-page metadata.
 * Markers + retrieve-marker running content, generated page-number citations/last-page counters and leader use-content.
 * Floats (`Flowables::FloatFlowable`), multi-column blocks (`Flowables::MultiColumnBlock`), table repeated columns/footer rows and ordered/bullet list classification.
 * Expanded FO properties: relative font sizes, font-variant, padding, text-indent, widows/orphans, hyphenate, borders/backgrounds and writing/orientation properties.
 
-### Added — 2026-12-31 (SOTA: IDML full codec)
+### Added — 2026-12-31 (IDML full codec)
 
 * **Full IDML codec** (#259): `Frontend::Idml` now imports master spreads,
   sections, conditions, layers with conditions, colour swatches and
@@ -83,7 +83,7 @@ All notable changes to the arrolio gem will be documented in this file.
 
 
 
-### Added — 2026-12-31 (SOTA round: conformance, forms, signatures, index, shrink, columns, pixel diff, composer, presets)
+### Added — 2026-12-31 (conformance, forms, signatures, index, shrink, columns, pixel diff, composer, presets)
 
 * **Pure-Ruby conformance profiles** (#239): `ConfigDrivenPipeline.render`,
   `Renderer::Pdf#render` and `exe/arrolio2pdf --conformance` accept
