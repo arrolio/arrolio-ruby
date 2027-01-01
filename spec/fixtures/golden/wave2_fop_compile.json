@@ -1,0 +1,497 @@
+{
+  "page-number_japanese_issue7.xml": {
+    "default_page_template": "simple",
+    "page_templates": [
+      "simple"
+    ],
+    "flowables": [
+      "Arrolio::Flowables::PageSequenceStart",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable"
+    ],
+    "diagnostics": [
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property extent on <fo:region-body>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property format on <fo:page-sequence>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property format on <fo:page-sequence>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property initial-page-number on <fo:page-sequence>"
+      }
+    ]
+  },
+  "PDFVert.fo": {
+    "default_page_template": "A4",
+    "page_templates": [
+      "A4",
+      "A4-P"
+    ],
+    "flowables": [
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::FootnoteMarkerFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TableFlowable",
+      "Arrolio::Flowables::TextFlowable"
+    ],
+    "diagnostics": [
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property background-color on <fo:region-after>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property precedence on <fo:region-start>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property writing-mode on <fo:region-start>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property writing-mode on <fo:region-end>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property font-family on <fo:page-sequence>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property initial-page-number on <fo:page-sequence>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property format on <fo:page-sequence>"
+      },
+      {
+        "code": "ARO-FO-001",
+        "message": "Unsupported <fo:static-content> flow-name xsl-region-start"
+      },
+      {
+        "code": "ARO-FO-001",
+        "message": "Unsupported <fo:static-content> flow-name xsl-footnote-separator"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property script on <fo:flow>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property language=\"JA\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property text-align-last=\"justify\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property language=\"JA\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property keep-together.within-line=\"always\" on <fo:inline>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property text-align-last=\"justify\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property language=\"JA\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property keep-together.within-line=\"always\" on <fo:inline>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property text-align-last=\"justify\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property language=\"JA\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property keep-together.within-line=\"always\" on <fo:inline>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property margin-top=\"1em\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property language=\"JA\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property baseline-shift=\"30%\" on <fo:inline>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property baseline-shift=\"30%\" on <fo:inline>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property baseline-shift=\"30%\" on <fo:inline>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property margin-top=\"1em\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-001",
+        "message": "Unsupported XSL-FO element <fo:block-container>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property margin-top=\"1em\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property width=\"100%\" on <fo:table>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property table-layout=\"fixed\" on <fo:table>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property language=\"JA\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property margin-top=\"1em\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property language=\"ZH\" on <fo:block>"
+      }
+    ]
+  },
+  "vertical_writing.fo": {
+    "default_page_template": "A4",
+    "page_templates": [
+      "A4",
+      "A4-P"
+    ],
+    "flowables": [
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::FootnoteMarkerFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TableFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TextFlowable",
+      "Arrolio::Flowables::TableFlowable"
+    ],
+    "diagnostics": [
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property background-color on <fo:region-after>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property precedence on <fo:region-start>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property writing-mode on <fo:region-start>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property writing-mode on <fo:region-end>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property font-family on <fo:page-sequence>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property initial-page-number on <fo:page-sequence>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property format on <fo:page-sequence>"
+      },
+      {
+        "code": "ARO-FO-001",
+        "message": "Unsupported <fo:static-content> flow-name xsl-region-start"
+      },
+      {
+        "code": "ARO-FO-001",
+        "message": "Unsupported <fo:static-content> flow-name xsl-footnote-separator"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property script on <fo:flow>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property language=\"JA\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property text-align-last=\"justify\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property language=\"JA\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property keep-together.within-line=\"always\" on <fo:inline>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property text-align-last=\"justify\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property language=\"JA\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property keep-together.within-line=\"always\" on <fo:inline>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property text-align-last=\"justify\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property language=\"JA\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property keep-together.within-line=\"always\" on <fo:inline>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property margin-top=\"1em\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property language=\"JA\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property baseline-shift=\"30%\" on <fo:inline>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property baseline-shift=\"30%\" on <fo:inline>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property baseline-shift=\"30%\" on <fo:inline>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property margin-top=\"1em\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-001",
+        "message": "Unsupported XSL-FO element <fo:block-container>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property margin-top=\"1em\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property width=\"100%\" on <fo:table>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property table-layout=\"fixed\" on <fo:table>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property language=\"JA\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property margin-top=\"1em\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property language=\"ZH\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property margin-top=\"1em\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property margin=\"0\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property language=\"JA\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-001",
+        "message": "Unsupported XSL-FO element <fo:inline-container>"
+      },
+      {
+        "code": "ARO-FO-001",
+        "message": "Unsupported XSL-FO element <fo:inline-container>"
+      },
+      {
+        "code": "ARO-FO-001",
+        "message": "Unsupported XSL-FO element <fo:inline-container>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property margin-top=\"1em\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property language=\"JA\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property letter-spacing.optimum=\"0pt\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property letter-spacing.maximum=\"2mm\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-001",
+        "message": "Unsupported XSL-FO element <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property margin-top=\"1em\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property font-family on <fo:page-sequence>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property format on <fo:page-sequence>"
+      },
+      {
+        "code": "ARO-FO-001",
+        "message": "Unsupported <fo:static-content> flow-name xsl-region-end"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property script on <fo:flow>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property language=\"JA\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property margin-top=\"1em\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property language=\"ZH\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property margin-top=\"1em\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property margin=\"0\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property language=\"JA\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-001",
+        "message": "Unsupported XSL-FO element <fo:inline-container>"
+      },
+      {
+        "code": "ARO-FO-001",
+        "message": "Unsupported XSL-FO element <fo:inline-container>"
+      },
+      {
+        "code": "ARO-FO-001",
+        "message": "Unsupported XSL-FO element <fo:inline-container>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property margin-top=\"1em\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property letter-spacing.optimum=\"0pt\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property letter-spacing.maximum=\"2pt\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-001",
+        "message": "Unsupported XSL-FO element <fo:block>"
+      },
+      {
+        "code": "ARO-FO-001",
+        "message": "Unsupported XSL-FO element <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property margin-top=\"1em\" on <fo:block>"
+      },
+      {
+        "code": "ARO-FO-001",
+        "message": "Unsupported XSL-FO element <fo:block>"
+      },
+      {
+        "code": "ARO-FO-001",
+        "message": "Unsupported XSL-FO element <fo:block>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property table-layout=\"fixed\" on <fo:table>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property width=\"100%\" on <fo:table>"
+      },
+      {
+        "code": "ARO-FO-002",
+        "message": "Unsupported XSL-FO property margin=\"0pt\" on <fo:table>"
+      }
+    ]
+  }
+}

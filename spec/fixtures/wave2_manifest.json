@@ -1,0 +1,30 @@
+{
+  "files": {
+    "spec/fixtures/fop/PDFVert.fo": {
+      "bytes": 5509,
+      "features": "vertical writing sample with Japanese page numbers and citations",
+      "sha256": "49dc2a6101754f578c4e85eecc4459c59831fbce6247df61c8085f38de0e9643",
+      "source": "metanorma/xmlgraphics-fop fop-core/src/test/resources/org/apache/fop/render/pdf/PDFVert.fo"
+    },
+    "spec/fixtures/fop/page-number_japanese_issue7.xml": {
+      "bytes": 2474,
+      "features": "Japanese page numbers (format=\u4e00, initial-page-number=20)",
+      "sha256": "069c8538ea55c0fbc64f8421b1d848cd0db1fb610b41ebddec92c71fcce71228",
+      "source": "metanorma/xmlgraphics-fop fop/test/layoutengine/standard-testcases/page-number_japanese_issue7.xml"
+    },
+    "spec/fixtures/fop/vertical_writing.fo": {
+      "bytes": 24633,
+      "features": "vertical writing example with Japanese page numbers",
+      "sha256": "2a8e8af7b76b0a4134bda7250d77cb91d418a19a816b25bef10baf2cf2864e13",
+      "source": "metanorma/xmlgraphics-fop fop/examples/fo/japanese/vertical_writing.fo"
+    },
+    "spec/fixtures/idml/designcraft_threaded_story.idml": {
+      "bytes": 5163,
+      "features": "two threaded TextFrames, footnote, two-page story",
+      "sha256": "0b926929880316a1985e4dd91a6452ddc129d4285c967f3aada421d116ec87cb",
+      "source": "Arrolio synthetic fixture modelled on DesignCraft threaded frames and notes"
+    }
+  },
+  "schema": "arrolio.wave2-fixtures",
+  "version": "0.1.0"
+}
