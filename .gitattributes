@@ -2,3 +2,7 @@
 # keep their line endings exactly as committed (no CRLF conversion on
 # Windows checkouts).
 data/arrolio/arrolio-model.* -text
+# Wave-2 fixture corpus is hash-pinned byte-for-byte: keep line endings exact
+# on Windows checkouts (arrolio-ruby#279).
+spec/fixtures/fop/** -text
+spec/fixtures/idml/designcraft_threaded_story.idml -text
