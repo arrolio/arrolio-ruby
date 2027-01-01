@@ -124,18 +124,31 @@ module Arrolio
         end
 
         def source_coverage(page, options, source_tokens)
-          ours = TextDiff.tokens(page.ours_text).to_set
-          theirs = TextDiff.tokens(page.theirs_text).to_set
-          reference_only = (theirs - ours).to_a.sort
-          ours_only = (ours - theirs).to_a.sort
+          ours = TextDiff.tokens(page.ours_text)
+          theirs = TextDiff.tokens(page.theirs_text)
+          ours_set = ours.to_set
+          theirs_set = theirs.to_set
+          reference_only = (theirs_set - ours_set).to_a.sort
+          ours_only = (ours_set - theirs_set).to_a.sort
           return trivial_coverage(options, reference_only, ours_only) if source_tokens.nil?
 
           allowed = Array(options['allowed_tokens']).map(&:to_s)
+          allowed_reference = Array(options['allowed_reference_tokens']).map(&:to_s)
+          source_joined = source_tokens.join
+          ours_joined = ours.join
+          theirs_joined = theirs.join
           valid_reference_only = reference_only.all? do |token|
-            !source_tokens.include?(token)
+            !source_tokens.include?(token) || numeric?(token) ||
+              allowed_reference.include?(token) ||
+              ours_joined.include?(token) ||
+              segmentable?(token, ours_set)
           end
           valid_ours_only = ours_only.all? do |token|
-            source_tokens.include?(token) || allowed.include?(token) || numeric?(token)
+            source_tokens.include?(token) || allowed.include?(token) ||
+              numeric?(token) || source_joined.include?(token) ||
+              theirs_joined.include?(token) ||
+              segmentable?(token, source_tokens) ||
+              segmentable?(token, theirs_set)
           end
           { passed: valid_reference_only && valid_ours_only,
             rule: 'source_coverage', reason: options['reason'],
@@ -144,6 +157,19 @@ module Arrolio
                         ours_only: ours_only.first(20),
                         ours_only_count: ours_only.length,
                         source_vocabulary: source_tokens.length } }
+        end
+
+        # True when +token+ can be segmented into tokens from +vocabulary+
+        # (e.g. extraction joins two source words such as
+        # "processingprocessing") or split into source fragments.
+        def segmentable?(token, vocabulary, memo = {})
+          return true if vocabulary.include?(token)
+          return memo[token] if memo.key?(token)
+
+          memo[token] = (1...token.length).any? do |index|
+            vocabulary.include?(token[0, index]) &&
+              segmentable?(token[index..], vocabulary, memo)
+          end
         end
 
         def trivial_coverage(options, reference_only, ours_only)
