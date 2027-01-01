@@ -266,6 +266,49 @@ module Arrolio
         _layout_stream_pdf(events_jsonl.to_s, flavor_dir, options_json)
       end
 
+      # Renders XSL-FO 1.1 XML directly to PDF bytes in pure Rust (no JVM).
+      #
+      # Keyword options map to the engine's FO render options: `base_dir`,
+      # `font_dirs`, `font_paths`, `page_master`, `metadata`, `profile`
+      # (:pdf, :pdfa4, :pdfa4f, :pdfa4e, :pdfua2, :wtpdf1r, :wtpdf1a,
+      # :pdfa2b, :pdfx4, :pdfx1a2003), `icc_profile_path`, `output_condition`,
+      # `metadata_date` and `emit_layout_stream`.
+      def render_fo_pdf(fo_xml, **options)
+        ensure_loaded!
+        _render_fo_pdf(fo_xml.to_s, fo_options_json(options))
+      end
+
+      # Renders XSL-FO 1.1 XML and returns the canonical JSON report with the
+      # PDF digest, page count, diagnostics and optional layout-stream JSONL.
+      def render_fo_pdf_report(fo_xml, **options)
+        ensure_loaded!
+        _render_fo_pdf_report(fo_xml.to_s, fo_options_json(options))
+      end
+
+      # Imports an IDML package into the canonical frame document JSON.
+      def idml_frame_json(idml_bytes)
+        ensure_loaded!
+        _idml_frame_json(idml_bytes.to_s.b.bytes)
+      end
+
+      # Exports canonical frame document JSON as deterministic IDML bytes.
+      def idml_frame_export(frame_json)
+        ensure_loaded!
+        _idml_frame_export(frame_json.to_s)
+      end
+
+      # Renders an IDML package through frame layout to PDF bytes.
+      def idml_frame_pdf(idml_bytes)
+        ensure_loaded!
+        _idml_frame_pdf(idml_bytes.to_s.b.bytes)
+      end
+
+      # Round-trips canonical frame document JSON through IDML.
+      def idml_frame_roundtrip(frame_json)
+        ensure_loaded!
+        _idml_frame_roundtrip(frame_json.to_s)
+      end
+
       # Validates a JSON model document; returns the summary JSON string.
       def validate_json(text)
         ensure_loaded!
@@ -299,6 +342,27 @@ module Arrolio
         raise LoadError,
               'arrolio native extension is not available; the pure-Ruby ' \
               'backend remains in use'
+      end
+
+      def fo_options_json(options)
+        payload = {}
+        payload['base_dir'] = options[:base_dir].to_s unless options[:base_dir].nil?
+        unless options[:font_dirs].nil?
+          payload['font_dirs'] = Array(options[:font_dirs]).map(&:to_s)
+        end
+        unless options[:font_paths].nil?
+          payload['font_paths'] = options[:font_paths].to_h do |name, path|
+            [name.to_s, path.to_s]
+          end
+        end
+        payload['page_master'] = options[:page_master].to_s unless options[:page_master].nil?
+        payload['metadata'] = metadata_payload(options[:metadata]) unless options[:metadata].nil?
+        payload['profile'] = options[:profile].to_s unless options[:profile].nil?
+        payload['icc_profile_path'] = options[:icc_profile_path].to_s unless options[:icc_profile_path].nil?
+        payload['output_condition'] = options[:output_condition].to_s unless options[:output_condition].nil?
+        payload['metadata_date'] = options[:metadata_date].to_s unless options[:metadata_date].nil?
+        payload['emit_layout_stream'] = true if options[:emit_layout_stream]
+        payload.empty? ? nil : JSON.generate(payload)
       end
 
       def prepare(flavor, input_path: nil, extra_image_dirs: nil, logo_path: nil,
