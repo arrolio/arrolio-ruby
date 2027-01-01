@@ -6,3 +6,6 @@ data/arrolio/arrolio-model.* -text
 # on Windows checkouts (arrolio-ruby#279).
 spec/fixtures/fop/** -text
 spec/fixtures/idml/designcraft_threaded_story.idml -text
+
+# Stream protocol fixtures are byte-compared (LF JSON Lines) on every checkout.
+spec/fixtures/stream/** text eol=lf
