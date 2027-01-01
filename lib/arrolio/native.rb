@@ -250,6 +250,22 @@ module Arrolio
         _render_epub(xml.to_s, flavor_dir, options_json)
       end
 
+      # Runs a streaming layout session from `arrolio.layout_stream` v1 JSON
+      # Lines events and returns canonical PageEvent JSON Lines.
+      def layout_stream_events(events_jsonl, flavor, **options)
+        ensure_loaded!
+        flavor_dir, options_json = prepare(flavor, **options)
+        _layout_stream_events(events_jsonl.to_s, flavor_dir, options_json)
+      end
+
+      # Runs a streaming layout session from JSON Lines events and returns the
+      # finalized PDF bytes (binary String).
+      def layout_stream_pdf(events_jsonl, flavor, **options)
+        ensure_loaded!
+        flavor_dir, options_json = prepare(flavor, **options)
+        _layout_stream_pdf(events_jsonl.to_s, flavor_dir, options_json)
+      end
+
       # Validates a JSON model document; returns the summary JSON string.
       def validate_json(text)
         ensure_loaded!

@@ -18,4 +18,4 @@ crate-type = ["cdylib"]
 [dependencies]
 rb-sys = { version = "0.9.130", features = ["global-allocator"] }
 magnus = "0.9.5"
-arrolio = { git = "https://github.com/arrolio/arrolio-rs", rev = "49a1b8cabbcd5816cd10a625b6ab3e50ff66edbd", features = ["ruby"] }
+arrolio = { git = "https://github.com/arrolio/arrolio-rs", rev = "9958461ac7848cd033b72b8d0256f219fc5809ea", features = ["ruby"] }
