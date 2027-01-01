@@ -6,7 +6,7 @@ module Arrolio
       module_function
 
       def tokens(text)
-        text.to_s.downcase.gsub(/[^a-z0-9\s]/i, ' ').split
+        text.to_s.unicode_normalize(:nfkc).downcase.gsub(/[^a-z0-9\s]/i, ' ').split
       end
 
       def similarity(a, b)

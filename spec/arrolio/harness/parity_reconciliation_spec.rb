@@ -33,6 +33,8 @@ RSpec.describe Arrolio::Harness::Parity do
       expect(loaded.rules_for(28).map { |rule| rule[:rule] }).to eq(['stale_reference'])
       expect(loaded.rules_for(10).map { |rule| rule[:rule] }).to eq(['source_coverage'])
       expect(loaded.pixel_budget).to include('cover' => 0.9, 'overall' => 0.95)
+      source_options = loaded.rules_for(10).first[:options]
+      expect(source_options['allowed_reference_tokens']).to include('unitsml', 'degc', 'xx')
     end
 
     it 'normalizes page configurations and options' do
@@ -114,6 +116,50 @@ RSpec.describe Arrolio::Harness::Parity do
       expect(unresolved.effective_similarity).to be_nil
       expect(report.target_met?).to be(false)
       expect(report.reference_valid_similarity).to be < 1.0
+    end
+
+    it 'reconciles split and joined subscript tokens against the source' do
+      result = diff_result([
+        page(10, 'interval Dmax and Dmin', 'interval D max and D min', 0.75)
+      ])
+      loaded = policy('target' => 1.0, 'baseline' => 0.6,
+                      'default_rules' => ['source_coverage'])
+      report = described_class.new(policy: loaded).reconcile(
+        result, source_text: 'interval Dmax and Dmin'
+      )
+      expect(report.pages.first.status).to eq(:reconciled)
+      expect(report.target_met?).to be(true)
+    end
+
+    it 'normalises typographic ligatures during token comparison' do
+      result = diff_result([
+        page(18, 'verification classification',
+             "veri\u{FB01}cation classi\u{FB01}cation", 0.8)
+      ])
+      loaded = policy('target' => 1.0, 'baseline' => 0.6,
+                      'default_rules' => ['source_coverage'])
+      report = described_class.new(policy: loaded).reconcile(
+        result, source_text: 'verification classification'
+      )
+      expect(report.pages.first.status).to eq(:reconciled)
+    end
+
+    it 'reconciles reference unit markup and repeated extraction tokens' do
+      result = diff_result([
+        page(18, 'temperature 5°C verification',
+             'temperature 5 "unitsml(degC)" veriﬁcation', 0.7),
+        page(6, 'processingprocessing data', 'processing data processing', 0.6)
+      ])
+      loaded = policy(
+        'target' => 1.0, 'baseline' => 0.6,
+        'default_rules' => [{ 'rule' => 'source_coverage',
+                              'options' => { 'allowed_reference_tokens' => ['unitsml'] } }]
+      )
+      report = described_class.new(policy: loaded).reconcile(
+        result, source_text: 'temperature 5°C verification processing data'
+      )
+      expect(report.pages.map(&:status)).to eq(%i[reconciled reconciled])
+      expect(report.target_met?).to be(true)
     end
 
     it 'marks the truncated p28 reference slice stale and excludes it from reference-valid pages' do # rubocop:disable RSpec/ExampleLength, RSpec/MultipleExpectations
