@@ -83,7 +83,7 @@ checksum = "7d902e3d592a523def97af8f317b08ce16b7ab854c1985a0c671e6f15cebc236"
 [[package]]
 name = "arrolio"
 version = "0.1.30"
-source = "git+https://github.com/arrolio/arrolio-rs?rev=9958461ac7848cd033b72b8d0256f219fc5809ea#9958461ac7848cd033b72b8d0256f219fc5809ea"
+source = "git+https://github.com/arrolio/arrolio-rs?rev=b6360f1849b222b7b91d3c0223de853da16a8b48#b6360f1849b222b7b91d3c0223de853da16a8b48"
 dependencies = [
  "eikogram-pdf",
  "flate2",
@@ -206,6 +206,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "byteorder-lite"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8f1fe948ff07f4bd06c30984e69f5b4899c516a3ef74f34df92a2df2ab535495"
+
+[[package]]
 name = "cc"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -269,6 +275,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 
 [[package]]
+name = "color_quant"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3d7b894f5411737b7867f4827955924d7c254fc9f4d91a6aad6b097804b1018b"
+
+[[package]]
 name = "const-oid"
 version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -312,6 +324,12 @@ checksum = "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945"
 dependencies = [
  "cfg-if",
 ]
+
+[[package]]
+name = "crunchy"
+version = "0.2.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
 
 [[package]]
 name = "crypto-common"
@@ -384,17 +402,148 @@ dependencies = [
 
 [[package]]
 name = "eikogram-pdf"
-version = "0.1.2"
+version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d0bf5432e716fa83cd1100144f67b2b3421a293cede2cef8f31d7c8a78f19f2b"
+checksum = "6273a2cf9e5d5caa5024773607276dc3e9701d0c3fa58efc5b64f394d07dd060"
 dependencies = [
  "aes 0.8.4",
  "eikogram",
+ "eikopixel 0.2.1",
+ "eikopixel-bmp",
+ "eikopixel-cms",
+ "eikopixel-dds",
+ "eikopixel-gif",
+ "eikopixel-jpeg",
+ "eikopixel-png",
+ "eikopixel-pnm",
+ "eikopixel-qoi",
+ "eikopixel-tga",
+ "eikopixel-tiff",
+ "eikopixel-webp",
  "flate2",
  "fontisan",
  "getrandom 0.3.4",
  "md-5",
  "sha2 0.10.9",
+]
+
+[[package]]
+name = "eikopixel"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b7166883fea258cdf3476ede0d6ebaa67107f12637b35e16e70abcbecda1c72c"
+
+[[package]]
+name = "eikopixel"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "33a28878044a9ff9d16088eb3e80c9029d02ae082cdd06fe9a1728734f0fd39c"
+
+[[package]]
+name = "eikopixel-bmp"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "59cece76cb6a92733b55cfe041f4f3d7dbdcf1639b7b2d14591181414b7a30a4"
+dependencies = [
+ "eikopixel 0.2.1",
+]
+
+[[package]]
+name = "eikopixel-cms"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d4b3ea7e914ee7c9f245c35f13ae548e52f8f390d5dc0fccf928f11e83d4f9da"
+dependencies = [
+ "eikopixel 0.2.1",
+ "md-5",
+]
+
+[[package]]
+name = "eikopixel-dds"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5a3f820201840302f4efec487f3ca02ee4198037bda3a91ccd7989695398d1cd"
+dependencies = [
+ "eikopixel 0.2.1",
+]
+
+[[package]]
+name = "eikopixel-gif"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b62b5601188572a358977c04ea1b1b84f13ae56e0db2176031675786f71c749d"
+dependencies = [
+ "color_quant",
+ "eikopixel 0.2.1",
+ "gif",
+]
+
+[[package]]
+name = "eikopixel-jpeg"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6dd7212b5e8b5002499b992f9867a8995c1f17d81e7eefa9b649f60ca4676444"
+dependencies = [
+ "eikopixel 0.2.1",
+ "jpeg-encoder",
+ "zune-jpeg",
+]
+
+[[package]]
+name = "eikopixel-png"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "03461a6c69040f599ee5bc414f6f4fbd4a941813f34d5e9a7e40732c51a300bb"
+dependencies = [
+ "eikopixel 0.1.1",
+ "libz-sys",
+]
+
+[[package]]
+name = "eikopixel-pnm"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "07db13e14d95a71a33e84f3d271c3935c05d6fee0a09467afe4bfd80313db8e3"
+dependencies = [
+ "eikopixel 0.2.1",
+]
+
+[[package]]
+name = "eikopixel-qoi"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2f1853d32d68422325cca86e71ebe3753fc9dd2817c8adee730b15ccc6ac14a3"
+dependencies = [
+ "eikopixel 0.2.1",
+]
+
+[[package]]
+name = "eikopixel-tga"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "82aa7a7050437585952a4c740052f451a2f14dc84c38ba8381df4712cd411915"
+dependencies = [
+ "eikopixel 0.2.1",
+]
+
+[[package]]
+name = "eikopixel-tiff"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9b56ad9d331dc9d52cf6935e55b5896d8e33b5e077bf0fea7f2a9e1e9d513003"
+dependencies = [
+ "eikopixel 0.2.1",
+ "tiff",
+]
+
+[[package]]
+name = "eikopixel-webp"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7a84c8fb5056ef7d32760330fee977805fb3189a436b48a1b3ff0004e351c6ac"
+dependencies = [
+ "eikopixel 0.2.1",
+ "image-webp",
 ]
 
 [[package]]
@@ -544,10 +693,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "gif"
+version = "0.14.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ee8cfcc411d9adbbaba82fb72661cc1bcca13e8bba98b364e62b2dba8f960159"
+dependencies = [
+ "color_quant",
+ "weezl",
+]
+
+[[package]]
 name = "glob"
 version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b"
+
+[[package]]
+name = "half"
+version = "2.7.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6ea2d84b969582b4b1864a92dc5d27cd2b77b622a8d79306834f1be5ba20d84b"
+dependencies = [
+ "cfg-if",
+ "crunchy",
+ "zerocopy",
+]
 
 [[package]]
 name = "hashbrown"
@@ -585,6 +755,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bddab54b28b8a2c2c8b5c976a5a325b3f166910cf5b0f64f0a415e9317072a89"
 dependencies = [
  "typenum",
+]
+
+[[package]]
+name = "image-webp"
+version = "0.2.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7c8d2831f3eb9706eeac62164959a288f12c047a3c53b353c6c00d5d60eb5c7f"
+dependencies = [
+ "byteorder-lite",
+ "quick-error",
 ]
 
 [[package]]
@@ -631,6 +811,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
+name = "jpeg-encoder"
+version = "0.7.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a0370574b86f7eca156b9f298392b5e69a23f8c86f3f865add60bbc2e79467a6"
+
+[[package]]
 name = "js-sys"
 version = "0.3.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -672,6 +858,18 @@ checksum = "d7c4b02199fee7c5d21a5ae7d8cfa79a6ef5bb2fc834d6e9058e89c825efdc55"
 dependencies = [
  "cfg-if",
  "windows-link",
+]
+
+[[package]]
+name = "libz-sys"
+version = "1.1.33"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fee3f59f4321dab0c78d828942e7aa09d0bd8ad6e78a501977e6bf3d02938045"
+dependencies = [
+ "cc",
+ "libc",
+ "pkg-config",
+ "vcpkg",
 ]
 
 [[package]]
@@ -834,6 +1032,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
+name = "pkg-config"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
+
+[[package]]
 name = "png"
 version = "0.18.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -854,6 +1058,12 @@ checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
 dependencies = [
  "unicode-ident",
 ]
+
+[[package]]
+name = "quick-error"
+version = "2.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a993555f31e5a609f617c12db6250dedcac1b0a85076912c436e6fc9b2c8e6a3"
 
 [[package]]
 name = "quote"
@@ -1185,6 +1395,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "tiff"
+version = "0.11.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b63feaf3343d35b6ca4d50483f94843803b0f51634937cc2ec519fc32232bc52"
+dependencies = [
+ "flate2",
+ "half",
+ "quick-error",
+ "weezl",
+]
+
+[[package]]
 name = "ttf-parser"
 version = "0.25.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1219,6 +1441,12 @@ name = "unicode-script"
 version = "0.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "aa04c955db05429d464c74d495c1ee677e1866e783a4c3747f9c0cef7756cabf"
+
+[[package]]
+name = "vcpkg"
+version = "0.2.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
 
 [[package]]
 name = "version_check"
@@ -1278,6 +1506,12 @@ checksum = "3b1f9c3798725016c6ee5f2f57869ec0831e8bbc0ab0310a86e787e97f41389e"
 dependencies = [
  "unicode-ident",
 ]
+
+[[package]]
+name = "weezl"
+version = "0.1.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 
 [[package]]
 name = "windows-link"
@@ -1387,3 +1621,18 @@ name = "zmij"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+
+[[package]]
+name = "zune-core"
+version = "0.5.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7a0c9618cb48dd637f299644aee840956c4e0a4c758e53740bed4f0a780c595a"
+
+[[package]]
+name = "zune-jpeg"
+version = "0.5.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e39092388c778273591853da532df6a144145767ed5e4f7ab7c909e1bd59ca15"
+dependencies = [
+ "zune-core",
+]
