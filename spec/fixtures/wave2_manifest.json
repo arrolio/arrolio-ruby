@@ -23,6 +23,48 @@
       "features": "two threaded TextFrames, footnote, two-page story",
       "sha256": "0b926929880316a1985e4dd91a6452ddc129d4285c967f3aada421d116ec87cb",
       "source": "Arrolio synthetic fixture modelled on DesignCraft threaded frames and notes"
+    },
+    "spec/fixtures/stream/events.jsonl": {
+      "bytes": 1524,
+      "features": "arrolio.layout_stream v1 golden corpus: events.jsonl",
+      "sha256": "b8a636897fc35a43eb819eb692c57812b0b953016a8d14fa819cfb53d491714c",
+      "source": "arrolio-rs tests/fixtures/stream (shared cross-runtime stream golden corpus)"
+    },
+    "spec/fixtures/stream/flavor/adapter_rules.yml": {
+      "bytes": 3,
+      "features": "arrolio.layout_stream v1 golden corpus: flavor/adapter_rules.yml",
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "source": "arrolio-rs tests/fixtures/stream (shared cross-runtime stream golden corpus)"
+    },
+    "spec/fixtures/stream/flavor/flow_rules.yml": {
+      "bytes": 3,
+      "features": "arrolio.layout_stream v1 golden corpus: flavor/flow_rules.yml",
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "source": "arrolio-rs tests/fixtures/stream (shared cross-runtime stream golden corpus)"
+    },
+    "spec/fixtures/stream/flavor/layout_spec.yml": {
+      "bytes": 323,
+      "features": "arrolio.layout_stream v1 golden corpus: flavor/layout_spec.yml",
+      "sha256": "af8c5356180ff3b077150588503f52228b48bcbae106823a3f1218df863f8dfd",
+      "source": "arrolio-rs tests/fixtures/stream (shared cross-runtime stream golden corpus)"
+    },
+    "spec/fixtures/stream/flavor/manifest.yml": {
+      "bytes": 293,
+      "features": "arrolio.layout_stream v1 golden corpus: flavor/manifest.yml",
+      "sha256": "a03340d190cf3812cefca6208fcd6ed4474aab0023dbdf2c703bc1b637d2f105",
+      "source": "arrolio-rs tests/fixtures/stream (shared cross-runtime stream golden corpus)"
+    },
+    "spec/fixtures/stream/golden/manifest.json": {
+      "bytes": 545,
+      "features": "arrolio.layout_stream v1 golden corpus: golden/manifest.json",
+      "sha256": "b4fec408f2e3c9622bfd4715789ac6262ace2a9db358f21861682325a7952e53",
+      "source": "arrolio-rs tests/fixtures/stream (shared cross-runtime stream golden corpus)"
+    },
+    "spec/fixtures/stream/golden/page_events.jsonl": {
+      "bytes": 9344,
+      "features": "arrolio.layout_stream v1 golden corpus: golden/page_events.jsonl",
+      "sha256": "d1ac6056c95969fe439641e884071cfb27a6d0dcd70aaafdd05927e94ed29101",
+      "source": "arrolio-rs tests/fixtures/stream (shared cross-runtime stream golden corpus)"
     }
   },
   "schema": "arrolio.wave2-fixtures",
