@@ -65,7 +65,7 @@ Gem::Specification.new do |spec|
   # Ruby < 4.2.dev.
   spec.add_dependency 'lutaml', '>= 0.12.44'
   spec.add_dependency 'mml', '~> 2.4', '>= 2.4.20'
-  spec.add_dependency 'moxml', '~> 0.6', '>= 0.6.72'
+  spec.add_dependency 'moxml', '~> 0.7'
   spec.add_dependency 'parsanol', '~> 1.8', '>= 1.8.21.2'
   spec.add_dependency 'rb_sys', '~> 0.9.130'
   spec.add_dependency 'rexml', '>= 3.4.5'
