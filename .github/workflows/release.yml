@@ -384,7 +384,7 @@ jobs:
   smoke-macos-arm:
     name: Smoke test macOS ARM64
     needs: build
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -547,7 +547,7 @@ jobs:
   smoke-macos-arm-ruby41:
     name: Smoke test macOS ARM64 (Ruby 4.1)
     needs: build
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
