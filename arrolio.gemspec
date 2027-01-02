@@ -55,7 +55,10 @@ Gem::Specification.new do |spec|
 
   spec.add_dependency 'eikogram-pdf', '~> 0.8', '>= 0.8.15'
   spec.add_dependency 'fontisan', '~> 0.4', '>= 0.4.67'
-  spec.add_dependency 'fontist', '~> 3.0'
+  # 3.0.63 introduced the Ractor boot-phase API (Fontist::Global /
+  # Fontist.publish_ractor_state!) used by Font::Resolver; the floor
+  # prevents fresh bundles from falling back to an older fontist.
+  spec.add_dependency 'fontist', '~> 3.0', '>= 3.0.63'
   spec.add_dependency 'leptris', '~> 1.10', '>= 1.10.12.0'
   # Track the lutaml 0.12 minor line alongside moxml ~> 0.7 (lutaml
   # releases that allow moxml 0.7 are required for fresh resolution).
