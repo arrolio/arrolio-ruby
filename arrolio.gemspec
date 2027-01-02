@@ -57,9 +57,9 @@ Gem::Specification.new do |spec|
   spec.add_dependency 'fontisan', '~> 0.4', '>= 0.4.67'
   spec.add_dependency 'fontist', '~> 3.0'
   spec.add_dependency 'leptris', '~> 1.10', '>= 1.10.12.0'
-  # Track the latest lutaml 0.12 line alongside moxml ~> 0.7 (lutaml
+  # Track the lutaml 0.12 minor line alongside moxml ~> 0.7 (lutaml
   # releases that allow moxml 0.7 are required for fresh resolution).
-  spec.add_dependency 'lutaml', '~> 0.12.53'
+  spec.add_dependency 'lutaml', '~> 0.12'
   spec.add_dependency 'mml', '~> 2.4', '>= 2.4.20'
   spec.add_dependency 'moxml', '~> 0.7'
   spec.add_dependency 'parsanol', '~> 1.8', '>= 1.8.21.2'
